@@ -8,7 +8,8 @@ import {
   getCategoryById,
   type Question,
 } from '../data/questions';
-import { Chip, CodeBlock, DifficultyTag, EmptyState, Markdown, Progress, Tappable, celebrate } from './ui';
+import { Chip, DifficultyTag, EmptyState, Progress, Tappable, celebrate } from './ui';
+import { BriefAnswer } from './BriefAnswer';
 
 const RATINGS: { key: FlashcardRating; label: string; emoji: string; color: string }[] = [
   { key: 'Again', label: 'Again', emoji: '\u{1F635}', color: '#fb7185' },
@@ -166,20 +167,19 @@ export const Flashcards: React.FC = () => {
                   </div>
                 ) : (
                   <div className="py-4">
-                    <span className="eyebrow">Model answer</span>
-                    <div className="scroll-fade mt-2 max-h-[46vh] min-h-[220px] overflow-y-auto pr-1">
-                      <Markdown text={card.idealAnswer} />
-                      {card.codeSnippet && (
-                        <div className="mt-3">
-                          <CodeBlock code={card.codeSnippet} label="java" />
-                        </div>
-                      )}
+                    <h3 className="font-display text-base leading-snug font-bold text-white md:text-lg">{card.title}</h3>
+                    {/* Taps inside the answer (follow-ups, deep dive) shouldn't flip the card back. */}
+                    <div
+                      className="mt-3 max-h-[52vh] min-h-[220px] overflow-y-auto pr-1 pb-1"
+                      onClick={(e) => e.stopPropagation()}
+                    >
+                      <BriefAnswer question={card} followUps="reveal" deepDive />
                     </div>
                   </div>
                 )}
 
                 <div className="mt-4 border-t border-white/[0.07] pt-3 text-center text-[10.5px] font-semibold text-[var(--dim)]">
-                  {flipped ? 'How well did you actually know that?' : 'Swipe to skip · tap to flip'}
+                  {flipped ? 'How well did you actually know that? Rate it below.' : 'Answer out loud · tap to flip · swipe to skip'}
                 </div>
               </motion.div>
             </AnimatePresence>
@@ -223,11 +223,8 @@ export const Flashcards: React.FC = () => {
               >
                 <Undo2 className="h-4 w-4" /> Previous
               </Tappable>
-              <Tappable
-                onClick={() => setFlipped(true)}
-                className="bg-brand rounded-2xl py-3 text-xs font-bold text-white"
-              >
-                Reveal answer
+              <Tappable onClick={() => setFlipped(true)} className="ops-cta bg-brand py-3">
+                Flip the card
               </Tappable>
             </div>
           )}

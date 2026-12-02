@@ -6,6 +6,7 @@ import {
   Check,
   ChevronDown,
   HelpCircle,
+  ListChecks,
   Search,
   SlidersHorizontal,
   Sparkles,
@@ -36,6 +37,8 @@ import {
   Tappable,
   celebrate,
 } from './ui';
+import { KeyPoints } from './BriefAnswer';
+import { getBrief } from '../data/briefs';
 
 interface LibraryProps {
   selectedCategory: string | null;
@@ -141,7 +144,7 @@ export const Library: React.FC<LibraryProps> = ({
             value={query}
             onChange={(e) => setQuery(e.target.value)}
             placeholder="ZGC, virtual threads, N+1, PKCE…"
-            className="w-full rounded-2xl border border-white/[0.09] bg-white/[0.04] py-3 pr-10 pl-10 text-sm text-white placeholder-[var(--dim)] transition-colors outline-none focus:border-[var(--brand-2)]"
+            className="w-full rounded-2xl border border-white/[0.09] bg-white/[0.04] py-3 pr-10 pl-10 text-sm text-white placeholder-[var(--dim)] transition-colors outline-none focus:border-[var(--a)]"
           />
           {query && (
             <Tappable
@@ -157,14 +160,14 @@ export const Library: React.FC<LibraryProps> = ({
           onClick={() => setShowFilters((s) => !s)}
           className={`relative grid w-12 shrink-0 place-items-center rounded-2xl border transition-colors ${
             showFilters || activeFilters
-              ? 'border-[var(--brand-2)]/50 bg-fuchsia-500/10 text-fuchsia-300'
+              ? 'border-[var(--a-line)] bg-[var(--a-soft)] text-[var(--a)]'
               : 'border-white/[0.09] bg-white/[0.04] text-[var(--muted)]'
           }`}
           title="Filters"
         >
           <SlidersHorizontal className="h-4.5 w-4.5" />
           {activeFilters > 0 && (
-            <span className="bg-brand absolute -top-1.5 -right-1.5 grid h-5 w-5 place-items-center rounded-full text-[10px] font-black text-white">
+            <span className="bg-brand absolute -top-1.5 -right-1.5 grid h-5 w-5 place-items-center rounded-full text-[10px] font-black">
               {activeFilters}
             </span>
           )}
@@ -277,7 +280,7 @@ export const Library: React.FC<LibraryProps> = ({
           action={
             <Tappable
               onClick={resetAll}
-              className="bg-brand mt-2 rounded-xl px-4 py-2 text-xs font-bold text-white"
+              className="ops-cta bg-brand mt-2 px-5 py-2"
             >
               Reset filters
             </Tappable>
@@ -287,6 +290,7 @@ export const Library: React.FC<LibraryProps> = ({
         <div className="space-y-3">
           {results.map((q) => {
             const cat = getCategoryById(q.categoryId);
+            const brief = getBrief(q);
             const open = !!expanded[q.id];
             const saved = isSaved(q.id);
             const done = isCompleted(q.id);
@@ -294,7 +298,7 @@ export const Library: React.FC<LibraryProps> = ({
             return (
               <div
                 key={q.id}
-                data-accent={cat?.accent ?? 'violet'}
+                data-accent={cat?.accent ?? 'cyan'}
                 className={`card overflow-hidden transition-colors ${done ? 'border-emerald-500/25' : ''}`}
               >
                 <div className="space-y-3 p-4 md:p-5">
@@ -376,10 +380,18 @@ export const Library: React.FC<LibraryProps> = ({
                       className="overflow-hidden"
                     >
                       <div className="space-y-4 border-t border-white/[0.07] bg-black/25 p-4 md:p-5">
+                        <div className="border border-[var(--a-line)] bg-[var(--a-soft)] p-3.5">
+                          <div className="mb-2.5 flex items-center gap-1.5 text-[11px] font-bold tracking-wide text-[var(--a)] uppercase">
+                            <ListChecks className="h-3.5 w-3.5" />
+                            The short answer · key points
+                          </div>
+                          <KeyPoints question={q} />
+                        </div>
+
                         <div>
                           <div className="mb-2 flex items-center gap-1.5 text-[11px] font-bold tracking-wide text-[var(--a)] uppercase">
                             <Sparkles className="h-3.5 w-3.5" />
-                            How a strong candidate answers
+                            The deep dive
                           </div>
                           <Markdown text={q.idealAnswer} />
                         </div>
@@ -407,21 +419,26 @@ export const Library: React.FC<LibraryProps> = ({
                               <HelpCircle className="h-3.5 w-3.5" />
                               They will follow up with
                             </div>
-                            <ul className="space-y-1.5">
+                            <ul className="space-y-2.5">
                               {q.followUpQuestions.map((f, i) => (
-                                <li key={i} className="flex gap-2 text-[12px] leading-relaxed text-[var(--muted)]">
+                                <li key={i} className="flex gap-2 text-[12px] leading-relaxed">
                                   <span className="mt-[6px] h-1.5 w-1.5 shrink-0 rounded-full bg-sky-400/70" />
-                                  {f}
+                                  <div>
+                                    <p className="font-medium text-white/90">{f}</p>
+                                    {brief.followUps[i] && (
+                                      <p className="mt-0.5 text-[var(--muted)]">{brief.followUps[i]}</p>
+                                    )}
+                                  </div>
                                 </li>
                               ))}
                             </ul>
                           </div>
                         </div>
 
-                        <div className="flex gap-2.5 rounded-2xl border border-violet-400/15 bg-violet-400/[0.06] p-3.5">
-                          <Target className="mt-0.5 h-4 w-4 shrink-0 text-violet-300" />
+                        <div className="flex gap-2.5 rounded-2xl border border-lime-400/15 bg-lime-400/[0.05] p-3.5">
+                          <Target className="mt-0.5 h-4 w-4 shrink-0 text-lime-300" />
                           <div>
-                            <div className="text-[11px] font-bold tracking-wide text-violet-300 uppercase">
+                            <div className="text-[11px] font-bold tracking-wide text-lime-300 uppercase">
                               Why this gets asked
                             </div>
                             <p className="mt-1 text-[12px] leading-relaxed text-[var(--muted)]">{q.faangFocus}</p>

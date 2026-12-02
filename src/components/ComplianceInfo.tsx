@@ -79,8 +79,8 @@ export const ComplianceInfo: React.FC = () => {
       {tab === 'profile' ? (
         <div className="space-y-6">
           {/* Level */}
-          <section className="card ring-brand relative overflow-hidden p-5" data-accent="fuchsia">
-            <div className="pointer-events-none absolute -top-16 -right-10 h-40 w-40 rounded-full bg-fuchsia-500/15 blur-3xl" />
+          <section className="card ring-brand hud relative overflow-hidden p-5">
+            <div className="pointer-events-none absolute inset-0 bg-[radial-gradient(30rem_14rem_at_100%_0%,rgba(34,211,238,0.11),transparent_62%)]" />
             <div className="relative flex flex-wrap items-center gap-5">
               <Ring value={stats.levelProgress} size={92} stroke={7}>
                 <div className="text-center leading-none">
@@ -111,7 +111,7 @@ export const ComplianceInfo: React.FC = () => {
 
           {/* Stats */}
           <section className="grid grid-cols-2 gap-3 lg:grid-cols-4">
-            <div data-accent="violet">
+            <div data-accent="cyan">
               <StatTile label="Mastered" value={stats.mastered} sub={`of ${QUESTIONS.length}`} />
             </div>
             <div data-accent="orange">
@@ -248,7 +248,7 @@ export const ComplianceInfo: React.FC = () => {
           <section className="grid gap-3 sm:grid-cols-3">
             {[
               { icon: WifiOff, label: 'Works offline', body: 'Every question is bundled. No network needed.', accent: 'cyan' },
-              { icon: Smartphone, label: 'Built for mobile', body: 'Android API 34+ and iOS 17+, safe-area aware.', accent: 'violet' },
+              { icon: Smartphone, label: 'Built for mobile', body: 'Android API 34+ and iOS 17+, safe-area aware.', accent: 'sky' },
               { icon: ShieldCheck, label: 'Store compliant', body: 'No user-generated content, ads or tracking.', accent: 'emerald' },
             ].map((c) => {
               const Icon = c.icon;

@@ -51,7 +51,7 @@ export const Chip: React.FC<{
   <Tappable
     onClick={onClick}
     title={title}
-    className={`shrink-0 rounded-full px-3.5 py-1.5 text-xs font-semibold whitespace-nowrap transition-colors ${
+    className={`ui-chip shrink-0 rounded-full px-3.5 py-1.5 text-xs font-semibold whitespace-nowrap transition-colors ${
       active
         ? 'text-[var(--a)] bg-[var(--a-soft)] border border-[var(--a-line)]'
         : 'text-[var(--muted)] bg-white/[0.04] border border-white/[0.08] hover:text-white'
@@ -66,7 +66,7 @@ export const Badge: React.FC<{ children: React.ReactNode; tone?: 'accent' | 'neu
   tone = 'accent',
 }) => (
   <span
-    className={`inline-flex items-center gap-1 rounded-full px-2 py-0.5 text-[10px] font-bold tracking-wide uppercase ${
+    className={`ui-badge inline-flex items-center gap-1 rounded-full px-2 py-0.5 text-[10px] font-bold tracking-wide uppercase ${
       tone === 'accent'
         ? 'text-[var(--a)] bg-[var(--a-soft)] border border-[var(--a-line)]'
         : 'text-[var(--dim)] bg-white/[0.05] border border-white/[0.08]'
@@ -83,7 +83,7 @@ export const DifficultyTag: React.FC<{ difficulty: Difficulty; compact?: boolean
   const meta = DIFFICULTY_META[difficulty];
   return (
     <span
-      className="inline-flex items-center gap-1 rounded-full px-2 py-0.5 text-[10px] font-bold tracking-wide"
+      className="ui-diff inline-flex items-center gap-1 rounded-full px-2 py-0.5 text-[10px] font-bold tracking-wide"
       style={{
         color: meta.color,
         background: `${meta.color}1a`,
@@ -100,7 +100,7 @@ export const DifficultyTag: React.FC<{ difficulty: Difficulty; compact?: boolean
 /** Slim progress bar that inherits the surrounding accent. */
 export const Progress: React.FC<{ value: number; height?: number }> = ({ value, height = 6 }) => (
   <div
-    className="w-full overflow-hidden rounded-full bg-white/[0.07]"
+    className="ui-progress w-full overflow-hidden rounded-full bg-white/[0.07]"
     style={{ height }}
     role="progressbar"
     aria-valuenow={Math.round(value * 100)}
@@ -173,7 +173,7 @@ export const SectionHeader: React.FC<{
 }> = ({ title, action, hint }) => (
   <div className="mb-3 flex items-end justify-between gap-3">
     <div>
-      <h3 className="font-display text-sm font-bold text-white">{title}</h3>
+      <h3 className="ui-section-title font-display text-sm font-bold text-white">{title}</h3>
       {hint && <p className="mt-0.5 text-[11px] text-[var(--dim)]">{hint}</p>}
     </div>
     {action}

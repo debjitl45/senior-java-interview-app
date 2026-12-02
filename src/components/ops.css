@@ -1,0 +1,298 @@
+/* ============================================================
+   TRAINING THEME — the console look of the main menu carried into
+   the Training app: near-black, cyan HUD accents, condensed caps,
+   square corners and scanlines.
+
+   Everything is scoped to .ops (the Training shell), so the Campaign
+   keeps its own noir style even though it shares the same UI kit.
+   ============================================================ */
+
+.ops {
+  --bg: #030406;
+  --bg-2: #05070a;
+  --elev: #0a0e13;
+  --surface: rgba(9, 12, 17, 0.8);
+  --surface-2: rgba(15, 20, 27, 0.9);
+  --line: rgba(233, 237, 242, 0.09);
+  --line-2: rgba(233, 237, 242, 0.17);
+
+  --text: #e9edf2;
+  --muted: #9ca7b3;
+  --dim: #64717e;
+
+  /* One brand colour: Training cyan, as on the menu */
+  --brand-1: #22d3ee;
+  --brand-2: #22d3ee;
+  --brand-3: #a5f3fc;
+
+  --a: #22d3ee;
+  --a-2: #67e8f9;
+  --a-soft: rgba(34, 211, 238, 0.12);
+  --a-line: rgba(34, 211, 238, 0.34);
+  --a-glow: rgba(34, 211, 238, 0.24);
+
+  /* Square corners: the app's cards and Tailwind's rounded-* utilities */
+  --r-lg: 3px;
+  --r-xl: 4px;
+  --radius-xs: 1px;
+  --radius-sm: 2px;
+  --radius-md: 2px;
+  --radius-lg: 3px;
+  --radius-xl: 3px;
+  --radius-2xl: 4px;
+  --radius-3xl: 4px;
+
+  --ops-cond: 'Barlow Condensed', 'Arial Narrow', 'Roboto Condensed', sans-serif;
+
+  background: var(--bg);
+  color: var(--text);
+}
+
+.ops ::selection {
+  background: #22d3ee;
+  color: #031015;
+}
+
+/* ---------- backdrop ---------- */
+
+.ops-bg {
+  position: absolute;
+  inset: 0;
+  z-index: 0;
+  pointer-events: none;
+  background:
+    radial-gradient(70rem 38rem at 88% -14%, rgba(34, 211, 238, 0.09), transparent 62%),
+    radial-gradient(46rem 30rem at -8% 112%, rgba(34, 211, 238, 0.05), transparent 60%),
+    linear-gradient(rgba(233, 237, 242, 0.024) 1px, transparent 1px) 0 0 / 56px 56px,
+    linear-gradient(90deg, rgba(233, 237, 242, 0.024) 1px, transparent 1px) 0 0 / 56px 56px;
+}
+
+.ops-scan {
+  position: absolute;
+  inset: 0;
+  z-index: 0;
+  pointer-events: none;
+  background: repeating-linear-gradient(0deg, rgba(255, 255, 255, 0.018) 0 1px, transparent 1px 3px);
+}
+
+/* ---------- type ---------- */
+
+/* In the base layer, like the app's own heading rule it replaces, so
+   tracking-* / normal-case utilities on a heading still win. */
+@layer base {
+  .ops h1,
+  .ops h2,
+  .ops h3,
+  .ops h4,
+  .ops .font-display {
+    font-family: var(--ops-cond);
+    letter-spacing: 0.01em;
+  }
+
+  /* Page titles read like menu headings */
+  .ops h2 {
+    text-transform: uppercase;
+    letter-spacing: 0.04em;
+  }
+}
+
+.ops .eyebrow {
+  font-family: var(--ops-cond);
+  font-size: 0.75rem;
+  font-weight: 700;
+  letter-spacing: 0.26em;
+  color: rgba(233, 237, 242, 0.5);
+}
+
+.ops .ui-section-title {
+  font-size: 0.95rem;
+  letter-spacing: 0.16em;
+  text-transform: uppercase;
+}
+
+/* ---------- surfaces ---------- */
+
+.ops .card {
+  backdrop-filter: blur(8px);
+  -webkit-backdrop-filter: blur(8px);
+}
+
+.ops .glow {
+  box-shadow: 0 0 0 1px var(--a-line), 0 0 30px -12px var(--a-glow);
+}
+
+/* HUD corner brackets, as on the menu panels. The host must be positioned. */
+.ops .hud::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  background:
+    linear-gradient(var(--a), var(--a)) top left / 16px 2px no-repeat,
+    linear-gradient(var(--a), var(--a)) top left / 2px 16px no-repeat,
+    linear-gradient(var(--a), var(--a)) bottom right / 16px 2px no-repeat,
+    linear-gradient(var(--a), var(--a)) bottom right / 2px 16px no-repeat;
+}
+
+/* Selectable option (round, time limit): a lit bar on the left when chosen */
+.ops .ops-option[data-on='true'] {
+  box-shadow: inset 3px 0 0 var(--a), 0 0 0 1px var(--a-line);
+}
+
+/* ---------- brand ---------- */
+
+.ops .text-brand {
+  background: none;
+  -webkit-background-clip: border-box;
+  background-clip: border-box;
+  color: var(--brand-1);
+}
+
+.ops .bg-brand {
+  background: var(--brand-1);
+  color: #041015; /* dark ink on cyan, like the menu CTA */
+}
+.ops .bg-brand:hover {
+  filter: brightness(1.08);
+}
+
+.ops .ring-brand::before {
+  background: linear-gradient(135deg, rgba(34, 211, 238, 0.75), rgba(34, 211, 238, 0.06) 45%, rgba(34, 211, 238, 0.45));
+  opacity: 0.7;
+}
+
+/* Primary call to action: condensed caps and a clipped corner */
+.ops .ops-cta {
+  font-family: var(--ops-cond);
+  font-size: 1rem;
+  font-weight: 800;
+  letter-spacing: 0.12em;
+  text-transform: uppercase;
+  border-radius: 0;
+  clip-path: polygon(0 0, 100% 0, 100% calc(100% - 11px), calc(100% - 11px) 100%, 0 100%);
+}
+
+/* Keyboard hint inside buttons. Layered, so `hidden md:inline-grid` on the
+   element decides when it shows. */
+@layer components {
+  .ops-kbd {
+    display: inline-grid;
+    place-items: center;
+    min-width: 22px;
+    height: 20px;
+    padding: 0 6px;
+    border: 1px solid currentColor;
+    border-radius: 3px;
+    font-family: 'Inter', system-ui, sans-serif;
+    font-size: 11px;
+    font-weight: 700;
+    letter-spacing: 0;
+    opacity: 0.65;
+  }
+}
+
+/* No keyboard on a touch screen, however wide (tablets) */
+@media (hover: none) and (pointer: coarse) {
+  .ops-kbd {
+    display: none;
+  }
+}
+
+/* ---------- UI kit inside Training ---------- */
+
+.ops .ui-chip {
+  border-radius: 2px;
+  font-family: var(--ops-cond);
+  font-size: 0.8125rem;
+  font-weight: 700;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+}
+
+.ops .ui-badge {
+  border-radius: 2px;
+  font-family: var(--ops-cond);
+  font-size: 0.72rem;
+  letter-spacing: 0.14em;
+}
+
+.ops .ui-diff {
+  border-radius: 2px;
+}
+
+.ops .ui-progress,
+.ops .ui-progress > * {
+  border-radius: 0;
+}
+
+/* ---------- navigation ---------- */
+
+.ops-nav {
+  position: relative;
+  display: flex;
+  width: 100%;
+  align-items: center;
+  gap: 12px;
+  padding: 9px 14px 9px 16px;
+  font-family: var(--ops-cond);
+  font-size: 17px;
+  font-weight: 700;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  text-align: left;
+  color: rgba(233, 237, 242, 0.46);
+  transition: color 0.2s ease;
+}
+.ops-nav:hover {
+  color: rgba(233, 237, 242, 0.82);
+}
+.ops-nav[data-on='true'] {
+  color: #fff;
+}
+.ops-nav:focus-visible {
+  outline: 2px solid var(--brand-1);
+  outline-offset: -2px;
+}
+
+/* The lit row slides between items (framer layoutId) */
+.ops-nav-lit {
+  position: absolute;
+  inset: 0;
+  background: linear-gradient(90deg, rgba(34, 211, 238, 0.16), rgba(34, 211, 238, 0));
+  box-shadow: inset 3px 0 0 var(--brand-1);
+}
+
+.ops-tab {
+  font-family: var(--ops-cond);
+  font-size: 11.5px;
+  font-weight: 700;
+  letter-spacing: 0.1em;
+  text-transform: uppercase;
+}
+
+/* ---------- mock interview ---------- */
+
+/* Controls that stay in reach at the bottom of a long card. Solid from the
+   controls down; only the empty strip above them fades, so text scrolling
+   underneath never shows through the label. */
+.ops-dock {
+  position: sticky;
+  bottom: 0;
+  z-index: 5;
+  margin: 0 -1rem;
+  padding: 1.1rem 1rem 0.25rem;
+  background: linear-gradient(0deg, var(--bg) calc(100% - 0.85rem), transparent);
+}
+@media (min-width: 768px) {
+  .ops-dock {
+    margin: 0 -1.75rem;
+    padding: 1.2rem 1.75rem 0.5rem;
+  }
+}
+
+.ops-blink {
+  animation: opsBlink 1.1s ease-in-out infinite;
+}
+@keyframes opsBlink {
+  50% { opacity: 0.35; }
+}

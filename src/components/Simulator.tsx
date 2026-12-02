@@ -1,36 +1,34 @@
 import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
-import { AnimatePresence, motion } from 'framer-motion';
+import { AnimatePresence, motion, useReducedMotion, type Variants } from 'framer-motion';
 import {
   ArrowRight,
-  Check,
-  Clock,
+  ChevronDown,
+  Cpu,
+  Crosshair,
   History,
+  Leaf,
   Mic,
-  Play,
+  Network,
   RotateCcw,
+  RotateCw,
   Timer,
   Volume2,
+  Zap,
+  type LucideIcon,
 } from 'lucide-react';
 import { useApp } from '../context/AppContext';
 import { QUESTIONS, getCategoryById, type Question } from '../data/questions';
-import {
-  Badge,
-  CodeBlock,
-  DifficultyTag,
-  Markdown,
-  Progress,
-  Ring,
-  SectionHeader,
-  Tappable,
-  celebrate,
-} from './ui';
+import { BriefAnswer, KeyPoints } from './BriefAnswer';
+import { Badge, DifficultyTag, SectionHeader, Tappable, celebrate } from './ui';
 
-type Screen = 'setup' | 'active' | 'review' | 'scorecard';
+type Screen = 'setup' | 'round' | 'scorecard';
+/** 0 missed · 1 partly · 2 nailed */
+type Rating = 0 | 1 | 2;
 
 interface Preset {
   id: string;
   name: string;
-  emoji: string;
+  icon: LucideIcon;
   desc: string;
   count: number;
   categories: string[];
@@ -41,7 +39,7 @@ const PRESETS: Preset[] = [
   {
     id: 'warmup',
     name: 'Quick warm-up',
-    emoji: '⚡',
+    icon: Zap,
     desc: 'Four fundamentals to shake the rust off before a real call.',
     count: 4,
     categories: ['collections', 'streams', 'modern'],
@@ -50,16 +48,16 @@ const PRESETS: Preset[] = [
   {
     id: 'jvm-deep',
     name: 'JVM deep dive',
-    emoji: '\u{1F9E0}',
+    icon: Cpu,
     desc: 'Memory model, GC, JIT and the profiling questions that follow them.',
     count: 8,
     categories: ['jvm', 'concurrency', 'profiling'],
-    accent: 'violet',
+    accent: 'amber',
   },
   {
     id: 'spring-round',
     name: 'Spring & data round',
-    emoji: '\u{1F343}',
+    icon: Leaf,
     desc: 'Proxies, transactions, JPA and the persistence traps behind them.',
     count: 7,
     categories: ['spring', 'persistence'],
@@ -68,50 +66,95 @@ const PRESETS: Preset[] = [
   {
     id: 'design',
     name: 'System design',
-    emoji: '\u{1F5FA}️',
+    icon: Network,
     desc: 'Distributed systems, consistency, resilience and scale.',
     count: 6,
     categories: ['architecture'],
-    accent: 'indigo',
+    accent: 'sky',
   },
   {
     id: 'full-loop',
     name: 'The full loop',
-    emoji: '\u{1F3AF}',
+    icon: Crosshair,
     desc: 'Ten questions drawn from every domain. Breadth and depth, no mercy.',
     count: 10,
     categories: [],
-    accent: 'fuchsia',
+    accent: 'orange',
   },
 ];
 
-const RUBRIC = [
-  'I covered the core mechanism, not just the name of it',
-  'I named the trade-offs and failure modes',
-  'I gave a concrete example, number or code shape',
+const TIME_OPTIONS = [
+  { s: 60, label: '1 min', hint: 'Rapid fire' },
+  { s: 120, label: '2 min', hint: 'Real pace' },
+  { s: 180, label: '3 min', hint: 'Room to think' },
 ];
 
-const TIME_OPTIONS = [180, 300, 480];
+/** Indexed by Rating value. */
+const RATINGS: { value: Rating; label: string; key: string; color: string }[] = [
+  { value: 0, label: 'Missed it', key: '1', color: '#fb7185' },
+  { value: 1, label: 'Partly', key: '2', color: '#fbbf24' },
+  { value: 2, label: 'Nailed it', key: '3', color: '#34d399' },
+];
+
+const STEPS: [string, string][] = [
+  ['Answer out loud', 'Read the question and talk it through as if the panel is listening. The clock is running.'],
+  ['Flip the card', 'Check yourself against the key points, then the follow-ups they would ask next.'],
+  ['Rate and move on', 'One tap: nailed it, partly or missed. Your score is the honest total.'],
+];
+
+const shuffle = <T,>(arr: readonly T[]): T[] => {
+  const a = [...arr];
+  for (let i = a.length - 1; i > 0; i--) {
+    const j = Math.floor(Math.random() * (i + 1));
+    [a[i], a[j]] = [a[j], a[i]];
+  }
+  return a;
+};
 
 const fmt = (s: number) => `${Math.floor(s / 60)}:${String(s % 60).padStart(2, '0')}`;
+const pad = (n: number) => String(n).padStart(2, '0');
+
+/** 'flip' turns the card over; 'next' slides the next card in. */
+type Turn = 'flip' | 'next';
+
+const CARD: Variants = {
+  enter: (turn: Turn) => (turn === 'flip' ? { rotateY: -90, opacity: 1, x: 0 } : { rotateY: 0, opacity: 0, x: 48 }),
+  center: { rotateY: 0, opacity: 1, x: 0, transition: { duration: 0.2, ease: 'easeOut' } },
+  exit: (turn: Turn) =>
+    turn === 'flip'
+      ? { rotateY: 90, opacity: 1, x: 0, transition: { duration: 0.15, ease: 'easeIn' } }
+      : { rotateY: 0, opacity: 0, x: -48, transition: { duration: 0.15, ease: 'easeIn' } },
+};
+
+const CARD_CALM: Variants = {
+  enter: { opacity: 0 },
+  center: { opacity: 1, transition: { duration: 0.15 } },
+  exit: { opacity: 0, transition: { duration: 0.1 } },
+};
 
 export const Simulator: React.FC = () => {
   const { state, stats, saveInterview } = useApp();
+  const calm = useReducedMotion();
+  const rootRef = useRef<HTMLDivElement>(null);
 
   const [screen, setScreen] = useState<Screen>('setup');
   const [presetId, setPresetId] = useState(PRESETS[0].id);
-  const [perQuestion, setPerQuestion] = useState(300);
+  const [perQuestion, setPerQuestion] = useState(120);
 
   const [questions, setQuestions] = useState<Question[]>([]);
   const [index, setIndex] = useState(0);
-  const [timeLeft, setTimeLeft] = useState(300);
-  const [notes, setNotes] = useState('');
-  const [scores, setScores] = useState<number[]>([]);
-  const [checks, setChecks] = useState([false, false, false]);
+  const [flipped, setFlipped] = useState(false);
+  const [timedOut, setTimedOut] = useState(false);
+  const [timeLeft, setTimeLeft] = useState(120);
+  const [ratings, setRatings] = useState<Rating[]>([]);
+  const [used, setUsed] = useState<number[]>([]);
+  const [openReview, setOpenReview] = useState<string | null>(null);
 
-  const timer = useRef<ReturnType<typeof setInterval> | null>(null);
   const preset = useMemo(() => PRESETS.find((p) => p.id === presetId) ?? PRESETS[0], [presetId]);
   const current = questions[index];
+
+  /** The Training shell goes inert while the menu or the game sits on top of it. */
+  const covered = () => !!rootRef.current?.closest('[inert]');
 
   const speak = useCallback(
     (text: string) => {
@@ -124,119 +167,162 @@ export const Simulator: React.FC = () => {
     [state.voiceEnabled],
   );
 
-  const stopTimer = () => {
-    if (timer.current) clearInterval(timer.current);
-    timer.current = null;
+  const hush = () => {
+    if (typeof window !== 'undefined' && 'speechSynthesis' in window) window.speechSynthesis.cancel();
   };
 
+  useEffect(() => hush, []);
+
+  // The clock runs while the question is face up, and pauses while something covers Training.
   useEffect(() => {
-    if (screen !== 'active') {
-      stopTimer();
-      return;
-    }
-    timer.current = setInterval(() => {
-      setTimeLeft((t) => {
-        if (t <= 1) {
-          stopTimer();
-          setScreen('review');
-          return 0;
-        }
-        return t - 1;
-      });
+    if (screen !== 'round' || flipped) return;
+    const id = setInterval(() => {
+      if (!covered()) setTimeLeft((t) => Math.max(0, t - 1));
     }, 1000);
-    return stopTimer;
-  }, [screen, index]);
+    return () => clearInterval(id);
+  }, [screen, flipped, index]);
 
-  useEffect(() => () => stopTimer(), []);
+  const flip = useCallback(
+    (auto = false) => {
+      if (flipped) return;
+      hush();
+      setFlipped(true);
+      setTimedOut(auto);
+      setUsed((u) => {
+        const next = [...u];
+        next[index] = perQuestion - timeLeft;
+        return next;
+      });
+    },
+    [flipped, index, perQuestion, timeLeft],
+  );
 
-  const start = () => {
+  // Out of time: the card turns itself over.
+  useEffect(() => {
+    if (screen === 'round' && !flipped && timeLeft === 0) flip(true);
+  }, [screen, flipped, timeLeft, flip]);
+
+  // Each new card starts at the top of the page.
+  useEffect(() => {
+    rootRef.current?.closest('main')?.scrollTo({ top: 0 });
+  }, [index, screen]);
+
+  const begin = () => {
     const pool = preset.categories.length
       ? QUESTIONS.filter((q) => preset.categories.includes(q.categoryId))
-      : [...QUESTIONS];
-
-    const picked = [...pool].sort(() => Math.random() - 0.5).slice(0, preset.count);
+      : QUESTIONS;
+    const picked = shuffle(pool).slice(0, preset.count);
 
     setQuestions(picked);
     setIndex(0);
+    setFlipped(false);
+    setTimedOut(false);
     setTimeLeft(perQuestion);
-    setNotes('');
-    setScores([]);
-    setChecks([false, false, false]);
-    setScreen('active');
+    setRatings([]);
+    setUsed([]);
+    setOpenReview(null);
+    setScreen('round');
     if (picked[0]) speak(picked[0].question);
   };
 
-  const submitAnswer = () => {
-    stopTimer();
-    if (typeof window !== 'undefined' && 'speechSynthesis' in window) window.speechSynthesis.cancel();
-    setScreen('review');
-  };
+  const rate = useCallback(
+    (r: Rating) => {
+      // Ignore a second tap or key press on a card that is already rated.
+      if (!flipped || ratings.length > index) return;
+      const next = [...ratings, r];
+      setRatings(next);
 
-  const nextQuestion = () => {
-    const earned = checks.filter(Boolean).length;
-    const updated = [...scores, earned];
-    setScores(updated);
-    setChecks([false, false, false]);
-    setNotes('');
+      if (index + 1 >= questions.length) {
+        const pct = Math.round((next.reduce<number>((a, b) => a + b, 0) / (questions.length * 2)) * 100);
+        saveInterview({ score: pct, preset: preset.name, totalQuestions: questions.length });
+        if (pct >= 70) celebrate('big');
+        setScreen('scorecard');
+        return;
+      }
 
-    if (index + 1 >= questions.length) {
-      const total = updated.reduce((a, b) => a + b, 0);
-      const pct = Math.round((total / (questions.length * 3)) * 100);
-      saveInterview({ score: pct, preset: preset.name, totalQuestions: questions.length });
-      if (pct >= 70) celebrate('big');
-      setScreen('scorecard');
-      return;
-    }
+      setIndex(index + 1);
+      setFlipped(false);
+      setTimedOut(false);
+      setTimeLeft(perQuestion);
+      speak(questions[index + 1].question);
+    },
+    [flipped, ratings, index, questions, saveInterview, preset.name, perQuestion, speak],
+  );
 
-    const nextIdx = index + 1;
-    setIndex(nextIdx);
-    setTimeLeft(perQuestion);
-    setScreen('active');
-    speak(questions[nextIdx].question);
-  };
-
-  const finalPct = scores.length
-    ? Math.round((scores.reduce((a, b) => a + b, 0) / (scores.length * 3)) * 100)
-    : 0;
+  // Space or Enter flips; 1, 2, 3 rate.
+  useEffect(() => {
+    if (screen !== 'round') return;
+    const onKey = (e: KeyboardEvent) => {
+      if (e.metaKey || e.ctrlKey || e.altKey || e.repeat || covered()) return;
+      const onControl = (e.target as HTMLElement | null)?.closest('button, a, input, textarea, select');
+      if (!flipped && (e.key === ' ' || e.key === 'Enter')) {
+        if (onControl) return; // the focused button handles it
+        e.preventDefault();
+        flip();
+      } else if (flipped && (e.key === '1' || e.key === '2' || e.key === '3')) {
+        e.preventDefault();
+        rate((Number(e.key) - 1) as Rating);
+      }
+    };
+    window.addEventListener('keydown', onKey);
+    return () => window.removeEventListener('keydown', onKey);
+  }, [screen, flipped, flip, rate]);
 
   /* ------------------------------------------------------------ setup */
   if (screen === 'setup') {
+    const history = state.interviewHistory;
     return (
-      <div className="fade-in mx-auto max-w-4xl space-y-6 p-4 pb-10 md:p-7">
-        <div>
-          <h2 className="font-display flex items-center gap-2 text-2xl font-bold text-white md:text-3xl">
-            <Mic className="h-6 w-6 text-fuchsia-400" /> Mock interview
+      <div ref={rootRef} className="fade-in mx-auto max-w-4xl space-y-7 p-4 pb-10 md:p-7">
+        <header>
+          <div className="eyebrow">Training · Mock interview</div>
+          <h2 className="mt-1 flex items-center gap-2.5 text-3xl font-bold text-white md:text-4xl">
+            <Mic className="h-7 w-7 text-[var(--a)]" /> Mock interview
           </h2>
-          <p className="mt-1 max-w-xl text-xs text-[var(--muted)] md:text-sm">
-            One question at a time, on a clock, with a scratchpad. Answer out loud like it is the real
-            thing, then score yourself honestly against the rubric.
+          <p className="mt-2 max-w-xl text-[13px] leading-relaxed text-[var(--muted)] md:text-sm">
+            Nobody types answers in a real interview. Read the question, answer out loud against the clock, flip the
+            card, check the key points, rate yourself and move on.
           </p>
-        </div>
+        </header>
+
+        <ol className="grid gap-2 sm:grid-cols-3">
+          {STEPS.map(([title, body], i) => (
+            <li key={title} className="card flex gap-3 p-3.5">
+              <span className="font-display text-[26px] leading-none font-extrabold text-[var(--a)] tabular">
+                {pad(i + 1)}
+              </span>
+              <div>
+                <div className="font-display text-[15px] font-bold tracking-[0.06em] text-white uppercase">{title}</div>
+                <p className="mt-0.5 text-[11.5px] leading-relaxed text-[var(--muted)]">{body}</p>
+              </div>
+            </li>
+          ))}
+        </ol>
 
         <section>
-          <SectionHeader title="Pick your round" />
-          <div className="grid gap-3 sm:grid-cols-2">
+          <SectionHeader title="Select your round" />
+          <div className="grid gap-2 sm:grid-cols-2">
             {PRESETS.map((p) => {
-              const active = p.id === presetId;
+              const on = p.id === presetId;
+              const Icon = p.icon;
               return (
                 <Tappable
                   key={p.id}
                   data-accent={p.accent}
+                  data-on={on}
+                  aria-pressed={on}
                   onClick={() => setPresetId(p.id)}
-                  className={`card p-4 text-left transition-colors ${
-                    active ? 'card-accent glow' : 'card-hover'
-                  }`}
+                  className={`ops-option card flex items-start gap-3 p-4 text-left ${on ? 'card-accent' : 'card-hover'}`}
                 >
-                  <div className="flex items-start justify-between gap-2">
-                    <span className="text-2xl leading-none" aria-hidden>
-                      {p.emoji}
-                    </span>
-                    <span className="rounded-full bg-white/[0.06] px-2 py-0.5 text-[10px] font-bold text-[var(--muted)] tabular">
-                      {p.count} Q
-                    </span>
+                  <Icon className="mt-0.5 h-5 w-5 shrink-0 text-[var(--a)]" />
+                  <div className="min-w-0 flex-1">
+                    <div className="flex items-baseline justify-between gap-2">
+                      <h4 className="text-[17px] font-bold tracking-[0.05em] text-white uppercase">{p.name}</h4>
+                      <span className="font-display text-[13px] font-bold tracking-wider text-[var(--dim)] tabular">
+                        {p.count} Q
+                      </span>
+                    </div>
+                    <p className="mt-1 text-[12px] leading-relaxed text-[var(--muted)]">{p.desc}</p>
                   </div>
-                  <h4 className="font-display mt-2.5 text-sm font-bold text-white">{p.name}</h4>
-                  <p className="mt-1 text-[11.5px] leading-relaxed text-[var(--muted)]">{p.desc}</p>
                 </Tappable>
               );
             })}
@@ -244,53 +330,54 @@ export const Simulator: React.FC = () => {
         </section>
 
         <section>
-          <SectionHeader title="Time per question" hint="Real rounds give you 5 to 8 minutes" />
-          <div className="flex gap-2">
-            {TIME_OPTIONS.map((t) => (
-              <Tappable
-                key={t}
-                onClick={() => setPerQuestion(t)}
-                className={`flex flex-1 items-center justify-center gap-1.5 rounded-2xl border py-3 text-xs font-bold transition-colors ${
-                  perQuestion === t
-                    ? 'border-[var(--brand-2)]/45 bg-fuchsia-500/10 text-fuchsia-200'
-                    : 'border-white/[0.09] bg-white/[0.04] text-[var(--muted)]'
-                }`}
-              >
-                <Clock className="h-4 w-4" /> {t / 60} min
-              </Tappable>
-            ))}
+          <SectionHeader title="Answer time" hint="Most good answers land in about two minutes" />
+          <div className="grid grid-cols-3 gap-2">
+            {TIME_OPTIONS.map((t) => {
+              const on = perQuestion === t.s;
+              return (
+                <Tappable
+                  key={t.s}
+                  data-on={on}
+                  aria-pressed={on}
+                  onClick={() => setPerQuestion(t.s)}
+                  className={`ops-option card flex flex-col items-center gap-0.5 py-3 ${on ? 'card-accent' : 'card-hover'}`}
+                >
+                  <span className="font-display flex items-center gap-1.5 text-lg font-bold text-white uppercase">
+                    <Timer className="h-4 w-4 text-[var(--a)]" /> {t.label}
+                  </span>
+                  <span className="text-[10.5px] font-semibold text-[var(--dim)]">{t.hint}</span>
+                </Tappable>
+              );
+            })}
           </div>
         </section>
 
-        <Tappable
-          onClick={start}
-          className="bg-brand flex w-full items-center justify-center gap-2 rounded-2xl py-4 text-sm font-bold text-white shadow-lg shadow-fuchsia-500/20"
-        >
-          <Play className="h-4.5 w-4.5" /> Start the round
+        <Tappable onClick={begin} className="ops-cta bg-brand flex w-full items-center justify-center gap-2 py-4">
+          Start the round <ArrowRight className="h-5 w-5" />
         </Tappable>
 
-        {state.interviewHistory.length > 0 && (
+        {history.length > 0 && (
           <section>
             <SectionHeader
               title="Past rounds"
-              hint={`Average ${Math.round(
-                state.interviewHistory.reduce((a, r) => a + r.score, 0) / state.interviewHistory.length,
-              )}%`}
+              hint={`Average ${Math.round(history.reduce((a, r) => a + r.score, 0) / history.length)}%`}
             />
             <div className="space-y-2">
-              {state.interviewHistory.slice(0, 6).map((r) => (
+              {history.slice(0, 6).map((r) => (
                 <div key={r.id} className="card flex items-center justify-between gap-3 p-3.5">
                   <div className="flex items-center gap-3">
                     <History className="h-4 w-4 text-[var(--dim)]" />
                     <div>
-                      <div className="text-[13px] font-bold text-white">{r.preset}</div>
+                      <div className="font-display text-[15px] font-bold tracking-[0.04em] text-white uppercase">
+                        {r.preset}
+                      </div>
                       <div className="text-[11px] text-[var(--dim)]">
                         {r.date} · {r.totalQuestions} questions
                       </div>
                     </div>
                   </div>
                   <span
-                    className="font-display rounded-xl px-2.5 py-1 text-sm font-bold tabular"
+                    className="font-display px-2.5 py-1 text-lg font-bold tabular"
                     style={{
                       color: r.score >= 70 ? '#34d399' : r.score >= 45 ? '#fbbf24' : '#fb7185',
                       background: r.score >= 70 ? '#34d3991a' : r.score >= 45 ? '#fbbf241a' : '#fb71851a',
@@ -307,213 +394,251 @@ export const Simulator: React.FC = () => {
     );
   }
 
-  /* ------------------------------------------------------------ active */
-  if (screen === 'active' && current) {
+  /* ------------------------------------------------------------ round */
+  if (screen === 'round' && current) {
     const cat = getCategoryById(current.categoryId);
-    const frac = timeLeft / perQuestion;
-    const low = timeLeft <= 30;
+    const turn: Turn = flipped ? 'flip' : 'next';
+    const shownTime = flipped ? (used[index] ?? 0) : timeLeft;
+    const tone = flipped
+      ? 'var(--muted)'
+      : timeLeft <= 10
+        ? '#fb7185'
+        : timeLeft <= perQuestion * 0.25
+          ? '#fbbf24'
+          : 'var(--a)';
 
     return (
-      <div
-        className="fade-in mx-auto flex h-full max-w-3xl flex-col gap-4 p-4 pb-6 md:p-7"
-        data-accent={low ? 'rose' : (cat?.accent ?? 'fuchsia')}
-      >
-        {/* Timer bar */}
-        <div className="card flex items-center gap-4 p-4">
-          <Ring value={frac} size={60} stroke={5}>
-            <span className={`font-display text-[13px] font-bold tabular ${low ? 'text-rose-400' : 'text-white'}`}>
-              {fmt(timeLeft)}
-            </span>
-          </Ring>
+      <div ref={rootRef} className="mx-auto flex max-w-3xl flex-col gap-3 p-4 pb-6 md:p-7">
+        {/* HUD: round, position, clock */}
+        <div className="card hud relative flex items-center gap-4 px-4 py-3">
           <div className="min-w-0 flex-1">
-            <div className="flex items-center justify-between text-[11px] font-bold">
-              <span className="text-[var(--muted)] tabular">
-                Question {index + 1} of {questions.length}
+            <div className="flex items-center justify-between gap-3">
+              <span className="eyebrow truncate">{preset.name}</span>
+              <span className="font-display text-[13px] font-bold tracking-[0.18em] text-white/70 uppercase tabular">
+                Q {pad(index + 1)} / {pad(questions.length)}
               </span>
-              <span className="text-[var(--dim)]">{preset.name}</span>
             </div>
-            <div className="mt-2">
-              <Progress value={(index + (1 - frac)) / questions.length} height={5} />
+            <div className="mt-2 flex gap-1" aria-hidden>
+              {questions.map((q, i) => {
+                const r = ratings[i];
+                const live = i === index && r === undefined;
+                return (
+                  <span
+                    key={q.id}
+                    className={`h-1.5 flex-1 ${live && !flipped ? 'ops-blink' : ''}`}
+                    style={{
+                      background: r !== undefined ? RATINGS[r].color : live ? 'var(--a)' : 'rgba(233,237,242,0.12)',
+                    }}
+                  />
+                );
+              })}
             </div>
-          </div>
-        </div>
-
-        {/* Question */}
-        <div className="card flex-1 space-y-3 overflow-y-auto p-4 md:p-5">
-          <div className="flex flex-wrap items-center gap-1.5">
-            <Badge>
-              <span aria-hidden>{cat?.emoji}</span> {cat?.shortName}
-            </Badge>
-            <DifficultyTag difficulty={current.difficulty} />
-            {state.voiceEnabled && (
-              <Tappable
-                onClick={() => speak(current.question)}
-                className="ml-auto rounded-lg p-1.5 text-[var(--dim)] hover:text-white"
-                title="Read the question aloud"
-              >
-                <Volume2 className="h-4 w-4" />
-              </Tappable>
+            {!flipped && (
+              <div className="mt-1.5 h-[3px] bg-white/[0.06]">
+                <div
+                  className="h-full transition-[width] duration-1000 ease-linear"
+                  style={{ width: `${(timeLeft / perQuestion) * 100}%`, background: tone }}
+                />
+              </div>
             )}
           </div>
-
-          <div className="rounded-2xl border border-white/[0.07] bg-black/25 p-3">
-            <div className="eyebrow mb-1">The situation</div>
-            <p className="text-[12.5px] leading-relaxed text-[var(--muted)]">{current.scenario}</p>
-          </div>
-
-          <p className="text-[15px] leading-relaxed font-semibold text-white">{current.question}</p>
-
-          <div>
-            <div className="eyebrow mb-1.5">Scratchpad — jot your structure before you speak</div>
-            <textarea
-              value={notes}
-              onChange={(e) => setNotes(e.target.value)}
-              rows={6}
-              placeholder={'1. define the constraint\n2. the mechanism\n3. trade-offs\n4. what I would actually do'}
-              className="w-full resize-none rounded-2xl border border-white/[0.09] bg-black/30 p-3 font-mono text-[12px] leading-relaxed text-white placeholder-[var(--dim)] outline-none focus:border-[var(--a)]"
-            />
+          <div className="shrink-0 text-right">
+            <div
+              className="font-display text-[34px] leading-none font-extrabold tabular"
+              style={{ color: tone }}
+              role="timer"
+              aria-label={`${flipped ? 'Time used' : 'Time left'} ${fmt(shownTime)}`}
+            >
+              {fmt(shownTime)}
+            </div>
+            <div className="eyebrow mt-1">{flipped ? (timedOut ? 'Time’s up' : 'Time used') : 'Time left'}</div>
           </div>
         </div>
 
-        <Tappable
-          onClick={submitAnswer}
-          className="bg-brand flex w-full items-center justify-center gap-2 rounded-2xl py-3.5 text-sm font-bold text-white"
-        >
-          I'm done — show the model answer <ArrowRight className="h-4 w-4" />
-        </Tappable>
-      </div>
-    );
-  }
+        {/* The card */}
+        <div style={{ perspective: 1400 }}>
+          <AnimatePresence mode="wait" initial={false} custom={turn}>
+            <motion.section
+              key={`${current.id}-${flipped ? 'back' : 'front'}`}
+              custom={turn}
+              variants={calm ? CARD_CALM : CARD}
+              initial="enter"
+              animate="center"
+              exit="exit"
+              className="card hud relative p-5 md:p-7"
+              aria-label={flipped ? 'Model answer' : 'Interview question'}
+            >
+              {!flipped ? (
+                <div className="flex min-h-[320px] flex-col gap-4 md:min-h-[360px]">
+                  <div className="flex flex-wrap items-center gap-1.5">
+                    <span data-accent={cat?.accent}>
+                      <Badge>
+                        <span aria-hidden>{cat?.emoji}</span> {cat?.shortName}
+                      </Badge>
+                    </span>
+                    <DifficultyTag difficulty={current.difficulty} />
+                    {state.voiceEnabled && (
+                      <Tappable
+                        onClick={() => speak(current.question)}
+                        className="ml-auto p-1.5 text-[var(--dim)] hover:text-white"
+                        title="Read the question aloud"
+                        aria-label="Read the question aloud"
+                      >
+                        <Volume2 className="h-4 w-4" />
+                      </Tappable>
+                    )}
+                  </div>
 
-  /* ------------------------------------------------------------ review */
-  if (screen === 'review' && current) {
-    const cat = getCategoryById(current.categoryId);
-    return (
-      <div
-        className="fade-in mx-auto max-w-3xl space-y-4 p-4 pb-10 md:p-7"
-        data-accent={cat?.accent ?? 'fuchsia'}
-      >
-        <div className="flex items-center gap-2">
-          <Timer className="h-4 w-4 text-[var(--dim)]" />
-          <span className="text-[11px] font-bold text-[var(--dim)]">
-            Question {index + 1} of {questions.length} · self-assessment
-          </span>
+                  <div className="border-l-2 border-white/10 pl-3">
+                    <div className="eyebrow">The situation</div>
+                    <p className="mt-1 text-[12.5px] leading-relaxed text-[var(--muted)]">{current.scenario}</p>
+                  </div>
+
+                  <p className="text-[17px] leading-relaxed font-semibold text-white md:text-xl">{current.question}</p>
+
+                  <div className="mt-auto flex items-start gap-2 border-t border-white/[0.07] pt-3 text-[11.5px] leading-relaxed text-[var(--dim)]">
+                    <Mic className="mt-0.5 h-3.5 w-3.5 shrink-0 text-[var(--a)]" />
+                    Answer out loud, then flip. The card turns itself over when the time runs out.
+                  </div>
+                </div>
+              ) : (
+                <div className="space-y-5">
+                  <div className="flex items-start justify-between gap-3">
+                    <div className="min-w-0">
+                      <div className="eyebrow">{timedOut ? 'Time’s up — here’s what they wanted' : 'Check yourself'}</div>
+                      <h3 className="mt-1 text-xl leading-tight font-bold text-white md:text-2xl">{current.title}</h3>
+                      <p className="mt-1 line-clamp-2 text-[12px] leading-relaxed text-[var(--dim)]">
+                        {current.question}
+                      </p>
+                    </div>
+                    <span data-accent={cat?.accent} className="shrink-0">
+                      <Badge>{cat?.shortName}</Badge>
+                    </span>
+                  </div>
+                  <BriefAnswer question={current} followUps="reveal" deepDive />
+                </div>
+              )}
+            </motion.section>
+          </AnimatePresence>
         </div>
 
-        <h3 className="font-display text-lg leading-snug font-bold text-white md:text-xl">{current.title}</h3>
-
-        {notes.trim() && (
-          <div className="card p-4">
-            <div className="eyebrow mb-1.5">What you wrote</div>
-            <pre className="font-mono text-[12px] leading-relaxed whitespace-pre-wrap text-[var(--muted)]">
-              {notes}
-            </pre>
-          </div>
-        )}
-
-        <div className="card p-4 md:p-5">
-          <div className="eyebrow mb-2">The model answer</div>
-          <Markdown text={current.idealAnswer} />
-          {current.codeSnippet && (
-            <div className="mt-3">
-              <CodeBlock code={current.codeSnippet} label="java" />
+        {/* Controls stay in reach at the bottom */}
+        <div className="ops-dock">
+          {!flipped ? (
+            <Tappable
+              onClick={() => flip()}
+              className="ops-cta bg-brand flex w-full items-center justify-center gap-2 py-4"
+            >
+              <RotateCw className="h-5 w-5" /> Flip the card
+              <span className="ops-kbd ml-1 hidden md:inline-grid">Space</span>
+            </Tappable>
+          ) : (
+            <div>
+              <div className="eyebrow mb-2 text-center">How did your answer compare?</div>
+              <div className="grid grid-cols-3 gap-2">
+                {RATINGS.map((r) => (
+                  <Tappable
+                    key={r.value}
+                    onClick={() => rate(r.value)}
+                    className="flex flex-col items-center justify-center gap-1 border py-3"
+                    style={{ color: r.color, background: `${r.color}17`, borderColor: `${r.color}55` }}
+                  >
+                    <span className="font-display text-[17px] leading-none font-extrabold tracking-[0.08em] uppercase">
+                      {r.label}
+                    </span>
+                    <span className="ops-kbd hidden md:inline-grid">{r.key}</span>
+                  </Tappable>
+                ))}
+              </div>
             </div>
           )}
         </div>
-
-        <div className="card card-accent p-4">
-          <div className="eyebrow mb-3">Score yourself — be honest, it only helps you</div>
-          <div className="space-y-2">
-            {RUBRIC.map((r, i) => (
-              <Tappable
-                key={i}
-                onClick={() => setChecks((c) => c.map((v, j) => (j === i ? !v : v)))}
-                className={`flex w-full items-center gap-3 rounded-2xl border p-3 text-left text-[12.5px] font-medium transition-colors ${
-                  checks[i]
-                    ? 'border-emerald-400/40 bg-emerald-400/10 text-white'
-                    : 'border-white/[0.09] bg-white/[0.03] text-[var(--muted)]'
-                }`}
-              >
-                <span
-                  className={`grid h-5 w-5 shrink-0 place-items-center rounded-md border ${
-                    checks[i] ? 'border-emerald-400 bg-emerald-400 text-black' : 'border-white/20'
-                  }`}
-                >
-                  {checks[i] && <Check className="h-3.5 w-3.5" strokeWidth={3} />}
-                </span>
-                {r}
-              </Tappable>
-            ))}
-          </div>
-        </div>
-
-        <Tappable
-          onClick={nextQuestion}
-          className="bg-brand flex w-full items-center justify-center gap-2 rounded-2xl py-3.5 text-sm font-bold text-white"
-        >
-          {index + 1 >= questions.length ? 'Finish and see my scorecard' : 'Next question'}
-          <ArrowRight className="h-4 w-4" />
-        </Tappable>
       </div>
     );
   }
 
   /* ------------------------------------------------------------ scorecard */
+  const total = ratings.reduce<number>((a, b) => a + b, 0);
+  const pct = questions.length ? Math.round((total / (questions.length * 2)) * 100) : 0;
+  const counts = RATINGS.map((r) => ratings.filter((x) => x === r.value).length);
+  const avgUsed = used.length ? Math.round(used.reduce((a, b) => a + (b ?? 0), 0) / used.length) : 0;
   const verdict =
-    finalPct >= 80
-      ? { title: 'Interview ready', emoji: '\u{1F451}', note: 'That is a hire signal. Keep the streak going.' }
-      : finalPct >= 55
-        ? { title: 'Nearly there', emoji: '\u{1F4AA}', note: 'Solid core. Tighten the trade-off framing and you are set.' }
-        : { title: 'Keep grinding', emoji: '\u{1F331}', note: 'Go back to the library for these domains and try again tomorrow.' };
+    pct >= 80
+      ? { title: 'Interview ready', note: 'That is a hire signal. Keep the streak going.' }
+      : pct >= 55
+        ? { title: 'Nearly there', note: 'Solid core. Tighten the trade-offs and the follow-ups and you are set.' }
+        : { title: 'Keep grinding', note: 'Review the misses below, then run it back tomorrow.' };
 
   return (
-    <div className="fade-in mx-auto max-w-2xl space-y-5 p-4 pb-10 md:p-7" data-accent="fuchsia">
-      <AnimatePresence>
-        <motion.div
-          initial={{ opacity: 0, scale: 0.94 }}
-          animate={{ opacity: 1, scale: 1 }}
-          className="card ring-brand relative overflow-hidden p-6 text-center"
-        >
-          <div className="pointer-events-none absolute -top-20 left-1/2 h-48 w-48 -translate-x-1/2 rounded-full bg-fuchsia-500/20 blur-3xl" />
-          <div className="relative">
-            <div className="text-5xl" aria-hidden>
-              {verdict.emoji}
-            </div>
-            <div className="font-display text-brand mt-3 text-6xl leading-none font-black tabular">
-              {finalPct}%
-            </div>
-            <h3 className="font-display mt-2 text-lg font-bold text-white">{verdict.title}</h3>
-            <p className="mx-auto mt-1 max-w-sm text-[12.5px] text-[var(--muted)]">{verdict.note}</p>
-          </div>
-        </motion.div>
-      </AnimatePresence>
+    <div ref={rootRef} className="fade-in mx-auto max-w-2xl space-y-4 p-4 pb-10 md:p-7">
+      <motion.section
+        initial={{ opacity: 0, scale: 0.96 }}
+        animate={{ opacity: 1, scale: 1 }}
+        className="card hud relative overflow-hidden p-6 text-center"
+      >
+        <div className="eyebrow">After-action report · {preset.name}</div>
+        <div className="font-display text-brand mt-3 text-7xl leading-none font-extrabold tabular">{pct}%</div>
+        <h3 className="mt-2 text-2xl font-bold tracking-[0.08em] text-white uppercase">{verdict.title}</h3>
+        <p className="mx-auto mt-1 max-w-sm text-[12.5px] text-[var(--muted)]">{verdict.note}</p>
+      </motion.section>
 
-      <div className="card p-4">
-        <div className="eyebrow mb-3">Per question</div>
-        <div className="space-y-2.5">
-          {questions.map((q, i) => {
-            const s = scores[i] ?? 0;
-            return (
-              <div key={q.id} className="flex items-center gap-3">
-                <span className="w-6 shrink-0 font-mono text-[11px] text-[var(--dim)] tabular">{i + 1}</span>
-                <span className="min-w-0 flex-1 truncate text-[12px] text-[var(--muted)]">{q.title}</span>
-                <div className="flex gap-1">
-                  {[0, 1, 2].map((d) => (
-                    <span
-                      key={d}
-                      className={`h-2 w-6 rounded-full ${d < s ? 'bg-emerald-400' : 'bg-white/10'}`}
-                    />
-                  ))}
-                </div>
-              </div>
-            );
-          })}
+      <div className="grid grid-cols-4 gap-2">
+        {[...RATINGS].reverse().map((r) => (
+          <div key={r.value} className="card p-3 text-center">
+            <div className="font-display text-2xl leading-none font-extrabold tabular" style={{ color: r.color }}>
+              {counts[r.value]}
+            </div>
+            <div className="eyebrow mt-1.5">{r.label}</div>
+          </div>
+        ))}
+        <div className="card p-3 text-center">
+          <div className="font-display text-2xl leading-none font-extrabold text-white tabular">{fmt(avgUsed)}</div>
+          <div className="eyebrow mt-1.5">Avg time</div>
         </div>
       </div>
 
+      <section className="card p-4">
+        <div className="eyebrow mb-1">Review · tap a question for its key points</div>
+        <ul className="divide-y divide-white/[0.06]">
+          {questions.map((q, i) => {
+            const r = RATINGS[ratings[i] ?? 0];
+            const open = openReview === q.id;
+            return (
+              <li key={q.id}>
+                <button
+                  type="button"
+                  onClick={() => setOpenReview(open ? null : q.id)}
+                  aria-expanded={open}
+                  className="flex w-full items-center gap-3 py-2.5 text-left"
+                >
+                  <span className="font-display w-6 shrink-0 text-[13px] font-bold text-[var(--dim)] tabular">
+                    {pad(i + 1)}
+                  </span>
+                  <span className="min-w-0 flex-1 truncate text-[12.5px] text-[var(--muted)]">{q.title}</span>
+                  <span
+                    className="font-display shrink-0 text-[13px] font-bold tracking-[0.1em] uppercase"
+                    style={{ color: r.color }}
+                  >
+                    {r.label}
+                  </span>
+                  <ChevronDown
+                    className={`h-4 w-4 shrink-0 text-[var(--dim)] transition-transform ${open ? 'rotate-180' : ''}`}
+                  />
+                </button>
+                {open && (
+                  <div className="pb-3 pl-9">
+                    <KeyPoints question={q} compact />
+                  </div>
+                )}
+              </li>
+            );
+          })}
+        </ul>
+      </section>
+
       <div className="card p-4 text-center">
         <div className="eyebrow">Overall readiness</div>
-        <div className="font-display mt-1 text-2xl font-bold text-white tabular">{stats.readiness}%</div>
+        <div className="font-display mt-1 text-3xl font-bold text-white tabular">{stats.readiness}%</div>
         <p className="mt-1 text-[11.5px] text-[var(--muted)]">
           Blended from questions mastered, recall ratings and mock scores.
         </p>
@@ -522,12 +647,12 @@ export const Simulator: React.FC = () => {
       <div className="grid grid-cols-2 gap-2">
         <Tappable
           onClick={() => setScreen('setup')}
-          className="flex items-center justify-center gap-1.5 rounded-2xl border border-white/[0.09] bg-white/[0.04] py-3 text-xs font-bold text-[var(--muted)] hover:text-white"
+          className="font-display flex items-center justify-center gap-1.5 border border-white/[0.12] bg-white/[0.04] py-3 text-[15px] font-bold tracking-[0.1em] text-[var(--muted)] uppercase hover:text-white"
         >
           <RotateCcw className="h-4 w-4" /> New round
         </Tappable>
-        <Tappable onClick={start} className="bg-brand rounded-2xl py-3 text-xs font-bold text-white">
-          Run it back
+        <Tappable onClick={begin} className="ops-cta bg-brand flex items-center justify-center gap-2 py-3">
+          Run it back <ArrowRight className="h-4 w-4" />
         </Tappable>
       </div>
     </div>

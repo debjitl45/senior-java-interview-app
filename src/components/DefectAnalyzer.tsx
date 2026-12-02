@@ -166,7 +166,7 @@ export const DefectAnalyzer: React.FC = () => {
           {!revealed ? (
             <Tappable
               onClick={reveal}
-              className="bg-brand flex w-full items-center justify-center gap-2 rounded-xl px-4 py-2.5 text-xs font-bold text-white sm:w-auto"
+              className="ops-cta bg-brand flex w-full items-center justify-center gap-2 px-6 py-2.5 sm:w-auto"
             >
               <Eye className="h-4 w-4" /> Reveal the defect
             </Tappable>

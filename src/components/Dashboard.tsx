@@ -99,18 +99,17 @@ export const Dashboard: React.FC<DashboardProps> = ({
   };
 
   const quickActions = [
-    { id: 'interview', label: 'Mock interview', sub: 'Timed, scored, brutal', icon: Mic, accent: 'fuchsia' },
-    { id: 'flashcards', label: 'Flashcards', sub: 'Swipe. Recall. Repeat.', icon: Layers, accent: 'cyan' },
+    { id: 'interview', label: 'Mock interview', sub: 'Answer out loud, flip, rate', icon: Mic, accent: 'cyan' },
+    { id: 'flashcards', label: 'Flashcards', sub: 'Swipe. Recall. Repeat.', icon: Layers, accent: 'sky' },
     { id: 'defects', label: 'Spot the bug', sub: `${CODE_DEFECTS.length} cursed snippets`, icon: Bug, accent: 'amber' },
-    { id: 'library', label: 'Full library', sub: `${stats.total} deep dives`, icon: Sparkles, accent: 'violet' },
+    { id: 'library', label: 'Full library', sub: `${stats.total} deep dives`, icon: Sparkles, accent: 'lime' },
   ] as const;
 
   return (
     <div className="fade-in mx-auto max-w-6xl space-y-8 p-4 pb-10 md:p-7">
       {/* ---------------- Hero ---------------- */}
-      <section className="card ring-brand relative overflow-hidden p-5 md:p-7" data-accent="fuchsia">
-        <div className="pointer-events-none absolute -top-24 -right-16 h-56 w-56 rounded-full bg-fuchsia-500/15 blur-3xl" />
-        <div className="pointer-events-none absolute -bottom-24 left-10 h-48 w-48 rounded-full bg-violet-500/15 blur-3xl" />
+      <section className="card ring-brand hud relative overflow-hidden p-5 md:p-7">
+        <div className="pointer-events-none absolute inset-0 bg-[radial-gradient(38rem_18rem_at_100%_0%,rgba(34,211,238,0.11),transparent_62%)]" />
 
         <div className="relative flex flex-col gap-6 md:flex-row md:items-center md:justify-between">
           <div className="space-y-3">
@@ -173,9 +172,7 @@ export const Dashboard: React.FC<DashboardProps> = ({
       </section>
 
       {/* ---------------- Interview RPG ---------------- */}
-      <section className="card card-accent relative overflow-hidden p-5 md:p-6" data-accent="amber">
-        <div className="pointer-events-none absolute -top-20 -right-10 h-48 w-48 rounded-full bg-amber-400/15 blur-3xl" />
-        <div className="pointer-events-none absolute -bottom-20 left-1/3 h-40 w-40 rounded-full bg-fuchsia-500/10 blur-3xl" />
+      <section className="card card-accent hud relative overflow-hidden p-5 md:p-6" data-accent="amber">
 
         <div className="relative flex flex-col gap-5 md:flex-row md:items-center md:justify-between">
           <div className="space-y-2.5">
@@ -200,14 +197,10 @@ export const Dashboard: React.FC<DashboardProps> = ({
           <div className="flex shrink-0 flex-col items-stretch gap-1.5 md:items-end">
             <Tappable
               onClick={onStartGame}
-              className="bg-brand flex items-center justify-center gap-2 rounded-2xl px-6 py-3.5 text-sm font-bold text-white shadow-lg shadow-fuchsia-500/20"
+              className="ops-cta flex items-center justify-center gap-2 bg-[#f5c542] px-7 py-3.5 text-[#0b0b0d] transition-[filter] hover:brightness-110"
             >
               <Play className="h-4 w-4" />
-              {!savedGame
-                ? 'Start Interview Experience'
-                : savedGame.finished
-                  ? 'See how it ended'
-                  : 'Continue Interview Experience'}
+              {!savedGame ? 'Start campaign' : savedGame.finished ? 'See how it ended' : 'Continue campaign'}
             </Tappable>
             {savedGame && !savedGame.finished && (
               <span className="text-center text-[11px] text-[var(--dim)] md:text-right">
@@ -220,7 +213,7 @@ export const Dashboard: React.FC<DashboardProps> = ({
 
       {/* ---------------- Stats ---------------- */}
       <section className="grid grid-cols-2 gap-3 lg:grid-cols-4">
-        <div data-accent="violet">
+        <div data-accent="cyan">
           <StatTile
             label="Mastered"
             value={stats.mastered}
@@ -228,7 +221,7 @@ export const Dashboard: React.FC<DashboardProps> = ({
             icon={<Target className="h-3.5 w-3.5" />}
           />
         </div>
-        <div data-accent="fuchsia">
+        <div data-accent="sky">
           <StatTile
             label="Total XP"
             value={stats.xp.toLocaleString()}
@@ -270,7 +263,7 @@ export const Dashboard: React.FC<DashboardProps> = ({
                 }}
                 className="card card-hover group relative flex h-32 flex-col justify-between overflow-hidden p-4 text-left"
               >
-                <div className="pointer-events-none absolute -top-8 -right-8 h-24 w-24 rounded-full bg-[var(--a-glow)] opacity-40 blur-2xl transition-opacity group-hover:opacity-80" />
+                <div className="pointer-events-none absolute inset-y-0 left-0 w-[2px] bg-[var(--a)] opacity-45 transition-opacity group-hover:opacity-100" />
                 <div className="relative grid h-10 w-10 place-items-center rounded-xl border border-[var(--a-line)] bg-[var(--a-soft)] text-[var(--a)]">
                   <Icon className="h-5 w-5" />
                 </div>
