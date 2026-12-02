@@ -9,6 +9,7 @@ import { activityEffects, formatPkg, openInvites, openOffers, romanceActive } fr
 import { Btn, CompanyMark, DeltaChips } from '../../kit';
 import type { GameActions } from '../../useGame';
 import { Tappable } from '../../../components/ui';
+import { OfficeVignette } from './OfficeVignette';
 
 const TIPS = FACTS.filter((f) => f.kind === 'tip');
 
@@ -35,6 +36,8 @@ export const HomeTab: React.FC<Props> = ({ game, actions, onOpenMail, onJobs }) 
 
   return (
     <div className="space-y-6">
+      <OfficeVignette game={game} />
+
       {/* Agenda */}
       <section>
         <h3 className="font-display mb-2.5 flex items-center gap-2 text-sm font-bold text-white">

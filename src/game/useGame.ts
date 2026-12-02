@@ -1,11 +1,14 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
-import type { ActivityId, BackgroundId, CompanyId, GameState, LifelineUse, PerkId } from './types';
+import type { ActivityId, BackgroundId, CompanyId, GameState, InterviewSession, LifelineUse, PerkId } from './types';
 import {
   answerHr,
   answerQuestion,
   applyTo,
   beginSeason,
+  BREATHS,
+  ROUND_LENGTH,
   beginTech,
+  breathe,
   buyoutNotice,
   choosePerk,
   createGame,
@@ -15,8 +18,10 @@ import {
   finishInterview,
   finishRecap,
   finishScenario,
+  firePressure,
   leaveReaction,
   newSeed,
+  nudgeNerves,
   readMail,
   respondToOffer,
   seeded,
@@ -45,12 +50,19 @@ const isGame = (g: unknown): g is GameState => {
   return !!s && s.version === 2 && typeof s.week === 'number' && Array.isArray(s.mails) && !!s.stats;
 };
 
+/** Interviews saved before nerves existed resume with a neutral heart rate and no pressure moves. */
+const migrate = (g: GameState): GameState => {
+  const s = g.interview as (Partial<InterviewSession> & InterviewSession) | null;
+  if (!s || typeof s.nerves === 'number') return g;
+  return { ...g, interview: { ...s, nerves: 45, peakNerves: 45, script: Array(ROUND_LENGTH).fill(null), fired: [], director: null, breaths: BREATHS } };
+};
+
 export const readSave = (): SaveFile | null => {
   try {
     const raw = localStorage.getItem(SAVE_KEY);
     if (!raw) return null;
     const parsed = JSON.parse(raw) as SaveFile;
-    return isGame(parsed?.game) ? parsed : null;
+    return isGame(parsed?.game) ? { ...parsed, game: migrate(parsed.game) } : null;
   } catch {
     return null;
   }
@@ -76,9 +88,9 @@ const removeKey = (key: string) => {
 };
 
 /** Cheap summary for the dashboard's call-to-action. */
-export const peekSave = (): { week: number; finished: boolean } | null => {
+export const peekSave = (): { week: number; finished: boolean; level: number; savedAt: number } | null => {
   const s = readSave();
-  return s ? { week: s.game.week, finished: s.game.phase === 'ending' } : null;
+  return s ? { week: s.game.week, finished: s.game.phase === 'ending', level: s.game.level, savedAt: s.savedAt } : null;
 };
 
 type Step = (g: GameState, rng: Rng) => ActionResult | GameState;
@@ -152,7 +164,10 @@ export const useGame = (onNote: (text: string, tone?: ActionResult['tone']) => v
       startInterview: (mailId: string) => run((g, rng) => startInterview(g, mailId, rng)),
       beginTech: () => run((g) => beginTech(g)),
       spendLifeline: (use: LifelineUse) => run((g) => spendLifeline(g, use)),
-      answer: (index: number, choice: number | null) => run((g) => answerQuestion(g, index, choice)),
+      answer: (index: number, choice: number | null, confident = false) => run((g) => answerQuestion(g, index, choice, confident)),
+      firePressure: (index: number) => run((g) => firePressure(g, index)),
+      breathe: () => run((g) => breathe(g)),
+      nudgeNerves: (delta: number) => run((g) => nudgeNerves(g, delta)),
       toHr: () => run((g) => toHrRound(g)),
       answerHr: (index: number, choiceId: string) => run((g) => answerHr(g, index, choiceId)),
       finishInterview: () => run((g, rng) => finishInterview(g, rng)),

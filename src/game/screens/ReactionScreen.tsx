@@ -3,10 +3,12 @@ import { motion } from 'framer-motion';
 import { ArrowRight } from 'lucide-react';
 import type { GameState, ReactionBucket } from '../types';
 import { getCompany, KIND_LABEL } from '../data/companies';
-import { SACHIN } from '../data/cast';
-import { PASS_MARK, ROUND_LENGTH, impressionFace, reactionBucket } from '../engine';
-import { Avatar, Btn, CompanyMark, DeltaChips, Typewriter } from '../kit';
+import { PASS_MARK, ROUND_LENGTH, bpm, impressionFace, reactionBucket } from '../engine';
+import { Btn, CompanyMark, DeltaChips } from '../kit';
 import type { GameActions } from '../useGame';
+import type { Expression } from '../comic/Bust';
+import { Panel } from '../comic/Panel';
+import { SACHIN_LOOK } from '../comic/people';
 
 /** The college group chat always has an opinion. */
 const REPLIES: Record<ReactionBucket, { from: string; text: string }[]> = {
@@ -24,7 +26,7 @@ const REPLIES: Record<ReactionBucket, { from: string; text: string }[]> = {
   ],
 };
 
-const MOOD_COLOR: Record<ReactionBucket, string> = { great: '#34d399', meh: '#fbbf24', bad: '#fb7185' };
+const FACE: Record<ReactionBucket, Expression> = { great: 'smile', meh: 'cold', bad: 'worried' };
 
 export const ReactionScreen: React.FC<{ game: GameState; actions: GameActions }> = ({ game, actions }) => {
   const record = game.lastInterview === null ? undefined : game.history.interviews[game.lastInterview];
@@ -57,27 +59,25 @@ export const ReactionScreen: React.FC<{ game: GameState; actions: GameActions }>
         </div>
       </div>
 
-      {/* Sachin's reaction */}
-      <section className="card card-accent relative overflow-hidden p-5 md:p-7">
-        <div className="pointer-events-none absolute -top-20 left-1/2 h-48 w-48 -translate-x-1/2 rounded-full bg-[var(--a-glow)] blur-3xl" />
-        <div className="relative flex flex-col items-center text-center">
-          <div className="relative">
-            <Avatar emoji={SACHIN.avatar} size={88} ring={`${MOOD_COLOR[bucket]}99`} />
-            <motion.span
-              className="absolute -right-2 -bottom-1 grid h-10 w-10 place-items-center rounded-full bg-[var(--bg)] text-2xl"
-              initial={{ scale: 0, rotate: -30 }}
-              animate={{ scale: 1, rotate: 0 }}
-              transition={{ type: 'spring', stiffness: 380, damping: 16, delay: 0.25 }}
-              aria-hidden
-            >
-              {r.mood}
-            </motion.span>
-          </div>
-          <h2 className="font-display mt-4 text-2xl font-bold text-white md:text-3xl">{r.headline}</h2>
-          <p className="mt-3 max-w-xl text-[14px] leading-relaxed text-[var(--muted)] italic">
-            “<Typewriter text={r.thought} speed={14} />”
-          </p>
+      {/* Sachin's reaction: alone in the lift on the way down */}
+      <section className="comic-page">
+        <div className="chapter-card flex items-center justify-center gap-2 px-3 py-2.5" style={{ background: '#050506' }}>
+          <motion.span initial={{ scale: 0, rotate: -30 }} animate={{ scale: 1, rotate: 0 }} transition={{ type: 'spring', stiffness: 380, damping: 16, delay: 0.25 }} className="text-2xl" aria-hidden>
+            {r.mood}
+          </motion.span>
+          <h2 className="text-xl text-[#f3ead2] md:text-2xl" style={{ fontFamily: 'Georgia, "Times New Roman", serif' }}>
+            {r.headline}
+          </h2>
         </div>
+        <Panel
+          typing
+          scene="lift"
+          opts={{ label: '▼ G' }}
+          ratio="16 / 8"
+          className="mt-[6px]"
+          actors={[{ look: SACHIN_LOOK, expression: FACE[bucket], side: 'center', size: 0.9, sweat: (record.peakNerves ?? 0) >= 80 }]}
+          lettering={[{ kind: 'caption', text: `“${r.thought}”` }]}
+        />
       </section>
 
       <div className="grid grid-cols-1 gap-4 md:grid-cols-2">
@@ -125,6 +125,16 @@ export const ReactionScreen: React.FC<{ game: GameState; actions: GameActions }>
             <span className="rounded-md bg-amber-400/15 px-1.5 py-0.5 text-[10px] font-bold text-amber-200">+{record.xp} XP</span>
           </div>
           {co.stats.toxicity >= 4 && <p className="mt-2 text-[11px] text-rose-200/80">That panel was draining. Toxic places cost extra energy and sanity.</p>}
+          {record.peakNerves !== undefined && (
+            <p className="mt-2 text-[11.5px] text-[var(--muted)]">
+              ❤ Peak heart rate <strong className="text-white">{bpm(record.peakNerves)} BPM</strong>
+              {record.peakNerves >= 90
+                ? ' — the panic followed him home (−2 sanity).'
+                : record.peakNerves <= 40
+                  ? ' — cool under fire (+1 charisma).'
+                  : '.'}
+            </p>
+          )}
 
           <div className="eyebrow mt-4">Company vibe</div>
           <div className="mt-1.5 flex flex-wrap gap-1.5">

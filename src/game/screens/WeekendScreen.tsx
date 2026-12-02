@@ -1,15 +1,18 @@
-import React, { useState } from 'react';
+import React, { useMemo, useState } from 'react';
 import { motion } from 'framer-motion';
-import { ArrowRight, CalendarCheck, Lock, Radio } from 'lucide-react';
-import type { CastId, GameState, Scenario, StatEffects, StatKey } from '../types';
+import { ArrowRight, CalendarCheck, Lock } from 'lucide-react';
+import type { GameState, Scenario, StatEffects, StatKey } from '../types';
 import { getScenario, CATEGORY_META } from '../data/scenarios';
 import { getCompany } from '../data/companies';
-import { CAST, CURRENT_EMPLOYER, SACHIN, STATS, STAT_ORDER } from '../data/cast';
+import { STATS, STAT_ORDER } from '../data/cast';
 import { DECISION_SECONDS, SEASON_WEEKS, checkEnding, meetsGate, monthOf, romanceActive } from '../engine';
 import { VERDICT_META, TONE_COLOR, quoted } from '../ui-meta';
-import { Avatar, Btn, DeltaChips, StatGrid, TimerBar, Typewriter, useCountdown, useHotkeys } from '../kit';
+import { Btn, DeltaChips, StatGrid, TimerBar, useCountdown, useHotkeys } from '../kit';
 import type { GameActions } from '../useGame';
 import { Tappable } from '../../components/ui';
+import { ComicStrip } from '../comic/Panel';
+import { chapterTitle } from '../comic/direction';
+import { debriefStrip, scenarioStrip } from '../comic/stories';
 
 interface Props {
   game: GameState;
@@ -29,92 +32,98 @@ const rememberLine = (effects: StatEffects): string | null => {
 const statKeys = (game: GameState, effects?: StatEffects): StatKey[] =>
   STAT_ORDER.filter((k) => k !== 'romance' || romanceActive(game) || !!effects?.romance);
 
+const SkipButton: React.FC<{ onClick: () => void }> = ({ onClick }) => (
+  <div className="text-right">
+    <Tappable onClick={onClick} className="font-comic rounded-lg px-3 py-1.5 text-[13px] font-semibold tracking-wider text-[#ece3c8]/70 uppercase hover:text-[#ece3c8]">
+      Skip ▸▸
+    </Tappable>
+  </div>
+);
+
 /* ------------------------------------------------------------------ *
  * Debrief — what happened, what it cost, what to do in real life
  * ------------------------------------------------------------------ */
 
 const Debrief: React.FC<Props & { scenario: Scenario }> = ({ game, actions, scenario }) => {
   const entry = game.history.decisions.find((d) => d.scenarioId === scenario.id)!;
+  const chapter = game.history.decisions.findIndex((d) => d.scenarioId === scenario.id) + 1;
   const choice = scenario.choices.find((c) => c.id === entry.choiceId) ?? null;
   const best = scenario.choices.find((c) => c.verdict === 'best' && !c.requires) ?? scenario.choices.find((c) => c.verdict === 'best');
   const verdict = VERDICT_META[entry.verdict];
-  const outcome = choice ? choice.outcome : scenario.timeout.outcome;
   const lesson = choice ? choice.lesson : scenario.timeout.lesson;
   const remember = rememberLine(entry.effects);
+  const items = useMemo(() => debriefStrip(scenario, entry), [scenario, entry]);
+  const [skip, setSkip] = useState(false);
+  const [told, setTold] = useState(false);
 
   useHotkeys((e) => {
-    if (e.key === 'Enter' && (e.target as HTMLElement | null)?.tagName !== 'BUTTON') actions.finishScenario();
+    if (e.key !== 'Enter' || (e.target as HTMLElement | null)?.tagName === 'BUTTON') return;
+    if (told) actions.finishScenario();
+    else setSkip(true);
   });
 
   return (
-    <motion.section initial={{ opacity: 0, y: 12 }} animate={{ opacity: 1, y: 0 }} className="space-y-4">
-      <div className="dossier p-4 md:p-5">
-        <div className="flex flex-wrap items-center justify-between gap-2">
-          <div className="text-[10px] tracking-[0.25em] text-amber-300/80 uppercase">Debrief · {scenario.codename}</div>
-          <span
-            className="rounded-full px-2.5 py-1 text-[11px] font-bold"
-            style={{ color: verdict.color, background: `${verdict.color}1a`, border: `1px solid ${verdict.color}55` }}
-          >
-            {verdict.emoji} {verdict.label}
-          </span>
+    <motion.section initial={{ opacity: 0 }} animate={{ opacity: 1 }} className="space-y-4">
+      <div className="flex flex-wrap items-center justify-between gap-2">
+        <div className="font-type text-[12px] text-[#ece3c8]/70">
+          Chapter {chapter} · {chapterTitle(scenario.codename)} — aftermath
         </div>
-
-        <div className="mt-3 flex gap-3">
-          <Avatar emoji={SACHIN.avatar} size={36} ring="rgba(232,121,249,0.5)" />
-          <div className="min-w-0">
-            <div className="text-[10.5px] font-bold tracking-widest text-fuchsia-300 uppercase">
-              Sachin{choice && <span style={{ color: TONE_COLOR[choice.tone] }}> · {choice.tone}</span>}
-            </div>
-            <p className="mt-0.5 text-[13px] leading-relaxed text-[var(--text)]">{choice ? choice.text : '*freezes and says nothing*'}</p>
-          </div>
-        </div>
-
-        <div className="mt-4 rounded-lg border border-white/[0.08] bg-black/30 p-3 text-[13px] leading-relaxed text-amber-50/90">
-          <span className="text-amber-300">OUTCOME ▸ </span>
-          <Typewriter text={outcome} speed={10} />
-        </div>
-        {remember && <p className="mt-3 text-[12px] text-[var(--muted)] italic">◆ {remember}</p>}
+        <span
+          className="rounded-full px-2.5 py-1 text-[11px] font-bold"
+          style={{ color: verdict.color, background: `${verdict.color}1a`, border: `1px solid ${verdict.color}55` }}
+        >
+          {verdict.emoji} {verdict.label}
+          {choice && <span style={{ color: TONE_COLOR[choice.tone] }}> · {choice.tone}</span>}
+        </span>
       </div>
 
-      <div className="grid grid-cols-1 gap-4 md:grid-cols-2">
-        <div className="card p-4">
-          <div className="mb-3 flex flex-wrap items-center justify-between gap-2">
-            <div className="eyebrow">What it did to Sachin</div>
-            <span className="rounded-md bg-amber-400/15 px-1.5 py-0.5 text-[10px] font-bold text-amber-200">+{DECISION_XP[entry.verdict]} XP</span>
-          </div>
-          <StatGrid stats={game.stats} keys={statKeys(game, entry.effects)} deltas={entry.effects} />
-          {entry.effects.money ? <DeltaChips effects={{ money: entry.effects.money }} className="mt-3" /> : null}
-        </div>
-        <div className="card card-accent p-4" data-accent="emerald">
-          <div className="eyebrow" style={{ color: 'var(--a)' }}>
-            Real-world takeaway
-          </div>
-          <p className="mt-1.5 text-[13px] leading-relaxed text-[var(--text)]">{lesson}</p>
-          {entry.verdict !== 'best' && best && (
-            <div className="mt-3 rounded-xl border border-white/[0.08] bg-black/25 p-3">
-              <div className="text-[10.5px] font-bold tracking-wide text-emerald-300 uppercase">The right call</div>
-              <p className="mt-1 text-[12.5px] leading-relaxed text-[var(--muted)]">{quoted(best.text)}</p>
-            </div>
-          )}
-        </div>
-      </div>
+      <ComicStrip items={items} skip={skip} onDone={() => setTold(true)} />
+      {!told && <SkipButton onClick={() => setSkip(true)} />}
 
-      <Btn onClick={actions.finishScenario} className="w-full py-4">
-        <CalendarCheck className="h-4 w-4" /> Wrap up week {game.week}
-      </Btn>
+      {told && (
+        <motion.div initial={{ opacity: 0, y: 10 }} animate={{ opacity: 1, y: 0 }} className="space-y-4">
+          {remember && <div className="caption caption-dark !max-w-none text-center text-[13px]">◆ {remember}</div>}
+          <div className="grid grid-cols-1 gap-4 md:grid-cols-2">
+            <div className="card p-4">
+              <div className="mb-3 flex flex-wrap items-center justify-between gap-2">
+                <div className="eyebrow">What it did to Sachin</div>
+                <span className="rounded-md bg-amber-400/15 px-1.5 py-0.5 text-[10px] font-bold text-amber-200">+{DECISION_XP[entry.verdict]} XP</span>
+              </div>
+              <StatGrid stats={game.stats} keys={statKeys(game, entry.effects)} deltas={entry.effects} />
+              {entry.effects.money ? <DeltaChips effects={{ money: entry.effects.money }} className="mt-3" /> : null}
+            </div>
+            <div className="card card-accent p-4" data-accent="emerald">
+              <div className="eyebrow" style={{ color: 'var(--a)' }}>
+                Real-world takeaway
+              </div>
+              <p className="mt-1.5 text-[13px] leading-relaxed text-[var(--text)]">{lesson}</p>
+              {entry.verdict !== 'best' && best && (
+                <div className="mt-3 rounded-xl border border-white/[0.08] bg-black/25 p-3">
+                  <div className="text-[10.5px] font-bold tracking-wide text-emerald-300 uppercase">The right call</div>
+                  <p className="mt-1 text-[12.5px] leading-relaxed text-[var(--muted)]">{quoted(best.text)}</p>
+                </div>
+              )}
+            </div>
+          </div>
+
+          <Btn onClick={actions.finishScenario} className="w-full py-4">
+            <CalendarCheck className="h-4 w-4" /> Wrap up week {game.week}
+          </Btn>
+        </motion.div>
+      )}
     </motion.section>
   );
 };
 
 /* ------------------------------------------------------------------ *
- * Briefing and decision
+ * The scene, then the decision
  * ------------------------------------------------------------------ */
 
 const Mission: React.FC<Props & { scenario: Scenario }> = ({ game, actions, scenario }) => {
-  const [briefed, setBriefed] = useState(false);
-  const [shown, setShown] = useState(0);
   const [skip, setSkip] = useState(false);
-  const ready = skip || (briefed && shown >= scenario.dialogue.length);
+  const [ready, setReady] = useState(false);
+  const chapter = game.history.decisions.length + 1;
+  const items = useMemo(() => scenarioStrip(scenario, chapter, game.week), [scenario, chapter, game.week]);
   const cat = CATEGORY_META[scenario.category];
 
   const choose = (choiceId: string | null) => actions.decide(scenario.id, choiceId);
@@ -130,80 +139,24 @@ const Mission: React.FC<Props & { scenario: Scenario }> = ({ game, actions, scen
     if (c && meetsGate(game, c.requires)) choose(c.id);
   });
 
-  const inScene = [...new Set(scenario.dialogue.map((d) => d.who))] as CastId[];
-
   return (
     <div className="space-y-4">
-      <section className="dossier p-4 md:p-6">
-        <div className="flex flex-wrap items-start justify-between gap-3">
-          <div className="min-w-0">
-            <div className="text-[10px] tracking-[0.25em] text-amber-300/80 uppercase">
-              {cat.emoji} {cat.label} · {CURRENT_EMPLOYER}
-            </div>
-            <h2 className="mt-1 text-lg font-bold tracking-wider text-amber-100 md:text-2xl">{scenario.codename}</h2>
-            <div className="mt-1 flex items-center gap-1.5 text-[11px] text-[var(--muted)]">
-              <Radio className="h-3.5 w-3.5 animate-pulse text-rose-400" /> {scenario.location}
-            </div>
-          </div>
-          <span className="stamp text-[10px]">CLASSIFIED</span>
-        </div>
-
-        <div className="mt-4 rounded-lg border border-amber-300/15 bg-black/30 p-3 text-[12.5px] leading-relaxed text-amber-50/90">
-          <span className="text-amber-300">BRIEFING ▸ </span>
-          <Typewriter text={scenario.briefing} speed={10} skip={skip} onDone={() => setBriefed(true)} />
-        </div>
-
-        <div className="mt-4 flex flex-wrap gap-2">
-          {inScene.map((id) => (
-            <div key={id} className="flex items-center gap-2 rounded-full border border-white/[0.08] bg-black/25 py-1 pr-3 pl-1">
-              <Avatar emoji={CAST[id].avatar} size={26} ring={`${CAST[id].color}66`} />
-              <span className="text-[11px] font-bold" style={{ color: CAST[id].color }}>
-                {CAST[id].name}
-              </span>
-            </div>
-          ))}
-        </div>
-
-        <div className="mt-4 space-y-3.5">
-          {scenario.dialogue.map((d, i) => {
-            if (!skip && (!briefed || i > shown)) return null;
-            const p = CAST[d.who];
-            const typing = !skip && i === shown;
-            return (
-              <motion.div key={i} initial={{ opacity: 0, x: -8 }} animate={{ opacity: 1, x: 0 }} className={`flex gap-3 ${d.aside ? 'opacity-80' : ''}`}>
-                <Avatar emoji={p.avatar} size={36} ring={`${p.color}77`} />
-                <div className="min-w-0 flex-1">
-                  <div className="text-[10.5px] font-bold tracking-widest uppercase" style={{ color: p.color }}>
-                    {p.name} <span className="font-semibold tracking-normal text-[var(--dim)] normal-case">· {p.role}</span>
-                  </div>
-                  <p className={`mt-0.5 text-[13px] leading-relaxed ${d.aside ? 'text-[var(--muted)] italic' : 'text-[var(--text)]'}`}>
-                    {typing ? <Typewriter text={d.line} speed={14} onDone={() => setTimeout(() => setShown((s) => Math.max(s, i + 1)), 380)} /> : d.line}
-                  </p>
-                </div>
-              </motion.div>
-            );
-          })}
-        </div>
-
-        {!ready && (
-          <div className="mt-4 text-right">
-            <Tappable onClick={() => setSkip(true)} className="rounded-lg px-2.5 py-1.5 text-[11px] font-bold text-amber-200/70 hover:text-amber-100">
-              Skip ▸▸
-            </Tappable>
-          </div>
-        )}
-      </section>
+      <div className="font-type text-[11.5px] text-[#ece3c8]/60">
+        {cat.emoji} {cat.label}
+      </div>
+      <ComicStrip items={items} skip={skip} onDone={() => setReady(true)} />
+      {!ready && <SkipButton onClick={() => setSkip(true)} />}
 
       {ready && (
-        <motion.section initial={{ opacity: 0, y: 12 }} animate={{ opacity: 1, y: 0 }} className="dossier p-4 md:p-5">
+        <motion.section initial={{ opacity: 0, y: 12 }} animate={{ opacity: 1, y: 0 }} className="comic-page p-3 md:p-4" style={{ background: '#0b0a09' }}>
           <div className="flex items-center justify-between gap-3">
-            <div className="text-[12.5px] font-bold text-amber-200">{scenario.prompt}</div>
-            <div className={`text-[12px] font-bold tabular ${left <= 8 ? 'text-rose-300' : 'text-[var(--muted)]'}`}>{left}s</div>
+            <div className="font-comic text-[15px] font-bold tracking-[0.12em] text-[#ece3c8] uppercase">What does Sachin do?</div>
+            <div className={`font-comic text-[16px] font-bold tabular ${left <= 8 ? 'text-rose-300' : 'text-[#ece3c8]/70'}`}>{left}s</div>
           </div>
           <div className="mt-2">
             <TimerBar left={left} total={DECISION_SECONDS} />
           </div>
-          <div className="mt-4 grid grid-cols-1 gap-2.5">
+          <div className="mt-3 grid grid-cols-1 gap-2">
             {scenario.choices.map((c, i) => {
               const unlocked = meetsGate(game, c.requires);
               const gate = c.requires;
@@ -212,17 +165,17 @@ const Mission: React.FC<Props & { scenario: Scenario }> = ({ game, actions, scen
                   key={c.id}
                   onClick={() => unlocked && choose(c.id)}
                   disabled={!unlocked}
-                  className={`flex w-full items-start gap-3 rounded-xl border p-3 text-left transition-colors ${
+                  className={`flex w-full items-start gap-3 border-l-2 p-3 text-left transition-colors ${
                     unlocked
                       ? gate
-                        ? 'border-violet-400/40 bg-violet-400/[0.07] hover:bg-violet-400/[0.13]'
-                        : 'border-white/[0.08] bg-white/[0.03] hover:border-amber-300/40 hover:bg-amber-300/[0.06]'
-                      : 'cursor-not-allowed border-white/[0.05] bg-white/[0.015] opacity-55'
+                        ? 'border-violet-300/70 bg-violet-400/[0.07] hover:bg-violet-400/[0.13]'
+                        : 'border-[#ece3c8]/40 bg-white/[0.03] hover:border-[#ece3c8] hover:bg-[#ece3c8]/[0.06]'
+                      : 'cursor-not-allowed border-white/10 bg-white/[0.015] opacity-55'
                   }`}
                 >
-                  <span className="grid h-6 w-6 shrink-0 place-items-center rounded-md border border-amber-300/30 text-[11px] font-bold text-amber-200">{i + 1}</span>
+                  <span className="font-comic grid h-6 w-6 shrink-0 place-items-center border border-[#ece3c8]/40 text-[13px] font-bold text-[#ece3c8]">{i + 1}</span>
                   <span className="min-w-0 flex-1">
-                    <span className="flex flex-wrap items-center gap-x-2 text-[10px] font-bold tracking-[0.18em] uppercase">
+                    <span className="font-comic flex flex-wrap items-center gap-x-2 text-[12px] font-bold tracking-[0.16em] uppercase">
                       <span style={{ color: TONE_COLOR[c.tone] }}>{c.tone}</span>
                       {gate && (
                         <span className={`flex items-center gap-1 tracking-wider ${unlocked ? 'text-violet-200' : 'text-[var(--dim)]'}`}>
@@ -231,13 +184,13 @@ const Mission: React.FC<Props & { scenario: Scenario }> = ({ game, actions, scen
                         </span>
                       )}
                     </span>
-                    <span className={`mt-0.5 block text-[13px] leading-relaxed ${unlocked ? 'text-[var(--text)]' : 'text-[var(--dim)]'}`}>{c.text}</span>
+                    <span className={`mt-0.5 block text-[13px] leading-relaxed ${unlocked ? 'text-[#e9e3d4]' : 'text-[var(--dim)]'}`}>{c.text}</span>
                   </span>
                 </Tappable>
               );
             })}
           </div>
-          <p className="mt-3 text-[10.5px] text-[var(--dim)]">If the clock runs out, Sachin freezes — and silence is an answer too. Keys 1–{scenario.choices.length}.</p>
+          <p className="font-type mt-3 text-[11px] text-[#ece3c8]/50">If the clock runs out, Sachin freezes — and silence is an answer too. Keys 1–{scenario.choices.length}.</p>
         </motion.section>
       )}
 

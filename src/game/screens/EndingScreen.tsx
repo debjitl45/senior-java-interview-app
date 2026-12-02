@@ -4,13 +4,15 @@ import { Home, RotateCcw } from 'lucide-react';
 import type { Ending, EndingId, GameState, StatKey } from '../types';
 import { getCompany, TIER_LABEL } from '../data/companies';
 import { getScenario, CATEGORY_META } from '../data/scenarios';
-import { CURRENT_EMPLOYER, SACHIN, STATS } from '../data/cast';
+import { CURRENT_EMPLOYER, STATS } from '../data/cast';
 import { ENDINGS, ENDING_IDS, ROMANCE_EPILOGUE } from '../data/endings';
 import { BACKGROUNDS, PERKS } from '../data/progression';
 import { PASS_MARK, ROUND_LENGTH, formatMoney, formatPkg, readGallery, unlockEnding } from '../engine';
 import { TONE_COLOR, VERDICT_META, quoted, signed } from '../ui-meta';
-import { Avatar, Btn, CompanyMark, CompanyWordmark } from '../kit';
+import { Btn, CompanyMark, CompanyWordmark } from '../kit';
 import { SectionHeader, Tappable, celebrate } from '../../components/ui';
+import { Avatar as Portrait } from '../comic/Panel';
+import { SACHIN_LOOK } from '../comic/people';
 
 const TONE_LOOK: Record<Ending['tone'], { label: string; color: string; accent: string }> = {
   great: { label: 'Legendary ending', color: '#fbbf24', accent: 'amber' },
@@ -116,7 +118,7 @@ export const EndingScreen: React.FC<Props> = ({ game, onNewGame, onExit }) => {
 
           {company && (
             <div className="mx-auto mt-5 flex max-w-xl gap-3 rounded-2xl border border-white/[0.08] bg-black/25 p-4 text-left">
-              <Avatar emoji={SACHIN.avatar} size={40} ring="rgba(232,121,249,0.5)" />
+              <Portrait look={SACHIN_LOOK} size={44} round expression={ending.tone === 'bad' ? 'worried' : 'smile'} />
               <div>
                 <div className="eyebrow">Epilogue · one year later</div>
                 <p className="mt-1 text-[13px] leading-relaxed text-[var(--text)]">{company.epilogue}</p>

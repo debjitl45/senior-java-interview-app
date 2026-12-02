@@ -4,7 +4,9 @@ import type { GameState } from '../../types';
 import { SACHIN, STATS, STAT_ORDER } from '../../data/cast';
 import { BACKGROUNDS, PERKS } from '../../data/progression';
 import { BUFF_META, computeBuffs, formatMoney, levelProgress, romanceActive } from '../../engine';
-import { Avatar, StatBar } from '../../kit';
+import { StatBar } from '../../kit';
+import { Avatar } from '../../comic/Panel';
+import { SACHIN_LOOK } from '../../comic/people';
 import { Progress } from '../../../components/ui';
 
 export const CharacterSheet: React.FC<{ game: GameState }> = ({ game }) => {
@@ -18,7 +20,9 @@ export const CharacterSheet: React.FC<{ game: GameState }> = ({ game }) => {
     <aside className="card p-4 lg:sticky lg:top-4" data-accent="fuchsia">
       <div className="flex items-center gap-3">
         <div className="relative">
-          <Avatar emoji={SACHIN.avatar} size={56} ring="rgba(232,121,249,0.5)" />
+          <span className="block rounded-full ring-2 ring-fuchsia-400/50">
+            <Avatar look={SACHIN_LOOK} size={56} round expression={game.stats.sanity < 30 ? 'worried' : game.stats.energy < 25 ? 'cold' : game.stats.sanity >= 75 ? 'smile' : 'neutral'} />
+          </span>
           <span className="bg-brand absolute -right-1 -bottom-1 rounded-full px-1.5 py-0.5 text-[10px] font-black text-white tabular shadow">
             Lv {lp.level}
           </span>

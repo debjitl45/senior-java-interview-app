@@ -184,7 +184,21 @@ export interface InterviewSession {
   impression: number;
   hrIds: string[];
   hrAnswers: string[];
+  /** 0-100: how rattled Sachin is. Shown as a heart rate; high nerves shorten the clock. */
+  nerves: number;
+  peakNerves: number;
+  /** The panel's planned pressure move for each question (null = none). */
+  script: (PressureKind | null)[];
+  /** Question indexes whose pressure move has already played. */
+  fired: number[];
+  /** Question index at which a director walked in, if one did. */
+  director: number | null;
+  /** Deep breaths left: each one calms the nerves. */
+  breaths: number;
 }
+
+/** Things interviewers do to make you sweat. */
+export type PressureKind = 'silence' | 'doubt' | 'fomo' | 'interrupt' | 'rapid' | 'scribble' | 'praise' | 'director';
 
 /* ------------------------------------------------------------------ *
  * Sachin
@@ -393,6 +407,8 @@ export interface InterviewRecord {
   pkg?: number;
   deltas: StatEffects;
   xp: number;
+  /** Highest nerves reached during the interview. */
+  peakNerves?: number;
 }
 
 export interface DecisionRecord {

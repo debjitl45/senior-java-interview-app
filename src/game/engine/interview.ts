@@ -1,6 +1,7 @@
 import type {
   BuffId,
   Company,
+  CompanyKind,
   Difficulty,
   GameState,
   InterviewSession,
@@ -8,8 +9,10 @@ import type {
   LifelineUse,
   Mail,
   McqQuestion,
+  PressureKind,
   ReactionBucket,
   StatEffects,
+  Tier,
 } from '../types';
 import { getCompany } from '../data/companies';
 import { QUESTION_POOL, getQuestion } from '../data/questions';
@@ -63,15 +66,108 @@ export const lifelinesFor = (g: GameState, buffs: BuffId[]): LifelineKind[] => {
   return l;
 };
 
-export const secondsFor = (tier: Difficulty, buffs: BuffId[]): number | null => {
-  const base = TIERS[tier].seconds;
+/** Rapid-fire questions get a short clock of their own. */
+export const RAPID_SECONDS = 20;
+
+/** The clock for a question, set when it appears: buffs, nerves and rapid fire all move it. */
+export const secondsFor = (tier: Difficulty, buffs: BuffId[], nerves = 0, rapid = false): number | null => {
+  const base = rapid ? RAPID_SECONDS : TIERS[tier].seconds;
   if (base === null) return null;
   let s = base;
   if (buffs.includes('clutch')) s += 10;
   if (buffs.includes('exhausted')) s -= 15;
   if (buffs.includes('anxious')) s -= 10;
-  return Math.max(20, s);
+  // Shaky hands, slower brain.
+  s -= nerves >= 80 ? 8 : nerves >= 60 ? 4 : 0;
+  return Math.max(rapid ? 12 : 20, s);
 };
+
+/* ------------------------------------------------------------------ *
+ * Nerves and pressure
+ * ------------------------------------------------------------------ */
+
+export const NERVES = {
+  correct: -6,
+  wrong: 9,
+  timeout: 12,
+  lifeline: -3,
+  breathe: -16,
+  /** Stood by a right answer when the panel asked "are you sure?". */
+  conviction: -8,
+  reconsider: 6,
+  hrBest: -6,
+  hrOkay: 2,
+  hrBad: 8,
+};
+
+export const PRESSURE_NERVES: Record<PressureKind, number> = {
+  silence: 7,
+  doubt: 0,
+  fomo: 6,
+  interrupt: 5,
+  rapid: 8,
+  scribble: 6,
+  praise: -8,
+  director: 12,
+};
+
+export const BREATHS = 2;
+
+/** Nerves shown as a heart rate. */
+export const bpm = (nerves: number): number => Math.round(64 + nerves * 0.84);
+
+export const nervesLabel = (nerves: number): string => (nerves < 30 ? 'Calm' : nerves < 55 ? 'Steady' : nerves < 75 ? 'Shaky' : 'Panicking');
+
+const TIER_NERVES: Record<Tier, number> = { S: 22, A: 14, B: 6, C: 0 };
+
+/** Dream companies rattle you more; sanity, skill and a little charm steady you. */
+export const startingNerves = (g: GameState, c: Company, buffs: BuffId[]): number => {
+  const n =
+    32 +
+    TIER_NERVES[c.tier] -
+    (g.stats.sanity - 50) * 0.35 -
+    (g.stats.skill - 50) * 0.2 -
+    (g.stats.charisma - 50) * 0.1 +
+    (buffs.includes('anxious') ? 12 : 0) +
+    (buffs.includes('exhausted') ? 6 : 0) -
+    (buffs.includes('referred') ? 6 : 0) -
+    (buffs.includes('mock') ? 8 : 0);
+  return Math.round(clamp(n, 8, 92));
+};
+
+/** How each kind of panel turns the screws. */
+const PRESSURE_STYLE: Record<CompanyKind, Partial<Record<PressureKind, number>>> = {
+  product: { doubt: 3, silence: 2, scribble: 2, fomo: 2, praise: 1, rapid: 1, director: 1 },
+  bank: { silence: 3, scribble: 3, doubt: 2, director: 2, fomo: 1 },
+  service: { interrupt: 3, fomo: 2, scribble: 1, praise: 1, silence: 1, doubt: 1 },
+  startup: { rapid: 3, interrupt: 2, fomo: 2, doubt: 1, praise: 1 },
+  telecom: { silence: 2, interrupt: 2, doubt: 2, scribble: 1, fomo: 1, rapid: 1 },
+  lala: { interrupt: 4, doubt: 2, fomo: 1, silence: 1, praise: 1 },
+};
+
+const PRESSURE_COUNT: Record<Tier, number> = { S: 5, A: 4, B: 3, C: 3 };
+
+/** One pressure move on some questions (never the first). Rapid fire only lands where both questions have a clock. */
+export const pressureScript = (c: Company, rng: Rng): (PressureKind | null)[] => {
+  const script: (PressureKind | null)[] = Array(ROUND_LENGTH).fill(null);
+  const style = PRESSURE_STYLE[c.kind];
+  const kinds = Object.keys(style) as PressureKind[];
+  let placed = 0;
+  for (const i of shuffle([1, 2, 3, 4, 5, 6, 7, 8, 9], rng)) {
+    if (placed >= PRESSURE_COUNT[c.tier]) break;
+    const options = kinds.filter(
+      (k) => (k !== 'rapid' || (i <= 6 && script[i - 1] !== 'rapid' && script[i + 1] !== 'rapid')) && (k !== 'director' || (i >= 3 && !script.includes('director'))),
+    );
+    const k = weightedPick(options, (o) => style[o] ?? 0, rng);
+    if (!k) continue;
+    script[i] = k;
+    placed++;
+  }
+  return script;
+};
+
+/** A rapid-fire move covers its own question and the next one. */
+export const isRapid = (s: InterviewSession, index: number): boolean => s.script[index] === 'rapid' || s.script[index - 1] === 'rapid';
 
 /* ------------------------------------------------------------------ *
  * Building a session
@@ -106,6 +202,7 @@ export const pickHr = (seen: string[], rng: Rng): string[] => {
 export const createSession = (g: GameState, invite: Mail, rng: Rng): InterviewSession => {
   const c = getCompany(invite.company!);
   const buffs = computeBuffs(g, !!invite.referral);
+  const nerves = startingNerves(g, c, buffs);
   return {
     company: c.id,
     mailId: invite.id,
@@ -118,6 +215,12 @@ export const createSession = (g: GameState, invite: Mail, rng: Rng): InterviewSe
     impression: clamp(50 + (buffs.includes('referred') ? 10 : 0) - (buffs.includes('anxious') ? 5 : 0)),
     hrIds: pickHr(g.seen.hr, rng),
     hrAnswers: [],
+    nerves,
+    peakNerves: nerves,
+    script: pressureScript(c, rng),
+    fired: [],
+    director: null,
+    breaths: BREATHS,
   };
 };
 
@@ -216,7 +319,7 @@ export const reactionBucket = (correct: number): ReactionBucket =>
   correct >= 8 ? 'great' : correct >= 6 ? 'meh' : 'bad';
 
 /** How the interview itself changes Sachin, good or bad. */
-export const interviewAftermath = (c: Company, correct: number, impression: number): { effects: StatEffects; xp: number } => {
+export const interviewAftermath = (c: Company, correct: number, impression: number, peakNerves = 50): { effects: StatEffects; xp: number } => {
   const effects: StatEffects = {
     energy: -15,
     // Every interview teaches something — rough ones teach more.
@@ -233,6 +336,9 @@ export const interviewAftermath = (c: Company, correct: number, impression: numb
   if (impression >= 70) effects.charisma = 3;
   else if (impression <= 30) effects.charisma = -2;
   if (c.payUnit === 'month') effects.money = -1;
+  // A panic attack in the hot seat follows you home; staying cool builds confidence.
+  if (peakNerves >= 90) effects.sanity = (effects.sanity ?? 0) - 2;
+  else if (peakNerves <= 40) effects.charisma = (effects.charisma ?? 0) + 1;
   return { effects, xp: 20 + correct * 8 + (impression >= 70 ? 20 : 0) };
 };
 

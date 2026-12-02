@@ -1,14 +1,17 @@
 import React, { useEffect, useState } from 'react';
 import { AnimatePresence, motion, useReducedMotion } from 'framer-motion';
-import { ArrowRight, Lightbulb, Lock, PhoneCall, Vote, X } from 'lucide-react';
-import type { InterviewSession, LifelineKind, McqQuestion } from '../../types';
+import { ArrowRight, Lightbulb, Lock, PhoneCall, Vote, Wind, X } from 'lucide-react';
+import type { InterviewSession, LifelineKind, McqQuestion, PressureKind } from '../../types';
 import { getCompany } from '../../data/companies';
 import { getQuestion } from '../../data/questions';
 import { ARCHETYPES } from '../../data/archetypes';
 import { CAST } from '../../data/cast';
+import { FAKE_PRAISE, FOMO_PINGS, INTERRUPTIONS, PRESSURE_LINES, SCRIBBLE_RIGHT, THOUGHTS, type Ping } from '../../data/pressure';
 import {
   LETTERS,
+  NERVES,
   PASS_MARK,
+  RAPID_SECONDS,
   ROUND_LENGTH,
   ROUND_SPLIT,
   TIERS,
@@ -18,6 +21,7 @@ import {
   formatPkg,
   impressionFace,
   isCorrect,
+  isRapid,
   ladderFor,
   linkedInPoll,
   remainingLifelines,
@@ -27,15 +31,30 @@ import {
   seniorLine,
   usesOn,
 } from '../../engine';
-import { Avatar, Btn, CompanyMark, Typewriter, useCountdown, useHotkeys } from '../../kit';
+import { Btn, CompanyMark, Typewriter, useCountdown, useHotkeys } from '../../kit';
 import type { GameActions } from '../../useGame';
 import { Ring, celebrate } from '../../../components/ui';
+import type { Expression } from '../../comic/Bust';
+import { InterviewPanel, MonologueBar, NerveVignette, NervesMeter, PhoneNotification, RESTING_FACE } from './room';
+import { Avatar as Portrait } from '../../comic/Panel';
+import { CAST_LOOKS } from '../../comic/people';
 
-type Stage = 'answering' | 'locked' | 'revealed' | 'interlude';
+type Stage = 'answering' | 'locked' | 'doubt' | 'silence' | 'revealed' | 'interlude';
 type OptionState = 'idle' | 'selected' | 'locked' | 'correct' | 'wrong' | 'removed' | 'dim';
+
+/** A pressure move playing out on screen. */
+interface Moment {
+  kind: PressureKind;
+  line: string;
+  sfx?: string;
+}
 
 /** How long the "computer ji" suspense lasts between locking and the reveal. */
 const SUSPENSE_MS = 1600;
+/** The panel says nothing for this long when they go silent on you. */
+const SILENCE_MS = 3400;
+const INTERRUPT_MS = 3800;
+const BREATHE_MS = 3200;
 
 const LIFELINES: { kind: LifelineKind; label: string; hint: string }[] = [
   { kind: 'fifty', label: '50:50', hint: 'Remove two wrong answers' },
@@ -128,7 +147,9 @@ const LifelineModal: React.FC<{ kind: 'senior' | 'poll'; q: McqQuestion; pick?: 
         {kind === 'senior' ? (
           <div className="text-center">
             <div className={`mx-auto w-fit rounded-full ${connected ? '' : 'pulse-ring'}`} data-accent="emerald">
-              <Avatar emoji={ananya.avatar} size={64} ring={`${ananya.color}88`} />
+              <span className="block rounded-full ring-2 ring-emerald-400/60">
+                <Portrait look={CAST_LOOKS.ananya} size={64} round expression="talk" />
+              </span>
             </div>
             <div className="mt-3 text-[13px] font-bold text-white">{ananya.name}</div>
             <div className="text-[11px] text-[var(--dim)]">{ananya.role}</div>
@@ -177,6 +198,7 @@ const LifelineModal: React.FC<{ kind: 'senior' | 'poll'; q: McqQuestion; pick?: 
   );
 };
 
+
 /* ------------------------------------------------------------------ */
 
 export const TechRound: React.FC<{ session: InterviewSession; actions: GameActions }> = ({ session, actions }) => {
@@ -188,16 +210,30 @@ export const TechRound: React.FC<{ session: InterviewSession; actions: GameActio
   const [selected, setSelected] = useState<number | null>(null);
   const [revealIndex, setRevealIndex] = useState<number | null>(null);
   const [revealLine, setRevealLine] = useState('');
+  const [revealFace, setRevealFace] = useState<Expression>('neutral');
   const [modal, setModal] = useState<'senior' | 'poll' | null>(null);
   const [shake, setShake] = useState(false);
+  // The human side: pressure moves, a buzzing phone, tunnel vision and deep breaths.
+  const [moment, setMoment] = useState<Moment | null>(null);
+  const [ping, setPing] = useState<Ping | null>(null);
+  const [paused, setPaused] = useState(false);
+  const [tunnel, setTunnel] = useState(false);
+  const [breathing, setBreathing] = useState(false);
+  const [thought, setThought] = useState(() => sample(answered === ROUND_SPLIT ? THOUGHTS.barRaiser : THOUGHTS.start));
+  const [clock, setClock] = useState<{ i: number; s: number | null }>({ i: -1, s: null });
 
   const showing = stage === 'revealed' && revealIndex !== null;
   const viewIndex = showing ? revealIndex : answered;
   const finished = answered >= ROUND_LENGTH && !showing;
   const q = finished ? undefined : getQuestion(session.questionIds[viewIndex]);
   const tier = q?.tier ?? 0;
-  const seconds = secondsFor(tier, session.buffs);
-  const persona = viewIndex >= ROUND_SPLIT ? c.barRaiser : c.interviewer;
+  const rapid = isRapid(session, viewIndex);
+  // The clock is set when a question appears; nerves later in the question don't move it.
+  if (q && clock.i !== viewIndex) setClock({ i: viewIndex, s: secondsFor(tier, session.buffs, session.nerves, rapid) });
+  const seconds = clock.i === viewIndex ? clock.s : secondsFor(tier, session.buffs, session.nerves, rapid);
+  const persona = viewIndex >= ROUND_SPLIT || stage === 'interlude' ? c.barRaiser : c.interviewer;
+  const planned = session.script[viewIndex] ?? null;
+  const director = session.director !== null && viewIndex >= session.director ? `${c.id}-director` : null;
 
   const removed = removedOn(session, viewIndex);
   const uses = usesOn(session, viewIndex);
@@ -209,15 +245,108 @@ export const TechRound: React.FC<{ session: InterviewSession; actions: GameActio
   const maxPossible = correct + (ROUND_LENGTH - answered);
   const amounts = ladderFor(c).map((v) => formatPkg(c, v));
 
-  /* ---------------- answer flow ---------------- */
+  /* ---------------- a question arrives ---------------- */
 
-  const commit = (choice: number | null) => {
+  useEffect(() => {
+    if (stage !== 'answering' || !q) return;
+    const timers: number[] = [];
+    const later = (ms: number, fn: () => void) => timers.push(window.setTimeout(fn, ms));
+    const fresh = planned && !session.fired.includes(viewIndex);
+
+    if (session.nerves >= 80) {
+      setTunnel(true);
+      setThought(sample(THOUGHTS.tunnel));
+      later(2500, () => setTunnel(false));
+    } else {
+      setThought(sample(session.nerves >= 60 ? THOUGHTS.shaky : THOUGHTS.tier[tier]));
+    }
+
+    if (fresh && planned === 'interrupt') {
+      actions.firePressure(viewIndex);
+      setMoment({ kind: 'interrupt', line: INTERRUPTIONS[c.kind], sfx: 'BZZZT' });
+      setThought(sample(THOUGHTS.interrupt));
+      setPaused(true);
+      later(INTERRUPT_MS, () => {
+        setPaused(false);
+        setMoment(null);
+      });
+    } else if (fresh && planned === 'rapid') {
+      actions.firePressure(viewIndex);
+      setMoment({ kind: 'rapid', line: sample(PRESSURE_LINES.rapid), sfx: 'RAPID FIRE!' });
+      setThought(sample(THOUGHTS.rapid));
+      later(3200, () => setMoment(null));
+    } else if (fresh && planned === 'director') {
+      actions.firePressure(viewIndex);
+      setMoment({ kind: 'director', line: sample(PRESSURE_LINES.director), sfx: 'CREAK…' });
+      setThought(sample(THOUGHTS.director));
+      later(INTERRUPT_MS, () => setMoment(null));
+    } else if (fresh && planned === 'fomo') {
+      later(4000, () => {
+        actions.firePressure(viewIndex);
+        setThought(sample(THOUGHTS.fomo));
+        // Half the time it's the phone; half the time it's the interviewer comparing you.
+        if (viewIndex % 2 === 0) setPing(sample(FOMO_PINGS));
+        else setMoment({ kind: 'fomo', line: sample(PRESSURE_LINES.fomo) });
+      });
+    }
+    return () => timers.forEach(clearTimeout);
+    // Runs when a question appears (or Sachin goes back to answering it); the session is read fresh each time.
+  }, [stage, viewIndex]);
+
+  useEffect(() => {
+    if (!ping) return;
+    const t = setTimeout(() => setPing(null), 5500);
+    return () => clearTimeout(t);
+  }, [ping]);
+
+  useEffect(() => {
+    if (!breathing) return;
+    const t = setTimeout(() => setBreathing(false), BREATHE_MS);
+    return () => clearTimeout(t);
+  }, [breathing]);
+
+  useEffect(() => {
+    if (!shake) return;
+    const t = setTimeout(() => setShake(false), 500);
+    return () => clearTimeout(t);
+  }, [shake]);
+
+  /* ---------------- answering ---------------- */
+
+  const commit = (choice: number | null, confident = false) => {
     if (!q) return;
     const idx = answered;
     const ok = choice === q.answer;
-    actions.answer(idx, choice);
+    actions.answer(idx, choice, confident);
+
+    let line = choice === null ? arch.onTimeout : sample(ok ? arch.onCorrect : arch.onWrong);
+    let th = sample(choice === null ? THOUGHTS.timeout : ok ? THOUGHTS.right : THOUGHTS.wrong);
+    let face: Expression = choice === null ? 'cold' : ok ? 'neutral' : 'frown';
+    if (confident && ok) {
+      line = 'Good. Conviction. I like that.';
+      th = 'I stood my ground. For once, it worked.';
+      face = 'smile';
+    }
+    const after = session.script[idx];
+    if ((after === 'scribble' || after === 'praise') && !session.fired.includes(idx)) {
+      // The answer is recorded first, so the engine knows whether this note is good news.
+      actions.firePressure(idx);
+      if (after === 'praise') {
+        line = ok ? sample(PRESSURE_LINES.praise) : sample(FAKE_PRAISE);
+        face = ok ? 'smile' : 'smirk';
+        if (ok) th = sample(THOUGHTS.praise);
+      } else {
+        line = ok ? SCRIBBLE_RIGHT : sample(PRESSURE_LINES.scribble);
+        face = 'cold';
+        th = sample(THOUGHTS.scribble);
+      }
+    }
+
+    setMoment(null);
     setRevealIndex(idx);
-    setRevealLine(choice === null ? arch.onTimeout : sample(ok ? arch.onCorrect : arch.onWrong));
+    setRevealLine(line);
+    setRevealFace(face);
+    setThought(th);
     setStage('revealed');
     if (ok && correct + 1 === PASS_MARK) celebrate('small');
     if (!ok) setShake(true);
@@ -228,21 +357,48 @@ export const TechRound: React.FC<{ session: InterviewSession; actions: GameActio
     setStage('locked');
   };
 
-  // The suspense beat: a locked answer glows for a moment before the reveal.
+  // After locking: the usual suspense — or the panel makes you sweat first.
   useEffect(() => {
     if (stage !== 'locked' || selected === null) return;
+    if ((planned === 'doubt' || planned === 'silence') && !session.fired.includes(viewIndex)) {
+      const t = setTimeout(() => {
+        actions.firePressure(viewIndex);
+        if (planned === 'doubt') {
+          setMoment({ kind: 'doubt', line: sample(PRESSURE_LINES.doubt) });
+          setThought(sample(THOUGHTS.doubt));
+          setStage('doubt');
+        } else {
+          setMoment({ kind: 'silence', line: sample(PRESSURE_LINES.silence) });
+          setThought(sample(THOUGHTS.silence));
+          setStage('silence');
+        }
+      }, 700);
+      return () => clearTimeout(t);
+    }
     const t = setTimeout(() => commit(selected), SUSPENSE_MS);
     return () => clearTimeout(t);
     // commit is recreated every render; only a change of stage or selection should restart the beat.
   }, [stage, selected]);
 
   useEffect(() => {
-    if (!shake) return;
-    const t = setTimeout(() => setShake(false), 500);
+    if (stage !== 'silence' || selected === null) return;
+    const t = setTimeout(() => commit(selected), SILENCE_MS);
     return () => clearTimeout(t);
-  }, [shake]);
+  }, [stage, selected]);
 
-  const left = useCountdown(seconds, stage === 'answering' && modal === null && !!q, `${session.company}-${viewIndex}`, () => {
+  const stick = () => {
+    if (stage === 'doubt' && selected !== null) commit(selected, true);
+  };
+
+  const reconsider = () => {
+    if (stage !== 'doubt') return;
+    actions.nudgeNerves(NERVES.reconsider);
+    setMoment(null);
+    setThought('Second-guessing. Classic Sachin. The clock was still running.');
+    setStage('answering');
+  };
+
+  const left = useCountdown(seconds, stage === 'answering' && modal === null && !paused && !!q, `${session.company}-${viewIndex}`, () => {
     if (stage !== 'answering') return;
     if (selected !== null) lock(selected);
     else commit(null);
@@ -251,21 +407,25 @@ export const TechRound: React.FC<{ session: InterviewSession; actions: GameActio
   const next = () => {
     setSelected(null);
     setRevealIndex(null);
+    setMoment(null);
     if (answered >= ROUND_LENGTH) {
       setStage('answering');
       actions.toHr();
+    } else if (answered === ROUND_SPLIT) {
+      setThought(sample(THOUGHTS.barRaiser));
+      setStage('interlude');
     } else {
-      setStage(answered === ROUND_SPLIT ? 'interlude' : 'answering');
+      setStage('answering');
     }
   };
 
   const select = (i: number) => {
-    if (stage !== 'answering' || removed.includes(i)) return;
+    if (stage !== 'answering' || paused || removed.includes(i)) return;
     setSelected(i);
   };
 
   const trigger = (kind: LifelineKind) => {
-    if (!q || stage !== 'answering' || remaining[kind] < 1) return;
+    if (!q || stage !== 'answering' || paused || remaining[kind] < 1) return;
     if (kind === 'fifty' || kind === 'clarify') {
       const rm = eliminate(q, removed, kind === 'fifty' ? 2 : 1, Math.random);
       if (!rm.length) return;
@@ -280,6 +440,14 @@ export const TechRound: React.FC<{ session: InterviewSession; actions: GameActio
     }
   };
 
+  const breathe = () => {
+    if (session.breaths < 1 || breathing || stage !== 'answering' || !q) return;
+    actions.breathe();
+    setBreathing(true);
+    setTunnel(false);
+    setThought(sample(THOUGHTS.breathe));
+  };
+
   useHotkeys((e) => {
     if (modal) {
       if (e.key === 'Escape') setModal(null);
@@ -289,6 +457,12 @@ export const TechRound: React.FC<{ session: InterviewSession; actions: GameActio
     const target = e.target as HTMLElement | null;
     // Enter on the option you just picked means "lock it", so option buttons don't count as buttons here.
     const onButton = target?.tagName === 'BUTTON' && !target.classList.contains('kbc-option');
+    const k = e.key.toLowerCase();
+    if (stage === 'doubt') {
+      if (k === 'y' || (k === 'enter' && !onButton)) stick();
+      else if (k === 'n' || k === 'r') reconsider();
+      return;
+    }
     if (stage === 'revealed' || stage === 'interlude') {
       if ((e.key === 'Enter' || e.key === ' ') && !onButton) {
         e.preventDefault();
@@ -298,13 +472,12 @@ export const TechRound: React.FC<{ session: InterviewSession; actions: GameActio
       return;
     }
     if (stage !== 'answering') return;
-    const k = e.key.toLowerCase();
     const idx = Math.max(['a', 'b', 'c', 'd'].indexOf(k), ['1', '2', '3', '4'].indexOf(k));
     if (idx >= 0) select(idx);
-    else if (e.key === 'Enter' && selected !== null && !onButton) {
+    else if (k === 'enter' && selected !== null && !onButton) {
       e.preventDefault();
       lock(selected);
-    } else if (e.key === 'Escape') setSelected(null);
+    } else if (k === 'escape') setSelected(null);
   });
 
   /* ---------------- render helpers ---------------- */
@@ -316,50 +489,94 @@ export const TechRound: React.FC<{ session: InterviewSession; actions: GameActio
       if (i === session.answers[viewIndex]) return 'wrong';
       return 'dim';
     }
-    if (stage === 'locked') return i === selected ? 'locked' : 'dim';
+    if (stage === 'locked' || stage === 'doubt' || stage === 'silence') return i === selected ? 'locked' : 'dim';
     return i === selected ? 'selected' : 'idle';
   };
 
   const quirk = viewIndex === 2 ? c.interviewer.quirks[0] : viewIndex === 4 ? c.interviewer.quirks[1] : null;
-  const bubble =
-    stage === 'revealed'
-      ? revealLine
-      : viewIndex === 0
-        ? `${c.interviewer.intro} First question — on your screen.`
-        : `Question ${viewIndex + 1}. ${quirk ?? arch.tierLines[tier]}`;
+  const line =
+    stage === 'interlude'
+      ? c.barRaiser.intro
+      : moment
+        ? moment.line
+        : stage === 'revealed'
+          ? revealLine
+          : stage === 'locked'
+            ? '…'
+            : viewIndex === 0
+              ? `${c.interviewer.intro} First question — on your screen.`
+              : `Question ${viewIndex + 1}. ${quirk ?? arch.tierLines[tier]}`;
+  const face: Expression =
+    moment?.kind === 'interrupt'
+      ? 'talk'
+      : moment?.kind === 'doubt'
+        ? 'smirk'
+        : moment?.kind === 'silence'
+          ? 'cold'
+          : moment?.kind === 'fomo'
+            ? 'smirk'
+            : stage === 'revealed'
+              ? revealFace
+              : stage === 'interlude'
+                ? 'cold'
+                : RESTING_FACE[c.kind];
 
   const chosen = stage === 'revealed' ? session.answers[viewIndex] : undefined;
   const wasRight = !!q && chosen === q.answer;
+  const sachinFace: Expression = breathing
+    ? 'neutral'
+    : stage === 'revealed'
+      ? wasRight
+        ? 'smile'
+        : 'worried'
+      : moment && moment.kind !== 'fomo' && moment.kind !== 'silence' && moment.kind !== 'doubt'
+        ? 'surprised'
+        : stage === 'doubt' || stage === 'silence'
+          ? 'worried'
+          : session.nerves >= 80
+            ? 'panic'
+            : session.nerves >= 60
+              ? 'worried'
+              : 'neutral';
   const lowTime = seconds !== null && left <= 10;
   const kinds = LIFELINES.filter((l) => session.lifelines.includes(l.kind));
 
+  const clockRing =
+    q && stage !== 'interlude' ? (
+      seconds !== null ? (
+        <div data-accent={lowTime ? 'rose' : 'amber'} title={rapid ? 'Rapid fire' : undefined}>
+          <Ring value={left / seconds} size={50} stroke={5}>
+            <span className={`font-display text-[15px] font-bold tabular ${lowTime ? 'text-rose-300' : 'text-white'}`}>{paused ? '⏸' : left}</span>
+          </Ring>
+        </div>
+      ) : (
+        <div className="w-[50px] text-center text-[10px] leading-tight font-bold text-[var(--kbc-gold)]">
+          <div className="text-lg leading-none">∞</div>
+          no clock
+        </div>
+      )
+    ) : null;
+
   return (
-    <div className="kbc-stage min-h-full" data-accent={c.accent}>
+    <div className="kbc-stage relative min-h-full" data-accent={c.accent}>
+      <NerveVignette nerves={session.nerves} />
       <div className="mx-auto grid max-w-6xl grid-cols-1 gap-5 p-4 pb-10 md:p-7 lg:grid-cols-[minmax(0,1fr)_220px]">
-        <div className="min-w-0 space-y-4">
+        <div className="min-w-0 space-y-3.5">
           {/* Header */}
-          <div className="card space-y-3 p-3.5">
+          <div className="card space-y-2.5 p-3">
             <div className="flex items-center gap-3">
-              <CompanyMark id={c.id} size={38} />
+              <CompanyMark id={c.id} size={34} />
               <div className="min-w-0 flex-1">
                 <div className="truncate text-[13px] font-bold text-white">{c.name}</div>
                 <div className="truncate text-[10.5px] font-semibold text-[var(--kbc-gold)]">
-                  {viewIndex >= ROUND_SPLIT ? 'Round 2 · Bar raiser' : 'Round 1 · Tech screen'}
+                  {viewIndex >= ROUND_SPLIT || stage === 'interlude' ? 'Round 2 · Bar raiser' : 'Round 1 · Tech screen'}
                   <span className="hidden sm:inline"> · Kaun Banega Employee? {'\u{1FA94}'}</span>
                 </div>
               </div>
-              {q && seconds !== null ? (
-                <div data-accent={lowTime ? 'rose' : 'amber'}>
-                  <Ring value={left / seconds} size={52} stroke={5}>
-                    <span className={`font-display text-[15px] font-bold tabular ${lowTime ? 'text-rose-300' : 'text-white'}`}>{left}</span>
-                  </Ring>
-                </div>
-              ) : q ? (
-                <div className="text-center text-[10px] leading-tight font-bold text-[var(--kbc-gold)]">
-                  <div className="text-lg leading-none">∞</div>
-                  no clock
-                </div>
-              ) : null}
+              {rapid && stage !== 'interlude' && !finished && (
+                <span className="font-comic rounded-md bg-rose-500/20 px-2 py-0.5 text-[12px] font-bold tracking-wider text-rose-200 uppercase">Rapid fire · {RAPID_SECONDS}s</span>
+              )}
+              <ImpressionMeter value={session.impression} />
             </div>
             <div className="grid grid-cols-10 gap-1" aria-hidden>
               {Array.from({ length: ROUND_LENGTH }, (_, i) => {
@@ -368,21 +585,14 @@ export const TechRound: React.FC<{ session: InterviewSession; actions: GameActio
                 return <span key={i} className={`h-1.5 rounded-full ${cls} ${i === ROUND_SPLIT ? 'ml-1' : ''}`} />;
               })}
             </div>
-            <div className="flex flex-wrap items-end justify-between gap-3">
-              <ImpressionMeter value={session.impression} />
-              <span className="text-[11px] font-semibold text-[var(--muted)] lg:hidden">
-                {maxPossible < PASS_MARK ? (
-                  <span className="text-rose-300">Offer out of reach {'\u{1F62C}'}</span>
-                ) : (
-                  <>
-                    {correct >= PASS_MARK ? (
-                      <span className="text-emerald-300">Offer unlocked · {amounts[correct - 1]}</span>
-                    ) : (
-                      `${correct}/${PASS_MARK} correct for the offer`
-                    )}
-                  </>
-                )}
-              </span>
+            <div className="text-[11px] font-semibold text-[var(--muted)] lg:hidden">
+              {maxPossible < PASS_MARK ? (
+                <span className="text-rose-300">Offer out of reach {'\u{1F62C}'}</span>
+              ) : correct >= PASS_MARK ? (
+                <span className="text-emerald-300">Offer unlocked · {amounts[correct - 1]}</span>
+              ) : (
+                `${correct}/${PASS_MARK} correct for the offer`
+              )}
             </div>
           </div>
 
@@ -399,28 +609,7 @@ export const TechRound: React.FC<{ session: InterviewSession; actions: GameActio
                 Go to the HR round <ArrowRight className="h-4 w-4" />
               </Btn>
             </div>
-          ) : stage === 'interlude' ? (
-            <div className="card card-accent pop-in p-5 md:p-6">
-              <div className="eyebrow">Round 2 · Bar raiser</div>
-              <p className="mt-1 text-[12.5px] text-[var(--muted)]">
-                {c.interviewer.name} thanks Sachin and steps out. The door opens again.
-              </p>
-              <div className="mt-4 flex items-start gap-3">
-                <Avatar emoji={c.barRaiser.avatar} size={52} ring="rgba(245,197,66,0.5)" />
-                <div className="min-w-0 flex-1 rounded-2xl rounded-tl-sm border border-white/[0.08] bg-black/35 px-3.5 py-2.5">
-                  <div className="text-[11px] font-bold text-[var(--kbc-gold)]">
-                    {c.barRaiser.name} <span className="font-semibold text-[var(--dim)]">· {c.barRaiser.title}</span>
-                  </div>
-                  <p className="mt-0.5 text-[13px] leading-relaxed text-[var(--text)]">
-                    <Typewriter text={c.barRaiser.intro} speed={12} />
-                  </p>
-                </div>
-              </div>
-              <Btn onClick={() => setStage('answering')} className="mt-4 w-full">
-                Bring it on <ArrowRight className="h-4 w-4" />
-              </Btn>
-            </div>
-          ) : !q ? (
+          ) : !q && stage !== 'interlude' ? (
             <div className="card p-6 text-center text-[13px] text-[var(--muted)]">
               This question could not be loaded.
               <Btn onClick={actions.toHr} className="mx-auto mt-4">
@@ -429,166 +618,227 @@ export const TechRound: React.FC<{ session: InterviewSession; actions: GameActio
             </div>
           ) : (
             <>
-              {/* Interviewer */}
-              <div className="flex items-start gap-3">
-                <Avatar emoji={persona.avatar} size={44} ring="rgba(245,197,66,0.45)" />
-                <div className="min-w-0 flex-1 rounded-2xl rounded-tl-sm border border-white/[0.08] bg-black/35 px-3.5 py-2.5">
-                  <div className="truncate text-[11px] font-bold text-[var(--kbc-gold)]">
-                    {persona.name} <span className="font-semibold text-[var(--dim)]">· {persona.title}</span>
-                  </div>
-                  <p className="mt-0.5 text-[13px] leading-relaxed text-[var(--text)]">
-                    <Typewriter key={bubble} text={bubble} speed={12} />
+              {/* The room */}
+              <InterviewPanel persona={persona} face={face} line={line} lineKey={`${viewIndex}-${stage === 'interlude' ? 'br' : ''}-${line}`} director={director} sfx={moment?.sfx} />
+              <MonologueBar thought={thought} face={sachinFace} sweat={session.nerves >= 70}>
+                <NervesMeter nerves={session.nerves} />
+                {clockRing}
+              </MonologueBar>
+
+              {stage === 'interlude' ? (
+                <div className="card card-accent pop-in p-4">
+                  <div className="eyebrow">Round 2 · Bar raiser</div>
+                  <p className="mt-1 text-[12.5px] text-[var(--muted)]">
+                    {c.interviewer.name} thanks Sachin and steps out. The door opens again: <strong className="text-white">{c.barRaiser.name}</strong>, {c.barRaiser.title}.
                   </p>
+                  <Btn onClick={() => setStage('answering')} className="mt-3 w-full">
+                    Bring it on <ArrowRight className="h-4 w-4" />
+                  </Btn>
                 </div>
-              </div>
-
-              {/* Lifelines */}
-              <div className="flex flex-wrap items-start justify-center gap-4">
-                {kinds.map((l) => {
-                  const left = remaining[l.kind];
-                  const used = left < 1;
-                  return (
-                    <button
-                      key={l.kind}
-                      onClick={() => trigger(l.kind)}
-                      disabled={used || stage !== 'answering'}
-                      title={used ? `${l.label} — used` : l.hint}
-                      aria-label={used ? `${l.label}, used` : `${l.label}: ${l.hint}`}
-                      className="group flex w-16 flex-col items-center gap-1 disabled:cursor-not-allowed"
-                    >
-                      <span
-                        className={`relative grid h-12 w-12 place-items-center rounded-full border-2 transition-colors ${
-                          used ? 'border-white/10 text-white/25' : 'border-[var(--kbc-gold)] bg-[#0c1446] text-[var(--kbc-gold)] group-hover:bg-[#18237a] group-disabled:opacity-50'
-                        }`}
-                      >
-                        {l.kind === 'fifty' ? (
-                          <span className="font-mono text-[11px] font-black">50:50</span>
-                        ) : l.kind === 'senior' ? (
-                          <PhoneCall className="h-4.5 w-4.5" />
-                        ) : l.kind === 'poll' ? (
-                          <Vote className="h-4.5 w-4.5" />
-                        ) : (
-                          <Lightbulb className="h-4.5 w-4.5" />
-                        )}
-                        {used && <X className="absolute h-11 w-11 text-rose-500/80" strokeWidth={2.5} />}
-                        {left > 1 && (
-                          <span className="absolute -top-1 -right-1 rounded-full bg-[var(--kbc-gold)] px-1 text-[9px] font-black text-[#1c1300]">×{left}</span>
-                        )}
-                      </span>
-                      <span className="text-center text-[9.5px] leading-tight font-bold text-[var(--dim)]">{l.label}</span>
-                    </button>
-                  );
-                })}
-              </div>
-
-              {/* Question */}
-              <div className={shake ? 'shake' : ''}>
-                <div className="hex hex-frame">
-                  <div className="hex hex-fill px-9 py-4 text-center md:px-12 md:py-5">
-                    <div className="text-[10px] font-bold tracking-[0.14em] text-[var(--kbc-gold)] uppercase">
-                      Question {viewIndex + 1} · {TIERS[tier].label}
-                    </div>
-                    <p className="mt-1.5 text-[15px] leading-snug font-semibold text-white md:text-[17px]">{q.q.replace(/\{co\}/g, c.name)}</p>
-                  </div>
-                </div>
-                {q.code && (
-                  <pre className="code-block mt-2.5 p-3.5 text-left text-[var(--text)]">
-                    <code>{q.code}</code>
-                  </pre>
-                )}
-              </div>
-
-              {/* Options */}
-              <div className="grid grid-cols-1 gap-2.5 md:grid-cols-2 md:gap-x-4">
-                {q.options.map((text, i) => {
-                  const state = optionState(i);
-                  return (
-                    <div key={i} className="kbc-rail">
+              ) : (
+                q && (
+                  <>
+                    {/* Lifelines and a deep breath */}
+                    <div className="flex flex-wrap items-start justify-center gap-4">
+                      {kinds.map((l) => {
+                        const n = remaining[l.kind];
+                        const used = n < 1;
+                        return (
+                          <button
+                            key={l.kind}
+                            onClick={() => trigger(l.kind)}
+                            disabled={used || stage !== 'answering' || paused}
+                            title={used ? `${l.label} — used` : l.hint}
+                            aria-label={used ? `${l.label}, used` : `${l.label}: ${l.hint}`}
+                            className="group flex w-16 flex-col items-center gap-1 disabled:cursor-not-allowed"
+                          >
+                            <span
+                              className={`relative grid h-12 w-12 place-items-center rounded-full border-2 transition-colors ${
+                                used ? 'border-white/10 text-white/25' : 'border-[var(--kbc-gold)] bg-[#0c1446] text-[var(--kbc-gold)] group-hover:bg-[#18237a] group-disabled:opacity-50'
+                              }`}
+                            >
+                              {l.kind === 'fifty' ? (
+                                <span className="font-mono text-[11px] font-black">50:50</span>
+                              ) : l.kind === 'senior' ? (
+                                <PhoneCall className="h-4.5 w-4.5" />
+                              ) : l.kind === 'poll' ? (
+                                <Vote className="h-4.5 w-4.5" />
+                              ) : (
+                                <Lightbulb className="h-4.5 w-4.5" />
+                              )}
+                              {used && <X className="absolute h-11 w-11 text-rose-500/80" strokeWidth={2.5} />}
+                              {n > 1 && <span className="absolute -top-1 -right-1 rounded-full bg-[var(--kbc-gold)] px-1 text-[9px] font-black text-[#1c1300]">×{n}</span>}
+                            </span>
+                            <span className="text-center text-[9.5px] leading-tight font-bold text-[var(--dim)]">{l.label}</span>
+                          </button>
+                        );
+                      })}
                       <button
-                        className="kbc-option"
-                        data-state={state}
-                        disabled={stage !== 'answering' || state === 'removed'}
-                        onClick={() => select(i)}
-                        aria-pressed={selected === i}
-                        aria-label={`Option ${LETTERS[i]}: ${state === 'removed' ? 'removed' : text}`}
+                        onClick={breathe}
+                        disabled={session.breaths < 1 || breathing || stage !== 'answering'}
+                        title="Calm down: nerves −16, but the clock keeps running while you breathe"
+                        aria-label={`Take a deep breath, ${session.breaths} left`}
+                        className="group flex w-16 flex-col items-center gap-1 disabled:cursor-not-allowed"
                       >
-                        <div className="hex hex-frame">
-                          <div className="hex hex-fill flex min-h-[54px] items-center gap-2 px-7 py-2.5 text-[13px] font-semibold text-white md:text-[13.5px]">
-                            <span className="font-black text-[var(--kbc-gold)]">{LETTERS[i]}:</span>
-                            <span className="flex-1 leading-snug">{state === 'removed' ? '' : text}</span>
-                            {pollHere && state !== 'removed' && (
-                              <span className="shrink-0 rounded-md bg-sky-400/15 px-1.5 py-0.5 text-[10px] font-bold text-sky-200 tabular">{pollHere[i]}%</span>
-                            )}
-                            {seniorHere === i && <span className="shrink-0 rounded-md bg-emerald-400/15 px-1.5 py-0.5 text-[10px] font-bold text-emerald-200">Ananya</span>}
-                          </div>
-                        </div>
+                        <span
+                          className={`relative grid h-12 w-12 place-items-center rounded-full border-2 transition-colors ${
+                            session.breaths < 1 ? 'border-white/10 text-white/25' : 'border-sky-300/70 bg-[#0b2238] text-sky-200 group-hover:bg-[#123355] group-disabled:opacity-50'
+                          }`}
+                        >
+                          <Wind className="h-4.5 w-4.5" />
+                          {session.breaths > 0 && <span className="absolute -top-1 -right-1 rounded-full bg-sky-300 px-1 text-[9px] font-black text-[#062033]">×{session.breaths}</span>}
+                        </span>
+                        <span className="text-center text-[9.5px] leading-tight font-bold text-[var(--dim)]">Breathe</span>
                       </button>
                     </div>
-                  );
-                })}
-              </div>
 
-              {/* Lock / suspense / reveal — enter-only, so a panel never waits on another's exit */}
-              {stage === 'answering' && selected !== null && (
-                <motion.div
-                  initial={{ opacity: 0, y: 8 }}
-                  animate={{ opacity: 1, y: 0 }}
-                  className="flex flex-wrap items-center justify-between gap-3 rounded-2xl border border-amber-400/30 bg-amber-400/[0.08] p-3"
-                >
-                  <p className="text-[13px] font-semibold text-amber-100">“Computer ji, option {LETTERS[selected]} — lock kiya jaaye?”</p>
-                  <div className="flex gap-2">
-                    <Btn variant="ghost" onClick={() => setSelected(null)} className="px-4 py-2 text-xs">
-                      Change
-                    </Btn>
-                    <Btn variant="gold" onClick={() => lock(selected)} className="px-4 py-2 text-xs">
-                      <Lock className="h-3.5 w-3.5" /> Lock it
-                    </Btn>
-                  </div>
-                </motion.div>
-              )}
-
-              {stage === 'locked' && (
-                <motion.p initial={{ opacity: 0 }} animate={{ opacity: 1 }} className="text-center text-[13px] font-semibold text-amber-200">
-                  {'\u{1F941}'} Locked. The computer is thinking...
-                </motion.p>
-              )}
-
-              {stage === 'revealed' && (
-                <motion.div
-                  initial={{ opacity: 0, y: 10 }}
-                  animate={{ opacity: 1, y: 0 }}
-                  className={`rounded-2xl border p-4 ${wasRight ? 'border-emerald-400/30 bg-emerald-400/[0.07]' : 'border-rose-400/30 bg-rose-400/[0.07]'}`}
-                >
-                  <div className={`font-display text-lg font-bold ${wasRight ? 'text-emerald-300' : 'text-rose-300'}`}>
-                    {wasRight ? '✅ Sahi jawab!' : chosen === null ? '⏱️ Time’s up!' : '❌ Galat jawab'}
-                  </div>
-                  {!wasRight && (
-                    <div className="mt-0.5 text-[12px] text-[var(--muted)]">
-                      Correct answer:{' '}
-                      <strong className="text-white">
-                        {LETTERS[q.answer]}: {q.options[q.answer]}
-                      </strong>
+                    {/* Question */}
+                    <div className={shake ? 'shake' : ''}>
+                      <div className="hex hex-frame">
+                        <div className="hex hex-fill px-9 py-4 text-center md:px-12 md:py-5">
+                          <div className="text-[10px] font-bold tracking-[0.14em] text-[var(--kbc-gold)] uppercase">
+                            Question {viewIndex + 1} · {TIERS[tier].label}
+                          </div>
+                          <p className="mt-1.5 text-[15px] leading-snug font-semibold text-white md:text-[17px]">{q.q.replace(/\{co\}/g, c.name)}</p>
+                        </div>
+                      </div>
+                      {q.code && (
+                        <pre className="code-block mt-2.5 p-3.5 text-left text-[var(--text)]">
+                          <code>{q.code}</code>
+                        </pre>
+                      )}
                     </div>
-                  )}
-                  <p className="mt-2 text-[13px] leading-relaxed text-[var(--text)]">
-                    <span className="font-bold text-[var(--kbc-gold)]">Why: </span>
-                    {q.why}
-                  </p>
-                  {wasRight && correct === PASS_MARK && (
-                    <div className="mt-2 text-[12px] font-bold text-emerald-300">
-                      {'\u{1F3AF}'} Offer line crossed — {PASS_MARK} correct!
-                    </div>
-                  )}
-                  <Btn onClick={next} className="mt-3 w-full">
-                    {answered >= ROUND_LENGTH ? 'On to the HR round' : answered === ROUND_SPLIT ? 'Round 2 →' : 'Next question'} <ArrowRight className="h-4 w-4" />
-                  </Btn>
-                </motion.div>
-              )}
 
-              {stage === 'answering' && selected === null && (
-                <p className="text-center text-[11px] text-[var(--dim)]">
-                  Tap an answer{seconds === null ? '' : ' before the clock runs out'} · keys A–D, Enter to lock
-                </p>
+                    {/* Options */}
+                    <div className="relative">
+                      {paused && (
+                        <div className="font-comic absolute inset-0 z-10 grid place-items-center text-center text-[16px] font-bold tracking-wider text-[#ece3c8] uppercase">
+                          ⏸ {persona.name} is on a call. The clock is paused.
+                        </div>
+                      )}
+                      {breathing && (
+                        <div className="pointer-events-none absolute inset-0 z-10 grid place-items-center">
+                          <span className="breathe-ring block h-28 w-28 rounded-full border-4 border-sky-300/70 bg-sky-400/10" />
+                        </div>
+                      )}
+                      <div className={`grid grid-cols-1 gap-2.5 md:grid-cols-2 md:gap-x-4 ${tunnel ? 'tunnel' : ''} ${paused ? 'pointer-events-none opacity-25 blur-[2px]' : ''}`}>
+                        {q.options.map((text, i) => {
+                          const state = optionState(i);
+                          return (
+                            <div key={i} className="kbc-rail">
+                              <button
+                                className="kbc-option"
+                                data-state={state}
+                                disabled={stage !== 'answering' || paused || state === 'removed'}
+                                onClick={() => select(i)}
+                                aria-pressed={selected === i}
+                                aria-label={`Option ${LETTERS[i]}: ${state === 'removed' ? 'removed' : text}`}
+                              >
+                                <div className="hex hex-frame">
+                                  <div className="hex hex-fill flex min-h-[54px] items-center gap-2 px-7 py-2.5 text-[13px] font-semibold text-white md:text-[13.5px]">
+                                    <span className="font-black text-[var(--kbc-gold)]">{LETTERS[i]}:</span>
+                                    <span className="flex-1 leading-snug">{state === 'removed' ? '' : text}</span>
+                                    {pollHere && state !== 'removed' && (
+                                      <span className="shrink-0 rounded-md bg-sky-400/15 px-1.5 py-0.5 text-[10px] font-bold text-sky-200 tabular">{pollHere[i]}%</span>
+                                    )}
+                                    {seniorHere === i && <span className="shrink-0 rounded-md bg-emerald-400/15 px-1.5 py-0.5 text-[10px] font-bold text-emerald-200">Ananya</span>}
+                                  </div>
+                                </div>
+                              </button>
+                            </div>
+                          );
+                        })}
+                      </div>
+                    </div>
+
+                    {/* Lock / doubt / silence / reveal — enter-only, so a panel never waits on another's exit */}
+                    {stage === 'answering' && selected !== null && !paused && (
+                      <motion.div
+                        initial={{ opacity: 0, y: 8 }}
+                        animate={{ opacity: 1, y: 0 }}
+                        className="flex flex-wrap items-center justify-between gap-3 rounded-2xl border border-amber-400/30 bg-amber-400/[0.08] p-3"
+                      >
+                        <p className="text-[13px] font-semibold text-amber-100">“Computer ji, option {LETTERS[selected]} — lock kiya jaaye?”</p>
+                        <div className="flex gap-2">
+                          <Btn variant="ghost" onClick={() => setSelected(null)} className="px-4 py-2 text-xs">
+                            Change
+                          </Btn>
+                          <Btn variant="gold" onClick={() => lock(selected)} className="px-4 py-2 text-xs">
+                            <Lock className="h-3.5 w-3.5" /> Lock it
+                          </Btn>
+                        </div>
+                      </motion.div>
+                    )}
+
+                    {stage === 'locked' && (
+                      <motion.p initial={{ opacity: 0 }} animate={{ opacity: 1 }} className="text-center text-[13px] font-semibold text-amber-200">
+                        {'\u{1F941}'} Locked. The computer is thinking...
+                      </motion.p>
+                    )}
+
+                    {stage === 'silence' && (
+                      <motion.p initial={{ opacity: 0 }} animate={{ opacity: 1 }} className="font-type text-center text-[13px] text-[#ece3c8]/80">
+                        Nobody says anything. A pen scratches. The AC hums.
+                      </motion.p>
+                    )}
+
+                    {stage === 'doubt' && selected !== null && (
+                      <motion.div initial={{ opacity: 0, y: 8 }} animate={{ opacity: 1, y: 0 }} className="rounded-2xl border border-rose-400/35 bg-rose-500/[0.08] p-3.5">
+                        <p className="font-comic text-[18px] leading-tight font-bold tracking-wide text-rose-100 uppercase">“{moment?.line}”</p>
+                        <p className="mt-1 text-[12px] text-[var(--muted)]">
+                          Sachin’s answer: <strong className="text-white">{LETTERS[selected]} — {q.options[selected]}</strong>
+                        </p>
+                        <div className="mt-2.5 flex flex-wrap gap-2">
+                          <Btn variant="gold" onClick={stick} className="px-4 py-2 text-xs" autoFocus>
+                            Yes. Final answer.
+                          </Btn>
+                          <Btn variant="ghost" onClick={reconsider} className="px-4 py-2 text-xs">
+                            Let me reconsider…
+                          </Btn>
+                        </div>
+                        <p className="mt-1.5 text-[10.5px] text-[var(--dim)]">Standing by a right answer impresses them. Second-guessing costs nerves — and the clock starts again. (Y / N)</p>
+                      </motion.div>
+                    )}
+
+                    {stage === 'revealed' && (
+                      <motion.div
+                        initial={{ opacity: 0, y: 10 }}
+                        animate={{ opacity: 1, y: 0 }}
+                        className={`rounded-2xl border p-4 ${wasRight ? 'border-emerald-400/30 bg-emerald-400/[0.07]' : 'border-rose-400/30 bg-rose-400/[0.07]'}`}
+                      >
+                        <div className={`font-display text-lg font-bold ${wasRight ? 'text-emerald-300' : 'text-rose-300'}`}>
+                          {wasRight ? '✅ Sahi jawab!' : chosen === null ? '⏱️ Time’s up!' : '❌ Galat jawab'}
+                        </div>
+                        {!wasRight && (
+                          <div className="mt-0.5 text-[12px] text-[var(--muted)]">
+                            Correct answer:{' '}
+                            <strong className="text-white">
+                              {LETTERS[q.answer]}: {q.options[q.answer]}
+                            </strong>
+                          </div>
+                        )}
+                        <p className="mt-2 text-[13px] leading-relaxed text-[var(--text)]">
+                          <span className="font-bold text-[var(--kbc-gold)]">Why: </span>
+                          {q.why}
+                        </p>
+                        {wasRight && correct === PASS_MARK && (
+                          <div className="mt-2 text-[12px] font-bold text-emerald-300">
+                            {'\u{1F3AF}'} Offer line crossed — {PASS_MARK} correct!
+                          </div>
+                        )}
+                        <Btn onClick={next} className="mt-3 w-full">
+                          {answered >= ROUND_LENGTH ? 'On to the HR round' : answered === ROUND_SPLIT ? 'Round 2 →' : 'Next question'} <ArrowRight className="h-4 w-4" />
+                        </Btn>
+                      </motion.div>
+                    )}
+
+                    {stage === 'answering' && selected === null && !paused && (
+                      <p className="text-center text-[11px] text-[var(--dim)]">
+                        Tap an answer{seconds === null ? '' : ' before the clock runs out'} · keys A–D, Enter to lock
+                      </p>
+                    )}
+                  </>
+                )
               )}
             </>
           )}
@@ -605,6 +855,8 @@ export const TechRound: React.FC<{ session: InterviewSession; actions: GameActio
           </div>
         </aside>
       </div>
+
+      {ping && <PhoneNotification ping={ping} onClose={() => setPing(null)} />}
 
       <AnimatePresence>
         {modal && q && <LifelineModal kind={modal} q={q} pick={seniorHere} poll={pollHere} removed={removed} onClose={() => setModal(null)} />}

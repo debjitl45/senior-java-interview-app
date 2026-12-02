@@ -6,12 +6,75 @@ import { getFact } from '../data/facts';
 import { CAST, CURRENT_EMPLOYER, SACHIN, STATS } from '../data/cast';
 import { BACKGROUNDS, BACKGROUND_IDS } from '../data/progression';
 import { formatMoney } from '../engine';
-import { Avatar, Btn } from '../kit';
+import { Btn } from '../kit';
 import type { GameActions } from '../useGame';
 import { Tappable } from '../../components/ui';
+import { Avatar, ComicStrip, Panel, type StripItem } from '../comic/Panel';
+import { CAST_LOOKS, SACHIN_LOOK } from '../comic/people';
 
 const OFFICE: CastId[] = ['rakesh', 'pooja', 'rohit', 'ananya', 'vikram', 'shreya'];
 const PREVIEW: StatKey[] = ['skill', 'charisma', 'energy', 'sanity', 'network'];
+
+/** The opening pages, in Sachin's own words. */
+const PROLOGUE: StripItem[] = [
+  {
+    key: 'night',
+    render: (p) => (
+      <Panel
+        {...p}
+        scene="home"
+        ratio="21 / 9"
+        actors={[{ look: SACHIN_LOOK, expression: 'worried', side: 'right', size: 0.86 }]}
+        lettering={[{ kind: 'caption', text: 'Bengaluru. 11:47 PM. The build was red, the chai was cold, and my LinkedIn said “Open to Work” in a font I hadn’t chosen.' }]}
+      />
+    ),
+  },
+  {
+    key: 'me',
+    span: 'half',
+    render: (p) => (
+      <Panel
+        {...p}
+        scene="office"
+        ratio="4 / 3"
+        actors={[{ look: SACHIN_LOOK, expression: 'cold', side: 'left', size: 0.88 }]}
+        lettering={[{ kind: 'caption', text: 'My name is Sachin. Twenty-four. Two years at Infinite Loop Solutions, writing Java for clients I’d never met.', at: 'bottom' }]}
+      />
+    ),
+  },
+  {
+    key: 'rakesh',
+    span: 'half',
+    render: (p) => (
+      <Panel
+        {...p}
+        scene="cabin"
+        opts={{ label: 'ENG. MANAGER' }}
+        ratio="4 / 3"
+        actors={[
+          { look: CAST_LOOKS.rakesh, expression: 'frown', side: 'right', size: 0.88 },
+          { look: SACHIN_LOOK, side: 'left', back: true, size: 0.7 },
+        ]}
+        lettering={[
+          { kind: 'balloon', text: 'Quick call at 10 PM? Won’t take long.', from: 'right' },
+          { kind: 'caption', text: 'Rakesh. My manager. His calls were never quick, and never at a reasonable hour.', at: 'bottom' },
+        ]}
+      />
+    ),
+  },
+  {
+    key: 'skyline',
+    render: (p) => (
+      <Panel
+        {...p}
+        scene="terrace"
+        ratio="21 / 8"
+        actors={[{ look: SACHIN_LOOK, expression: 'cold', side: 'right', size: 0.9 }]}
+        lettering={[{ kind: 'caption', text: 'Thirty weeks. Twenty-six companies. One shot at getting out — or getting good enough to stay.', dark: true }]}
+      />
+    ),
+  },
+];
 
 export const IntroScreen: React.FC<{ game: GameState; actions: GameActions }> = ({ game, actions }) => {
   const deck = useMemo(() => game.facts.map(getFact).filter((f): f is FactCard => Boolean(f)), [game.facts]);
@@ -69,26 +132,19 @@ export const IntroScreen: React.FC<{ game: GameState; actions: GameActions }> = 
           )}
 
           {step === 'meet' && (
-            <motion.article key="meet" initial={{ opacity: 0, y: 16 }} animate={{ opacity: 1, y: 0 }} className="card ring-brand p-6 md:p-8" data-accent="fuchsia">
-              <div className="flex items-center gap-4">
-                <Avatar emoji={SACHIN.avatar} size={72} ring="rgba(232,121,249,0.55)" />
-                <div>
-                  <h3 className="font-display text-2xl font-bold text-white">
-                    {SACHIN.name}, {SACHIN.age}
-                  </h3>
-                  <div className="text-[12px] text-[var(--muted)]">{SACHIN.role}</div>
-                </div>
-              </div>
-              <p className="mt-4 text-[13.5px] leading-relaxed text-[var(--muted)]">{SACHIN.bio}</p>
-              <div className="mt-5 rounded-2xl border border-white/[0.08] bg-black/25 p-4">
+            <motion.article key="meet" initial={{ opacity: 0 }} animate={{ opacity: 1 }} className="space-y-4">
+              <ComicStrip items={PROLOGUE} />
+              <div className="card p-4">
                 <div className="eyebrow">Still working at {CURRENT_EMPLOYER}</div>
-                <p className="mt-1 text-[12px] text-[var(--muted)]">Every weekend, the office throws something at you. These people remember your choices.</p>
+                <p className="mt-1 text-[12px] text-[var(--muted)]">
+                  {SACHIN.name}, {SACHIN.age} · {SACHIN.role}. Every weekend, the office throws something at him. These people remember his choices.
+                </p>
                 <div className="mt-3 grid grid-cols-1 gap-2 sm:grid-cols-2">
                   {OFFICE.map((id) => {
                     const p = CAST[id];
                     return (
                       <div key={id} className="flex items-center gap-2.5">
-                        <Avatar emoji={p.avatar} size={34} ring={`${p.color}66`} />
+                        <Avatar look={CAST_LOOKS[id]} size={36} round />
                         <div className="min-w-0 leading-tight">
                           <div className="text-[12.5px] font-bold" style={{ color: p.color }}>
                             {p.name}
@@ -100,9 +156,10 @@ export const IntroScreen: React.FC<{ game: GameState; actions: GameActions }> = 
                   })}
                 </div>
               </div>
-              <ul className="mt-4 space-y-1.5 text-[12.5px] text-[var(--muted)]">
+              <ul className="card space-y-1.5 p-4 text-[12.5px] text-[var(--muted)]">
                 <li>🗓️ The season lasts 30 weeks. Each week you get 3 action points.</li>
                 <li>🎯 Clear 7/10 in a technical round to earn an offer. Accepting starts a 4-week notice period.</li>
+                <li>💓 Interviews get under your skin: high nerves shorten the clock. Breathe.</li>
                 <li>❤️ Stats matter: burn out or lose your reputation and the season ends early.</li>
               </ul>
             </motion.article>

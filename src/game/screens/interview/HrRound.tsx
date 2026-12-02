@@ -4,18 +4,23 @@ import { ArrowRight, Lock } from 'lucide-react';
 import type { GameState, HrChoice, InterviewSession } from '../../types';
 import { getCompany } from '../../data/companies';
 import { getHrQuestion } from '../../data/hr';
-import { SACHIN, STATS } from '../../data/cast';
+import { STATS } from '../../data/cast';
+import { HR_PRESSURE } from '../../data/pressure';
 import { meetsGate } from '../../engine';
-import { Avatar, Btn, CompanyMark, Typewriter, useHotkeys } from '../../kit';
+import { Btn, CompanyMark, useHotkeys } from '../../kit';
 import type { GameActions } from '../../useGame';
 import { Tappable } from '../../../components/ui';
 import { ImpressionMeter } from './TechRound';
 import { signed } from '../../ui-meta';
+import type { Expression } from '../../comic/Bust';
+import { Avatar } from '../../comic/Panel';
+import { SACHIN_LOOK } from '../../comic/people';
+import { InterviewPanel, MonologueBar, NerveVignette, NervesMeter } from './room';
 
-const VERDICT_LOOK: Record<HrChoice['verdict'], { label: string; color: string }> = {
-  best: { label: 'Great answer', color: '#34d399' },
-  okay: { label: 'Safe answer', color: '#fbbf24' },
-  bad: { label: 'Red flag', color: '#fb7185' },
+const VERDICT_LOOK: Record<HrChoice['verdict'], { label: string; color: string; face: Expression; thought: string }> = {
+  best: { label: 'Great answer', color: '#34d399', face: 'smile', thought: 'That landed. I could see it land.' },
+  okay: { label: 'Safe answer', color: '#fbbf24', face: 'neutral', thought: 'Safe. Boring, but safe. Something short got written down.' },
+  bad: { label: 'Red flag', color: '#fb7185', face: 'cold', thought: 'Why did I say that. WHY did I say that.' },
 };
 
 export const HrRound: React.FC<{ game: GameState; session: InterviewSession; actions: GameActions }> = ({ game, session, actions }) => {
@@ -61,6 +66,7 @@ export const HrRound: React.FC<{ game: GameState; session: InterviewSession; act
 
   return (
     <div className="mx-auto max-w-3xl space-y-4 p-4 pb-10 md:p-7" data-accent={c.accent}>
+      <NerveVignette nerves={session.nerves} />
       <div className="card flex flex-wrap items-center gap-3 p-3.5">
         <CompanyMark id={c.id} size={38} />
         <div className="min-w-0 flex-1">
@@ -88,22 +94,27 @@ export const HrRound: React.FC<{ game: GameState; session: InterviewSession; act
         </div>
       ) : (
         <>
-          <div className="flex items-start gap-3">
-            <Avatar emoji={c.hr.avatar} size={48} ring="rgba(240,171,252,0.5)" />
-            <div className="min-w-0 flex-1 rounded-2xl rounded-tl-sm border border-white/[0.08] bg-black/35 px-3.5 py-2.5">
-              <div className="truncate text-[11px] font-bold text-fuchsia-200">
-                {c.hr.name} <span className="font-semibold text-[var(--dim)]">· {c.hr.title}</span>
-              </div>
-              <p className="mt-0.5 text-[14px] leading-relaxed text-white">
-                <Typewriter key={q.id} text={q.q.replace(/\{co\}/g, c.name)} speed={14} />
-              </p>
-            </div>
-          </div>
+          <InterviewPanel
+            persona={c.hr}
+            face={picked ? VERDICT_LOOK[picked.verdict].face : 'smile'}
+            line={picked ? picked.reply : q.q.replace(/\{co\}/g, c.name)}
+            lineKey={`${q.id}-${picked ? 'reply' : 'ask'}`}
+          />
+          <MonologueBar
+            thought={picked ? VERDICT_LOOK[picked.verdict].thought : HR_PRESSURE[(index + session.hrIds[0].length) % HR_PRESSURE.length]}
+            face={picked?.verdict === 'bad' ? 'worried' : picked ? 'smile' : session.nerves >= 70 ? 'worried' : 'neutral'}
+            sweat={session.nerves >= 70}
+          >
+            <NervesMeter nerves={session.nerves} />
+          </MonologueBar>
+          <p className="text-[11px] font-semibold text-[var(--dim)]">
+            {c.hr.name} · {c.hr.title}
+          </p>
 
           {!shown ? (
             <div className="space-y-2.5">
               <div className="flex items-center gap-2 text-[11px] font-bold text-[var(--dim)]">
-                <Avatar emoji={SACHIN.avatar} size={24} /> Sachin says...
+                <Avatar look={SACHIN_LOOK} size={24} round /> Sachin says...
               </div>
               {q.choices.map((ch, i) => {
                 const unlocked = meetsGate(game, ch.requires);
@@ -147,13 +158,7 @@ export const HrRound: React.FC<{ game: GameState; session: InterviewSession; act
                   <div className="max-w-[85%] rounded-2xl rounded-tr-sm border border-sky-400/25 bg-sky-400/[0.08] px-3.5 py-2.5 text-[13px] leading-snug text-sky-50">
                     {picked.text}
                   </div>
-                  <Avatar emoji={SACHIN.avatar} size={40} ring="rgba(56,189,248,0.45)" />
-                </div>
-                <div className="flex items-start gap-3">
-                  <Avatar emoji={c.hr.avatar} size={40} ring="rgba(240,171,252,0.5)" />
-                  <div className="min-w-0 flex-1 rounded-2xl rounded-tl-sm border border-white/[0.08] bg-black/35 px-3.5 py-2.5 text-[13px] leading-relaxed text-white">
-                    <Typewriter text={picked.reply} speed={14} />
-                  </div>
+                  <Avatar look={SACHIN_LOOK} size={40} round expression={picked.verdict === 'bad' ? 'worried' : 'talk'} />
                 </div>
                 <div className="card flex flex-wrap items-center justify-between gap-3 p-3.5" style={{ borderColor: `${VERDICT_LOOK[picked.verdict].color}55` }}>
                   <div>

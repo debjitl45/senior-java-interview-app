@@ -1,59 +1,132 @@
-import React from 'react';
+import React, { useMemo, useState } from 'react';
 import { DoorOpen } from 'lucide-react';
 import type { InterviewSession } from '../../types';
 import { getCompany } from '../../data/companies';
-import { BUFF_META, PASS_MARK, ROUND_LENGTH, formatPkg } from '../../engine';
-import { Avatar, Btn, CompanyMark, CompanyWordmark } from '../../kit';
+import { ARRIVAL, RIVALS } from '../../data/pressure';
+import { BUFF_META, PASS_MARK, ROUND_LENGTH, bpm, formatPkg } from '../../engine';
+import { Btn, CompanyMark, brandText, useHotkeys } from '../../kit';
 import type { GameActions } from '../../useGame';
+import { Tappable } from '../../../components/ui';
+import { ComicStrip, Panel, type StripItem } from '../../comic/Panel';
+import { SACHIN_LOOK, personaLook, strangerLook } from '../../comic/people';
+import { NervesMeter } from './room';
 
 const LIFELINE_LABEL = { fifty: '50:50', senior: 'Phone a senior', poll: 'LinkedIn poll', clarify: 'Clarify' } as const;
+
+const seedOf = (s: string) => [...s].reduce((n, ch) => (n * 31 + ch.charCodeAt(0)) >>> 0, 7);
 
 export const Lobby: React.FC<{ session: InterviewSession; actions: GameActions }> = ({ session, actions }) => {
   const c = getCompany(session.company);
   const counts = session.lifelines.reduce<Record<string, number>>((acc, l) => ({ ...acc, [l]: (acc[l] ?? 0) + 1 }), {});
+  const [skip, setSkip] = useState(false);
+  const [told, setTold] = useState(false);
+
+  const items = useMemo<StripItem[]>(() => {
+    const seed = seedOf(session.mailId);
+    const rival = RIVALS[seed % RIVALS.length];
+    const shortName = c.name.split(' ')[0].toUpperCase();
+    return [
+      {
+        key: 'arrival',
+        render: (p) => (
+          <Panel
+            {...p}
+            scene="street"
+            opts={{ accent: brandText(c.id), label: shortName }}
+            rain
+            ratio="21 / 9"
+            actors={[{ look: SACHIN_LOOK, side: 'left', back: true, size: 0.7 }]}
+            lettering={[
+              { kind: 'caption', text: `${c.location}. Interview day. The monsoon had turned the morning into night.` },
+              { kind: 'caption', text: ARRIVAL[c.kind], at: 'bottom' },
+            ]}
+          />
+        ),
+      },
+      {
+        key: 'rivals',
+        span: 'half',
+        render: (p) => (
+          <Panel
+            {...p}
+            scene="waiting"
+            ratio="4 / 3"
+            actors={[
+              { look: strangerLook(`${session.mailId}-a`), expression: 'smirk', side: 'right', size: 0.82 },
+              { look: SACHIN_LOOK, expression: 'worried', side: 'left', size: 0.74, sweat: true },
+            ]}
+            lettering={[
+              { kind: 'balloon', text: rival, from: 'right' },
+              { kind: 'caption', text: 'Every one of them looked more prepared than me.', at: 'bottom' },
+            ]}
+          />
+        ),
+      },
+      {
+        key: 'door',
+        span: 'half',
+        render: (p) => (
+          <Panel
+            {...p}
+            scene="reception"
+            opts={{ accent: brandText(c.id), label: shortName }}
+            ratio="4 / 3"
+            actors={[{ look: personaLook(c.interviewer), expression: 'cold', side: 'right', size: 0.9 }]}
+            lettering={[
+              { kind: 'balloon', text: 'Sachin? We’re ready for you.', from: 'right' },
+              { kind: 'caption', text: `Heart rate: ${bpm(session.nerves)} BPM. And climbing.`, at: 'bottom', dark: true },
+            ]}
+          />
+        ),
+      },
+    ];
+  }, [c, session.mailId, session.nerves]);
+
+  useHotkeys((e) => {
+    if (e.key !== 'Enter' || (e.target as HTMLElement | null)?.tagName === 'BUTTON') return;
+    if (told) actions.beginTech();
+    else setSkip(true);
+  });
 
   return (
     <div className="mx-auto max-w-3xl space-y-4 p-4 pb-10 md:p-7" data-accent={c.accent}>
-      <section className="card card-accent relative overflow-hidden p-5 md:p-7">
-        <div className="pointer-events-none absolute -top-24 -right-16 h-56 w-56 rounded-full bg-[var(--a-glow)] blur-3xl" />
-        <div className="relative flex flex-wrap items-center gap-4">
-          <CompanyMark id={c.id} size={64} />
-          <div className="min-w-0 flex-1">
-            <div className="eyebrow">Interview day · {c.location}</div>
-            <CompanyWordmark id={c.id} className="text-3xl md:text-4xl" />
-            <p className="mt-1 text-[12.5px] text-[var(--muted)] italic">“{c.tagline}”</p>
-          </div>
+      <div className="flex items-center gap-3">
+        <CompanyMark id={c.id} size={36} />
+        <div className="min-w-0 flex-1">
+          <div className="eyebrow">Interview day</div>
+          <div className="truncate text-[14px] font-bold text-white">{c.name}</div>
         </div>
-        <div className="relative mt-5 rounded-2xl border border-white/[0.08] bg-black/30 p-4 text-[13px] leading-relaxed text-[var(--text)]">
-          The receptionist hands Sachin a visitor badge. The lift smells of fresh carpet and ambition. Somewhere, a coffee machine is working
-          perfectly — a good omen.
+        <NervesMeter nerves={session.nerves} />
+      </div>
+
+      <ComicStrip items={items} skip={skip} onDone={() => setTold(true)} />
+      {!told && (
+        <div className="text-right">
+          <Tappable onClick={() => setSkip(true)} className="font-comic rounded-lg px-3 py-1.5 text-[13px] font-semibold tracking-wider text-[#ece3c8]/70 uppercase hover:text-[#ece3c8]">
+            Skip ▸▸
+          </Tappable>
         </div>
-      </section>
+      )}
 
       <section className="card p-4">
         <div className="eyebrow mb-3">Today’s panel</div>
         <div className="grid grid-cols-1 gap-3 sm:grid-cols-3">
           {[
-            { p: c.interviewer, r: 'Round 1 · Tech screen', d: `Questions 1–5` },
+            { p: c.interviewer, r: 'Round 1 · Tech screen', d: 'Questions 1–5' },
             { p: c.barRaiser, r: 'Round 2 · Bar raiser', d: `Questions 6–${ROUND_LENGTH}` },
             { p: c.hr, r: 'Round 3 · HR & culture', d: 'Two conversations' },
           ].map(({ p, r, d }) => (
             <div key={r} className="rounded-2xl border border-white/[0.08] bg-white/[0.03] p-3">
-              <div className="flex items-center gap-2.5">
-                <Avatar emoji={p.avatar} size={40} />
-                <div className="min-w-0 leading-tight">
-                  <div className="truncate text-[12.5px] font-bold text-white">{p.name}</div>
-                  <div className="truncate text-[10.5px] text-[var(--dim)]">{p.title}</div>
-                </div>
-              </div>
+              <div className="truncate text-[12.5px] font-bold text-white">{p.name}</div>
+              <div className="truncate text-[10.5px] text-[var(--dim)]">{p.title}</div>
               <div className="mt-2 text-[10.5px] font-bold text-[var(--a)]">{r}</div>
               <div className="text-[10.5px] text-[var(--dim)]">{d}</div>
             </div>
           ))}
         </div>
         <p className="mt-3 text-[11.5px] text-[var(--muted)]">
-          Get {PASS_MARK}/{ROUND_LENGTH} right in the technical rounds for an offer ({formatPkg(c, c.ctc[0])}–{formatPkg(c, c.ctc[1])}). The HR round
-          and the panel’s impression decide where in that range you land — and how this day changes Sachin.
+          Get {PASS_MARK}/{ROUND_LENGTH} right in the technical rounds for an offer ({formatPkg(c, c.ctc[0])}–{formatPkg(c, c.ctc[1])}). Expect pressure: silences, “are you
+          sure?”, interruptions. High nerves shorten the clock — take a breath when you need one.
         </p>
       </section>
 
@@ -85,6 +158,7 @@ export const Lobby: React.FC<{ session: InterviewSession; actions: GameActions }
                 {n > 1 ? ` ×${n}` : ''}
               </span>
             ))}
+            <span className="rounded-full border border-sky-300/30 bg-sky-300/10 px-2.5 py-1 text-[11px] font-bold text-sky-200">Deep breath ×{session.breaths}</span>
           </div>
           <div className="eyebrow mt-4 mb-1">Panel impression</div>
           <p className="text-[12px] text-[var(--muted)]">

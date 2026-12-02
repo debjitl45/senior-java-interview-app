@@ -8,6 +8,7 @@ import type {
   CompanyId,
   GameState,
   InterviewRecord,
+  InterviewSession,
   LifelineUse,
   PerkId,
   Tier,
@@ -20,15 +21,18 @@ import { getCompany } from '../data/companies';
 import { getQuestion } from '../data/questions';
 import { getHrQuestion } from '../data/hr';
 import { getScenario } from '../data/scenarios';
-import { BASE_AP, BUYOUT_PER_WEEK, INVITE_TTL, NOTICE_WEEKS, PASS_MARK, formatMoney, formatPkg, round1, shuffle, type Rng } from './core';
+import { BASE_AP, BUYOUT_PER_WEEK, INVITE_TTL, NOTICE_WEEKS, PASS_MARK, clamp, formatMoney, formatPkg, round1, shuffle, type Rng } from './core';
 import { activityEffects, applyEffects, describeEffects, gainXp, hasPerk, meetsGate, pickPerk, romanceActive } from './stats';
 import { canApply, companyRecord, makeMail, negotiationChance, pickInbound, withCompany } from './jobs';
 import {
   IMPRESSION,
+  NERVES,
+  PRESSURE_NERVES,
   correctCount,
   createSession,
   hrScore,
   interviewAftermath,
+  isCorrect,
   offerPackage,
   remainingLifelines,
 } from './interview';
@@ -204,21 +208,62 @@ export const startInterview = (g: GameState, mailId: string, rng: Rng): ActionRe
 const withSession = (g: GameState, patch: Partial<NonNullable<GameState['interview']>>): GameState =>
   g.interview ? { ...g, interview: { ...g.interview, ...patch } } : g;
 
+/** Moves the nerves (0-100) and remembers the peak. */
+const nerved = (s: InterviewSession, delta: number): Pick<InterviewSession, 'nerves' | 'peakNerves'> => {
+  const nerves = clamp(Math.round(s.nerves + delta));
+  return { nerves, peakNerves: Math.max(s.peakNerves, nerves) };
+};
+
 export const beginTech = (g: GameState): GameState => withSession(g, { stage: 'tech' });
 
 export const spendLifeline = (g: GameState, use: LifelineUse): GameState => {
   const s = g.interview;
   if (!s || remainingLifelines(s)[use.kind] < 1) return g;
-  return withSession(g, { used: [...s.used, use] });
+  // A lifeline is a small relief.
+  return withSession(g, { used: [...s.used, use], ...nerved(s, NERVES.lifeline) });
 };
 
-/** Idempotent: only records when `index` is the next unanswered question. */
-export const answerQuestion = (g: GameState, index: number, choice: number | null): GameState => {
+/**
+ * Idempotent: only records when `index` is the next unanswered question.
+ * `confident` means Sachin stood by his answer when the panel asked "are you sure?".
+ */
+export const answerQuestion = (g: GameState, index: number, choice: number | null, confident = false): GameState => {
   const s = g.interview;
   if (!s || s.answers.length !== index) return g;
   const q = getQuestion(s.questionIds[index]);
-  const delta = choice === null ? IMPRESSION.timeout : q && choice === q.answer ? IMPRESSION.correct : IMPRESSION.wrong;
-  return withSession(g, { answers: [...s.answers, choice], impression: Math.max(0, Math.min(100, s.impression + delta)) });
+  const right = !!q && choice === q.answer;
+  let delta = choice === null ? IMPRESSION.timeout : right ? IMPRESSION.correct : IMPRESSION.wrong;
+  let nerves = choice === null ? NERVES.timeout : right ? NERVES.correct : NERVES.wrong;
+  if (confident && right) {
+    delta += 3;
+    nerves += NERVES.conviction;
+  }
+  return withSession(g, { answers: [...s.answers, choice], impression: clamp(s.impression + delta), ...nerved(s, nerves) });
+};
+
+/** Plays the panel's planned pressure move for a question, once. */
+export const firePressure = (g: GameState, index: number): GameState => {
+  const s = g.interview;
+  const kind = s?.script[index];
+  if (!s || !kind || s.fired.includes(index)) return g;
+  let delta = PRESSURE_NERVES[kind];
+  // Notes and compliments land differently depending on the answer they follow.
+  if (kind === 'scribble' && isCorrect(s, index)) delta = 3;
+  if (kind === 'praise' && !isCorrect(s, index)) delta = 4;
+  return withSession(g, {
+    fired: [...s.fired, index],
+    director: kind === 'director' && s.director === null ? index : s.director,
+    ...nerved(s, delta),
+  });
+};
+
+/** A nerve swing from a moment the UI plays out, e.g. second-guessing an answer. */
+export const nudgeNerves = (g: GameState, delta: number): GameState => (g.interview ? withSession(g, nerved(g.interview, delta)) : g);
+
+export const breathe = (g: GameState): GameState => {
+  const s = g.interview;
+  if (!s || s.breaths < 1) return g;
+  return withSession(g, { breaths: s.breaths - 1, ...nerved(s, NERVES.breathe) });
 };
 
 export const toHrRound = (g: GameState): GameState => withSession(g, { stage: 'hr' });
@@ -230,7 +275,8 @@ export const answerHr = (g: GameState, index: number, choiceId: string): GameSta
   if (!choice || !meetsGate(g, choice.requires)) return g;
   let delta = choice.verdict === 'best' ? (choice.requires ? IMPRESSION.hrGated : IMPRESSION.hrBest) : choice.verdict === 'okay' ? IMPRESSION.hrOkay : IMPRESSION.hrBad;
   if (choice.verdict === 'best' && hasPerk(g, 'silver')) delta += 5;
-  return withSession(g, { hrAnswers: [...s.hrAnswers, choiceId], impression: Math.max(0, Math.min(100, s.impression + delta)) });
+  const nerves = choice.verdict === 'best' ? NERVES.hrBest : choice.verdict === 'okay' ? NERVES.hrOkay : NERVES.hrBad;
+  return withSession(g, { hrAnswers: [...s.hrAnswers, choiceId], impression: clamp(s.impression + delta), ...nerved(s, nerves) });
 };
 
 export const finishInterview = (g: GameState, rng: Rng): GameState => {
@@ -239,7 +285,7 @@ export const finishInterview = (g: GameState, rng: Rng): GameState => {
   const c = getCompany(s.company);
   const correct = correctCount(s);
   const passed = correct >= PASS_MARK;
-  const { effects, xp } = interviewAftermath(c, correct, s.impression);
+  const { effects, xp } = interviewAftermath(c, correct, s.impression, s.peakNerves);
   const { stats, applied } = applyEffects(g, effects);
   const record: InterviewRecord = {
     company: c.id,
@@ -252,6 +298,7 @@ export const finishInterview = (g: GameState, rng: Rng): GameState => {
     pkg: passed ? offerPackage(c, correct, s.impression, s.buffs) : undefined,
     deltas: applied,
     xp,
+    peakNerves: s.peakNerves,
   };
   const next: GameState = {
     ...g,

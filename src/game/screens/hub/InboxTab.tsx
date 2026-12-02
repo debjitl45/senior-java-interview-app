@@ -7,6 +7,8 @@ import { NOTICE_WEEKS, PASS_MARK, ROUND_LENGTH, companyRecord, formatPkg, negoti
 import { Avatar, Btn, CompanyMark, StatsList } from '../../kit';
 import type { GameActions } from '../../useGame';
 import { Letter } from '../Letter';
+import { Avatar as Portrait } from '../../comic/Panel';
+import { personaLook } from '../../comic/people';
 
 export interface ConfirmOptions {
   title: string;
@@ -149,7 +151,7 @@ const InviteBody: React.FC<{ mail: Mail; game: GameState; actions: GameActions }
             { p: c.hr, r: 'Round 3 · HR' },
           ].map(({ p, r }) => (
             <div key={r} className="flex items-center gap-2">
-              <Avatar emoji={p.avatar} size={32} />
+              <Portrait look={personaLook(p)} size={32} round />
               <div className="min-w-0 leading-tight">
                 <div className="truncate text-[12px] font-bold text-white">{p.name}</div>
                 <div className="text-[10px] text-[var(--dim)]">{r}</div>

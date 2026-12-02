@@ -4,6 +4,7 @@ import {
   BookOpen,
   Bug,
   Flame,
+  Gamepad2,
   Home,
   Layers,
   Mic,
@@ -19,6 +20,8 @@ interface LayoutProps {
   children: React.ReactNode;
   activeTab: string;
   setActiveTab: (tab: string) => void;
+  /** Back to the Campaign / Training menu. */
+  onMainMenu?: () => void;
 }
 
 interface NavItem {
@@ -55,7 +58,7 @@ const Wordmark: React.FC<{ compact?: boolean }> = ({ compact }) => (
   </div>
 );
 
-export const Layout: React.FC<LayoutProps> = ({ children, activeTab, setActiveTab }) => {
+export const Layout: React.FC<LayoutProps> = ({ children, activeTab, setActiveTab, onMainMenu }) => {
   const { state, stats, toggleVoice } = useApp();
 
   return (
@@ -70,7 +73,17 @@ export const Layout: React.FC<LayoutProps> = ({ children, activeTab, setActiveTa
         </div>
 
         <nav className="flex-1 space-y-1 overflow-y-auto px-3">
-          <div className="eyebrow px-3 pb-2">Menu</div>
+          {onMainMenu && (
+            <Tappable
+              onClick={onMainMenu}
+              className="mb-3 flex w-full items-center gap-3 rounded-xl border border-white/[0.08] bg-white/[0.03] px-3 py-2.5 text-sm font-semibold text-[var(--muted)] transition-colors hover:text-white"
+            >
+              <Gamepad2 className="h-[18px] w-[18px]" />
+              <span>Main menu</span>
+              <span className="ml-auto text-[10px] font-bold tracking-wider text-[var(--dim)] uppercase">Campaign</span>
+            </Tappable>
+          )}
+          <div className="eyebrow px-3 pb-2">Training</div>
           {NAV.map((item) => {
             const Icon = item.icon;
             const isActive = activeTab === item.id;
@@ -145,6 +158,16 @@ export const Layout: React.FC<LayoutProps> = ({ children, activeTab, setActiveTa
           <Wordmark compact />
 
           <div className="flex items-center gap-2">
+            {onMainMenu && (
+              <Tappable
+                onClick={onMainMenu}
+                aria-label="Main menu: Campaign or Training"
+                title="Main menu"
+                className="grid h-7 w-7 place-items-center rounded-full border border-white/[0.09] bg-white/[0.05] text-[var(--muted)]"
+              >
+                <Gamepad2 className="h-3.5 w-3.5" />
+              </Tappable>
+            )}
             <div
               className="flex items-center gap-1.5 rounded-full border border-white/[0.09] bg-white/[0.05] px-2.5 py-1"
               title={`Level ${stats.level} — ${stats.rank.name}`}

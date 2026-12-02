@@ -1,0 +1,174 @@
+/* ============================================================
+   MAIN MENU — a console-style front end: pick Campaign or Training.
+   ============================================================ */
+
+.cod {
+  font-family: 'Barlow Condensed', 'Arial Narrow', 'Roboto Condensed', sans-serif;
+}
+
+.cod-root {
+  position: fixed;
+  inset: 0;
+  z-index: 70;
+  overflow: hidden;
+  background: #030406;
+  color: #e9edf2;
+}
+
+.cod-art {
+  position: absolute;
+  inset: 0;
+  transition: opacity 0.7s ease;
+}
+.cod-art-inner {
+  position: absolute;
+  inset: -3%;
+  animation: codDrift 26s ease-in-out infinite alternate;
+}
+@keyframes codDrift {
+  from { transform: scale(1) translate(0, 0); }
+  to   { transform: scale(1.06) translate(-1.2%, -0.8%); }
+}
+
+.cod-shade {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  background:
+    linear-gradient(90deg, rgba(3, 4, 6, 0.94) 0%, rgba(3, 4, 6, 0.72) 36%, rgba(3, 4, 6, 0.18) 68%, rgba(3, 4, 6, 0.5) 100%),
+    linear-gradient(0deg, rgba(3, 4, 6, 0.9), transparent 38%);
+}
+@media (max-width: 767px) {
+  .cod-shade {
+    background: linear-gradient(0deg, rgba(3, 4, 6, 0.96) 40%, rgba(3, 4, 6, 0.72) 70%, rgba(3, 4, 6, 0.88) 100%);
+  }
+}
+
+.cod-scan {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  background: repeating-linear-gradient(0deg, rgba(255, 255, 255, 0.022) 0 1px, transparent 1px 3px);
+}
+
+.cod-rain {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  background-image:
+    repeating-linear-gradient(103deg, rgba(190, 210, 240, 0.1) 0 1px, transparent 1px 17px),
+    repeating-linear-gradient(101deg, rgba(190, 210, 240, 0.06) 0 1px, transparent 1px 29px);
+  animation: codRain 0.5s linear infinite;
+}
+@keyframes codRain {
+  to { background-position: -30px 90px, -24px 70px; }
+}
+
+.cod-sweep {
+  position: absolute;
+  left: 0;
+  right: 0;
+  height: 28%;
+  pointer-events: none;
+  background: linear-gradient(180deg, transparent, rgba(34, 211, 238, 0.09), transparent);
+  animation: codSweep 5.5s linear infinite;
+}
+@keyframes codSweep {
+  from { top: -28%; }
+  to   { top: 100%; }
+}
+
+.cod-item {
+  position: relative;
+  display: flex;
+  width: 100%;
+  align-items: center;
+  gap: 14px;
+  padding: 10px 18px 10px 20px;
+  text-align: left;
+  color: rgba(233, 237, 242, 0.42);
+  transition: color 0.2s ease, background 0.2s ease;
+}
+.cod-item::before {
+  content: '';
+  position: absolute;
+  left: 0;
+  top: 8px;
+  bottom: 8px;
+  width: 4px;
+  background: transparent;
+  transition: background 0.2s ease;
+}
+.cod-item:hover {
+  color: rgba(233, 237, 242, 0.75);
+}
+.cod-item[data-on='true'] {
+  color: #fff;
+  background: linear-gradient(90deg, rgba(255, 255, 255, 0.1), rgba(255, 255, 255, 0));
+}
+.cod-item[data-on='true']::before {
+  background: var(--cod-accent, #f5c542);
+}
+.cod-item:focus-visible {
+  outline: 2px solid var(--cod-accent, #f5c542);
+  outline-offset: 2px;
+}
+
+/* HUD-style corner brackets */
+.cod-frame {
+  position: relative;
+  background: rgba(6, 8, 12, 0.72);
+  backdrop-filter: blur(6px);
+  -webkit-backdrop-filter: blur(6px);
+  box-shadow: inset 0 0 0 1px rgba(233, 237, 242, 0.1);
+}
+.cod-frame::before,
+.cod-frame::after {
+  content: '';
+  position: absolute;
+  width: 16px;
+  height: 16px;
+  pointer-events: none;
+  border-color: var(--cod-accent, #f5c542);
+  border-style: solid;
+}
+.cod-frame::before {
+  top: -1px;
+  left: -1px;
+  border-width: 2px 0 0 2px;
+}
+.cod-frame::after {
+  right: -1px;
+  bottom: -1px;
+  border-width: 0 2px 2px 0;
+}
+
+.cod-key {
+  display: inline-grid;
+  place-items: center;
+  min-width: 24px;
+  height: 22px;
+  padding: 0 6px;
+  border: 1px solid rgba(233, 237, 242, 0.35);
+  border-radius: 4px;
+  font-size: 12px;
+  font-weight: 700;
+  color: #e9edf2;
+}
+
+.cod-cta {
+  clip-path: polygon(0 0, 100% 0, 100% calc(100% - 12px), calc(100% - 12px) 100%, 0 100%);
+}
+
+.cod-enter {
+  animation: codEnter 0.5s ease-out both;
+}
+@keyframes codEnter {
+  from { opacity: 0; filter: blur(4px); }
+  to   { opacity: 1; filter: none; }
+}
+
+/* Body copy stays in the app's reading face */
+.cod-body {
+  font-family: 'Inter', system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif;
+}

@@ -6,8 +6,10 @@ import { SACHIN } from '../data/cast';
 import { ENDINGS, ENDING_IDS } from '../data/endings';
 import { SCENARIOS } from '../data/scenarios';
 import { SEASON_WEEKS, monthOf, readGallery, timeAgo } from '../engine';
-import { Avatar, Btn, CompanyMark } from '../kit';
+import { Btn, CompanyMark } from '../kit';
 import { Tappable } from '../../components/ui';
+import { Avatar as Portrait } from '../comic/Panel';
+import { SACHIN_LOOK } from '../comic/people';
 
 const STEPS = [
   { emoji: '\u{1F5D3}️', title: 'Live the week', body: `A ${SEASON_WEEKS}-week season. Spend action points to grind, recharge, network or impress — and grab random low-hanging fruit.` },
@@ -50,7 +52,9 @@ export const TitleScreen: React.FC<Props> = ({ game, savedAt, onContinue, onNewG
             might change his life.
           </p>
           <div className="float mx-auto mt-6 w-fit">
-            <Avatar emoji={SACHIN.avatar} size={88} ring="rgba(232,121,249,0.55)" />
+            <span className="block rounded-full ring-2 ring-fuchsia-400/60">
+              <Portrait look={SACHIN_LOOK} size={96} round />
+            </span>
           </div>
           <div className="mt-3 text-[13px] font-bold text-white">
             {SACHIN.name}, {SACHIN.age}
