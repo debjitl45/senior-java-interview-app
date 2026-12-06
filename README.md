@@ -1,3 +1,4 @@
+
 # 🚀 SDE Life Simulator | Java Interview Master
 
 ### From writing your first Java program to thinking like a Senior Software Engineer.
@@ -6,7 +7,14 @@
 
 Whether you're preparing for your next job switch, targeting product-based companies, or working towards becoming a Senior Software Engineer, this app brings interview preparation and software engineering practice together in one place.
 
-\<p align="center">   \<a href="[https://play.google.com/store/apps/details?id=com.yourname.javainterviewmaster](https://play.google.com/store/apps/details?id=com.yourname.javainterviewmaster)">     \<img src="[https://img.shields.io/badge/Download_on_Google_Play-34A853?style=for-the-badge&logo=google-play&logoColor=white](https://img.shields.io/badge/Download_on_Google_Play-34A853?style=for-the-badge\&logo=google-play\&logoColor=white)" alt="Download on Google Play"/>   \</a>   \<a href="[https://github.com/debjitl45/senior-java-interview-app](https://github.com/debjitl45/senior-java-interview-app)">     \<img src="[https://img.shields.io/badge/GitHub-Explore_Repository-181717?style=for-the-badge&logo=github](https://img.shields.io/badge/GitHub-Explore_Repository-181717?style=for-the-badge\&logo=github)" alt="GitHub Repository"/>   \</a> \</p>
+<p align="center">
+  <a href="https://play.google.com/store/apps/details?id=com.yourname.javainterviewmaster">
+    <img src="https://img.shields.io/badge/Download_on_Google_Play-34A853?style=for-the-badge&logo=google-play&logoColor=white" alt="Download on Google Play"/>
+  </a>
+  <a href="https://github.com/debjitl45/senior-java-interview-app">
+    <img src="https://img.shields.io/badge/GitHub-Explore_Repository-181717?style=for-the-badge&logo=github" alt="GitHub Repository"/>
+  </a>
+</p>
 
 ---
 
@@ -14,11 +22,13 @@ Whether you're preparing for your next job switch, targeting product-based compa
 
 **Take your Java interview preparation wherever you go.**
 
-\<a href="[https://play.google.com/store/apps/details?id=com.yourname.javainterviewmaster](https://play.google.com/store/apps/details?id=com.yourname.javainterviewmaster)">
-&#x20; \<img src="[https://play.google.com/intl/en_us/badges/static/images/badges/en_badge_web_generic.png](https://play.google.com/intl/en_us/badges/static/images/badges/en_badge_web_generic.png)" width="200" alt="Get it on Google Play"/>
-\</a>
+<p align="center">
+  <a href="https://play.google.com/store/apps/details?id=com.yourname.javainterviewmaster">
+    <img src="https://play.google.com/intl/en_us/badges/static/images/badges/en_badge_web_generic.png" width="200" alt="Get it on Google Play"/>
+  </a>
+</p>
 
-[Download Java InterviewMaster on Google Play](https://play.google.com/store/apps/details?id=com.yourname.javainterviewmaster\&hl=en_IN)
+[Download Java InterviewMaster on Google Play](https://play.google.com/store/apps/details?id=com.yourname.javainterviewmaster&hl=en_IN)
 
 ---
 
@@ -105,15 +115,15 @@ Your learning experience should not depend on an internet connection.
 
 Built using a modern frontend stack with native Android integration.
 
-| Technology     | Purpose                       |
-| -------------- | ----------------------------- |
-| React 19       | Component-based UI            |
-| TypeScript     | Type safety                   |
-| Vite           | Development and build tooling |
-| Tailwind CSS 4 | Styling                       |
-| Capacitor      | Native Android integration    |
-| Framer Motion  | UI animations                 |
-| Lucide React   | Icons                         |
+| Technology | Purpose |
+|---|---|
+| React 19 | Component-based UI |
+| TypeScript | Type safety |
+| Vite | Development and build tooling |
+| Tailwind CSS 4 | Styling |
+| Capacitor | Native Android integration |
+| Framer Motion | UI animations |
+| Lucide React | Icons |
 
 ---
 
@@ -192,13 +202,13 @@ senior-java-interview-app/
 
 ## 👨‍💻 Who Is This For?
 
-| Audience                  | What They Get                                             |
-| ------------------------- | --------------------------------------------------------- |
-| Java Developers           | Stronger Core Java and advanced Java fundamentals         |
-| Software Engineers        | Better understanding of engineering challenges            |
-| Mid-Level Developers      | Preparation for more demanding technical interviews       |
-| Senior Engineer Aspirants | Exposure to JVM, concurrency and architecture concepts    |
-| Job Seekers               | Structured technical interview preparation                |
+| Audience | What They Get |
+|---|---|
+| Java Developers | Stronger Core Java and advanced Java fundamentals |
+| Software Engineers | Better understanding of engineering challenges |
+| Mid-Level Developers | Preparation for more demanding technical interviews |
+| Senior Engineer Aspirants | Exposure to JVM, concurrency and architecture concepts |
+| Job Seekers | Structured technical interview preparation |
 | Computer Science Students | A practical introduction to software engineering concepts |
 
 ---
@@ -231,9 +241,8 @@ I enjoy building tools that solve practical problems for software engineers and 
 
 ---
 
-\<p align="center">
-&#x20; \<b>Build. Debug. Learn. Level Up. 🚀\</b>
-&#x20; \<br/>
-&#x20; Made for developers who want to become better engineers.
-\</p>
-
+<p align="center">
+  <b>Build. Debug. Learn. Level Up. 🚀</b>
+  <br/>
+  Made for developers who want to become better engineers.
+</p>
