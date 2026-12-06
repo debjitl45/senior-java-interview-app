@@ -1,11 +1,12 @@
 import React from 'react';
-import { Briefcase, Clock, Lightbulb, Mail, Sparkles } from 'lucide-react';
-import type { GameState } from '../../types';
+import { Briefcase, Clock, Crosshair, Lightbulb, Mail, Sparkles } from 'lucide-react';
+import type { ActivityId, GameState } from '../../types';
+import { isMissionActivity, missionsFor } from '../../data/missions';
 import { getCompany } from '../../data/companies';
 import { ACTIVITIES, ACTIVITY_IDS } from '../../data/progression';
 import { getOpportunity } from '../../data/opportunities';
 import { FACTS } from '../../data/facts';
-import { activityEffects, formatPkg, openInvites, openOffers, romanceActive } from '../../engine';
+import { activityEffects, formatPkg, missionEffects, openInvites, openOffers, romanceActive } from '../../engine';
 import { Btn, CompanyMark, DeltaChips } from '../../kit';
 import type { GameActions } from '../../useGame';
 import { Tappable } from '../../../components/ui';
@@ -23,11 +24,16 @@ const SPECIAL_HINT: Record<string, string> = {
 interface Props {
   game: GameState;
   actions: GameActions;
+  onActivity: (id: ActivityId) => void;
   onOpenMail: (id: string) => void;
   onJobs: () => void;
 }
 
-export const HomeTab: React.FC<Props> = ({ game, actions, onOpenMail, onJobs }) => {
+/** How many missions of this kind Sachin hasn't played yet. */
+const freshCount = (game: GameState, id: ActivityId) =>
+  isMissionActivity(id) ? missionsFor(id).filter((m) => !(game.seen.missions ?? []).includes(m.id)).length : 0;
+
+export const HomeTab: React.FC<Props> = ({ game, actions, onActivity, onOpenMail, onJobs }) => {
   const invites = openInvites(game);
   const offers = openOffers(game);
   const activities = ACTIVITY_IDS.filter((id) => ACTIVITIES[id].requires !== 'romance' || romanceActive(game));
@@ -107,16 +113,18 @@ export const HomeTab: React.FC<Props> = ({ game, actions, onOpenMail, onJobs }) 
       <section>
         <div className="mb-2.5 flex items-end justify-between gap-2">
           <h3 className="font-display text-sm font-bold text-white">Spend your action points</h3>
-          <span className="text-[11px] text-[var(--dim)]">1 AP each · repeatable</span>
+          <span className="text-[11px] text-[var(--dim)]">1 AP each · missions pay by stars</span>
         </div>
         <div className="grid grid-cols-2 gap-2.5 md:grid-cols-3">
           {activities.map((id) => {
             const a = ACTIVITIES[id];
             const times = game.activities.filter((x) => x === id).length;
+            const mission = isMissionActivity(id);
+            const fresh = freshCount(game, id);
             return (
               <Tappable
                 key={id}
-                onClick={() => actions.doActivity(id)}
+                onClick={() => onActivity(id)}
                 disabled={noAp}
                 className="card card-hover flex flex-col gap-2 p-3 text-left disabled:cursor-not-allowed disabled:opacity-45"
               >
@@ -124,13 +132,29 @@ export const HomeTab: React.FC<Props> = ({ game, actions, onOpenMail, onJobs }) 
                   <span className="text-2xl leading-none" aria-hidden>
                     {a.emoji}
                   </span>
-                  {times > 0 && <span className="rounded-full bg-white/[0.08] px-1.5 py-0.5 text-[9.5px] font-bold text-[var(--muted)]">×{times}</span>}
+                  <span className="flex items-center gap-1">
+                    {mission && (
+                      <span className="flex items-center gap-0.5 rounded bg-[var(--kbc-gold)]/15 px-1.5 py-0.5 text-[9px] font-black tracking-wider text-[var(--kbc-gold)] uppercase">
+                        <Crosshair className="h-2.5 w-2.5" /> Mission
+                      </span>
+                    )}
+                    {times > 0 && <span className="rounded-full bg-white/[0.08] px-1.5 py-0.5 text-[9.5px] font-bold text-[var(--muted)]">×{times}</span>}
+                  </span>
                 </div>
                 <div>
                   <div className="text-[12.5px] font-bold text-white">{a.name}</div>
                   <div className="mt-0.5 text-[10.5px] leading-snug text-[var(--dim)]">{a.desc}</div>
                 </div>
-                <DeltaChips effects={activityEffects(game, id)} />
+                {mission ? (
+                  <div className="space-y-1">
+                    <div className="text-[9.5px] font-bold tracking-wider text-[var(--dim)] uppercase">
+                      ★★★ reward{fresh ? ` · ${fresh} new` : ''}
+                    </div>
+                    <DeltaChips effects={missionEffects(game, id, 3)} />
+                  </div>
+                ) : (
+                  <DeltaChips effects={activityEffects(game, id)} />
+                )}
               </Tappable>
             );
           })}

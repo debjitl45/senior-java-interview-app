@@ -1,4 +1,5 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import type { Stars } from './data/missions';
 import type { ActivityId, BackgroundId, CompanyId, GameState, InterviewSession, LifelineUse, PerkId } from './types';
 import {
   answerHr,
@@ -11,6 +12,7 @@ import {
   breathe,
   buyoutNotice,
   choosePerk,
+  completeMission,
   createGame,
   decideScenario,
   doActivity,
@@ -159,6 +161,7 @@ export const useGame = (onNote: (text: string, tone?: ActionResult['tone']) => v
       readMail: (id: string) => run((g) => readMail(g, id)),
       doActivity: (id: ActivityId) => run((g, rng) => doActivity(g, id, rng)),
       takeOpportunity: (id: string) => run((g, rng) => takeOpportunity(g, id, rng)),
+      completeMission: (missionId: string, stars: Stars) => run((g, rng) => completeMission(g, missionId, stars, rng)),
       applyTo: (id: CompanyId) => run((g) => applyTo(g, id)),
       pickPerk: (perk: PerkId) => run((g, rng) => choosePerk(g, perk, rng)),
       startInterview: (mailId: string) => run((g, rng) => startInterview(g, mailId, rng)),

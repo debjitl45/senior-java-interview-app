@@ -81,7 +81,7 @@ export const createGame = (rng: Rng): GameState => {
     notice: null,
     ending: null,
     history: { interviews: [], decisions: [], recaps: [], statLog: [] },
-    seen: { scenarios: [], questions: [], hr: [], opps: [], flavor: [] },
+    seen: { scenarios: [], questions: [], hr: [], opps: [], flavor: [], missions: [] },
     startedAt: Date.now(),
   };
 };

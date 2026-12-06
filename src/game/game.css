@@ -377,3 +377,227 @@
   20%, 60% { transform: translateX(-5px); }
   40%, 80% { transform: translateX(5px); }
 }
+
+/* ---------- Missions: COD-style ops screens for the weekly activities ---------- */
+
+/* Scanlines are part of the background: the root is its own scroll container,
+   so they stay put while the content scrolls, and no child rule fights the
+   fixed header and footer. */
+.ops-root {
+  background:
+    repeating-linear-gradient(0deg, rgba(255, 255, 255, 0.022) 0 1px, transparent 1px 3px),
+    radial-gradient(120% 70% at 50% -10%, rgba(245, 197, 66, 0.09), transparent 60%),
+    linear-gradient(180deg, #07090c, #0a0d12 55%, #06080b);
+}
+
+/* Corner-bracket panel, like a mission HUD. */
+.ops-frame {
+  position: relative;
+  border: 1px solid rgba(255, 255, 255, 0.08);
+  border-radius: 4px;
+  background: rgba(9, 12, 17, 0.88);
+}
+.ops-frame::before,
+.ops-frame::after {
+  content: '';
+  position: absolute;
+  width: 14px;
+  height: 14px;
+  pointer-events: none;
+  border-color: var(--kbc-gold);
+}
+.ops-frame::before {
+  top: -1px;
+  left: -1px;
+  border-top: 2px solid;
+  border-left: 2px solid;
+}
+.ops-frame::after {
+  right: -1px;
+  bottom: -1px;
+  border-right: 2px solid;
+  border-bottom: 2px solid;
+}
+
+.ops-label {
+  font-family: 'Barlow Condensed', 'Arial Narrow', sans-serif;
+  font-size: 11px;
+  font-weight: 700;
+  letter-spacing: 0.2em;
+  text-transform: uppercase;
+  color: rgba(236, 227, 200, 0.6);
+}
+.ops-codename {
+  font-family: 'Barlow Condensed', 'Arial Narrow', sans-serif;
+  font-weight: 800;
+  line-height: 0.95;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+  color: #f3d36b;
+  text-shadow: 0 0 18px rgba(245, 197, 66, 0.25);
+}
+
+.ops-code {
+  font-family: ui-monospace, 'JetBrains Mono', 'SFMono-Regular', Menlo, Consolas, monospace;
+  /* No coding ligatures: '<=' vs '<' is often the whole puzzle. */
+  font-variant-ligatures: none;
+  font-feature-settings: 'liga' 0, 'calt' 0;
+  font-size: 11.5px;
+  line-height: 1.55;
+}
+@media (min-width: 768px) {
+  .ops-code {
+    font-size: 12.5px;
+  }
+}
+
+/* One line of evidence or code. Tappable in spot-the-culprit steps. */
+.ops-line {
+  display: flex;
+  gap: 10px;
+  width: 100%;
+  padding: 2px 8px;
+  border-left: 2px solid transparent;
+  text-align: left;
+  white-space: pre-wrap;
+  word-break: break-word;
+  color: #d8dee9;
+}
+.ops-ct {
+  display: flex;
+  flex: 1;
+  min-width: 0;
+}
+.ops-ct > .ind {
+  flex-shrink: 0;
+}
+.ops-ct > .txt {
+  min-width: 0;
+  padding-left: 2ch;
+  text-indent: -2ch;
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+}
+.ops-line .ln {
+  flex-shrink: 0;
+  min-width: 2.2em;
+  text-align: right;
+  color: rgba(255, 255, 255, 0.24);
+  user-select: none;
+}
+button.ops-line {
+  cursor: pointer;
+}
+button.ops-line:hover:not(:disabled),
+button.ops-line:focus-visible {
+  background: rgba(245, 197, 66, 0.08);
+  border-left-color: rgba(245, 197, 66, 0.7);
+  outline: none;
+}
+button.ops-line:disabled {
+  cursor: default;
+}
+.ops-line[data-state='hit'] {
+  background: rgba(52, 211, 153, 0.16);
+  border-left-color: #34d399;
+}
+.ops-line[data-state='miss'] {
+  background: rgba(251, 113, 133, 0.13);
+  border-left-color: #fb7185;
+  text-decoration: line-through;
+  text-decoration-color: rgba(251, 113, 133, 0.65);
+}
+.ops-line[data-state='reveal'] {
+  background: rgba(52, 211, 153, 0.08);
+  border-left-color: rgba(52, 211, 153, 0.7);
+}
+.ops-line[data-state='fixed'] {
+  color: rgba(216, 222, 233, 0.45);
+}
+
+/* A movable piece in an ordering step. */
+.ops-piece {
+  display: block;
+  width: 100%;
+  padding: 7px 10px;
+  border: 1px solid rgba(255, 255, 255, 0.1);
+  border-radius: 6px;
+  background: rgba(255, 255, 255, 0.035);
+  text-align: left;
+  white-space: pre-wrap;
+  word-break: break-word;
+  color: #e5e7eb;
+  transition: background-color 0.15s, border-color 0.15s;
+}
+.ops-piece:hover:not(:disabled),
+.ops-piece:focus-visible {
+  border-color: rgba(245, 197, 66, 0.55);
+  background: rgba(245, 197, 66, 0.07);
+  outline: none;
+}
+.ops-piece[data-state='wrong'] {
+  border-color: rgba(251, 113, 133, 0.7);
+  background: rgba(251, 113, 133, 0.1);
+}
+
+.ops-option {
+  display: flex;
+  width: 100%;
+  align-items: flex-start;
+  gap: 10px;
+  padding: 10px 12px;
+  border: 1px solid rgba(255, 255, 255, 0.1);
+  border-radius: 6px;
+  background: rgba(255, 255, 255, 0.03);
+  text-align: left;
+  transition: background-color 0.15s, border-color 0.15s, opacity 0.2s;
+}
+.ops-option:hover:not(:disabled),
+.ops-option:focus-visible {
+  border-color: rgba(245, 197, 66, 0.55);
+  background: rgba(245, 197, 66, 0.06);
+  outline: none;
+}
+.ops-option[data-state='correct'] {
+  border-color: rgba(52, 211, 153, 0.7);
+  background: rgba(52, 211, 153, 0.1);
+}
+.ops-option[data-state='partial'] {
+  border-color: rgba(251, 191, 36, 0.7);
+  background: rgba(251, 191, 36, 0.09);
+}
+.ops-option[data-state='wrong'] {
+  border-color: rgba(251, 113, 133, 0.7);
+  background: rgba(251, 113, 133, 0.09);
+}
+.ops-option[data-state='dim'] {
+  opacity: 0.55;
+}
+
+.ops-stamp {
+  display: inline-block;
+  padding: 4px 16px;
+  border: 3px solid currentColor;
+  font-family: 'Barlow Condensed', 'Arial Narrow', sans-serif;
+  font-weight: 900;
+  letter-spacing: 0.14em;
+  text-transform: uppercase;
+  transform: rotate(-4deg);
+  animation: stampIn 0.45s cubic-bezier(0.2, 1.6, 0.4, 1) both;
+}
+@keyframes stampIn {
+  from { opacity: 0; transform: rotate(-4deg) scale(2.2); }
+  to   { opacity: 1; transform: rotate(-4deg) scale(1); }
+}
+
+.ops-timer[data-low='true'] {
+  color: #fb7185;
+  animation: lockPulse 1s ease-in-out infinite;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .ops-stamp,
+  .ops-timer[data-low='true'] {
+    animation: none;
+  }
+}

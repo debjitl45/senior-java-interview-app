@@ -1,4 +1,4 @@
-import React, { useEffect, useState } from 'react';
+import React, { useEffect, useRef, useState } from 'react';
 import { AnimatePresence, motion, useReducedMotion } from 'framer-motion';
 import { ArrowRight, Lightbulb, Lock, PhoneCall, Vote, Wind, X } from 'lucide-react';
 import type { InterviewSession, LifelineKind, McqQuestion, PressureKind } from '../../types';
@@ -82,7 +82,65 @@ export const ImpressionMeter: React.FC<{ value: number }> = ({ value }) => {
   );
 };
 
-const Ladder: React.FC<{ amounts: string[]; correct: number; maxPossible: number }> = ({ amounts, correct, maxPossible }) => (
+type LadderProps = { amounts: string[]; correct: number; maxPossible: number };
+
+/**
+ * Phones and tablets: the ladder as a horizontal rail under the header. The
+ * rung being played for stays centred, so the next package is always in view.
+ */
+const LadderRail: React.FC<LadderProps> = ({ amounts, correct, maxPossible }) => {
+  const ref = useRef<HTMLOListElement>(null);
+  const reduce = useReducedMotion();
+  const focus = Math.min(correct + 1, amounts.length);
+  useEffect(() => {
+    const rail = ref.current;
+    const rung = rail?.querySelector<HTMLElement>(`[data-rung="${focus}"]`);
+    if (!rail || !rung) return;
+    // Scroll the rail itself, never the page.
+    rail.scrollTo({ left: Math.max(0, rung.offsetLeft - (rail.clientWidth - rung.offsetWidth) / 2), behavior: reduce ? 'auto' : 'smooth' });
+  }, [focus, reduce]);
+  return (
+    <ol ref={ref} className="no-scrollbar relative -mx-1 flex gap-1 overflow-x-auto px-1 py-0.5" aria-label="Package ladder">
+      {amounts.map((pkg, i) => {
+        const rung = i + 1;
+        const won = rung <= correct;
+        const next = rung === correct + 1 && rung <= maxPossible;
+        const out = rung > maxPossible;
+        const zone = rung >= PASS_MARK;
+        return (
+          <React.Fragment key={rung}>
+            {rung === PASS_MARK && (
+              <li aria-hidden className="flex shrink-0 flex-col items-center justify-center px-0.5 text-[8px] leading-tight font-black tracking-widest text-emerald-300 uppercase">
+                <span>▲</span>
+                <span>offer</span>
+              </li>
+            )}
+            <li
+              data-rung={rung}
+              aria-current={next ? 'step' : undefined}
+              className={`shrink-0 rounded-md px-2 py-1 text-center tabular transition-colors ${
+                won
+                  ? 'bg-emerald-400/15 text-emerald-200'
+                  : next
+                    ? 'bg-[var(--kbc-gold)] text-[#1c1300]'
+                    : out
+                      ? 'text-white/25 line-through'
+                      : zone
+                        ? 'bg-white/[0.04] text-[var(--muted)] ring-1 ring-emerald-400/25 ring-inset'
+                        : 'bg-white/[0.04] text-[var(--muted)]'
+              }`}
+            >
+              <div className="text-[8.5px] leading-none font-bold opacity-70">{rung}</div>
+              <div className="mt-0.5 text-[11px] leading-none font-bold whitespace-nowrap">{pkg}</div>
+            </li>
+          </React.Fragment>
+        );
+      })}
+    </ol>
+  );
+};
+
+const Ladder: React.FC<LadderProps> = ({ amounts, correct, maxPossible }) => (
   <ol className="space-y-1" aria-label="Package ladder">
     {amounts
       .map((pkg, i) => ({ pkg, rung: i + 1 }))
@@ -584,6 +642,9 @@ export const TechRound: React.FC<{ session: InterviewSession; actions: GameActio
                 const cls = done ? (isCorrect(session, i) ? 'bg-emerald-400' : 'bg-rose-400') : i === viewIndex ? 'bg-[var(--kbc-gold)]' : 'bg-white/10';
                 return <span key={i} className={`h-1.5 rounded-full ${cls} ${i === ROUND_SPLIT ? 'ml-1' : ''}`} />;
               })}
+            </div>
+            <div className="lg:hidden">
+              <LadderRail amounts={amounts} correct={correct} maxPossible={maxPossible} />
             </div>
             <div className="text-[11px] font-semibold text-[var(--muted)] lg:hidden">
               {maxPossible < PASS_MARK ? (

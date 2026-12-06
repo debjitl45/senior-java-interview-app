@@ -510,6 +510,7 @@ export interface GameState {
     recaps: WeekRecap[];
     statLog: Stats[];
   };
-  seen: { scenarios: string[]; questions: string[]; hr: string[]; opps: string[]; flavor: string[] };
+  /** missions: played mission ids, oldest first (missing in saves from before missions existed). */
+  seen: { scenarios: string[]; questions: string[]; hr: string[]; opps: string[]; flavor: string[]; missions?: string[] };
   startedAt: number;
 }

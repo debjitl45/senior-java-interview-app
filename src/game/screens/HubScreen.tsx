@@ -1,9 +1,10 @@
 import React, { useState } from 'react';
 import { motion } from 'framer-motion';
 import { BookOpen, Briefcase, Home, Inbox, type LucideIcon } from 'lucide-react';
-import type { GameState } from '../types';
+import type { ActivityId, GameState } from '../types';
+import { isMissionActivity, type Mission } from '../data/missions';
 import { getCompany } from '../data/companies';
-import { SEASON_WEEKS, apPerWeek, buyoutCost, formatMoney, formatPkg, monthOf } from '../engine';
+import { SEASON_WEEKS, apPerWeek, buyoutCost, formatMoney, formatPkg, monthOf, newSeed, pickMission, seeded } from '../engine';
 import { Btn } from '../kit';
 import type { GameActions } from '../useGame';
 import { Progress, Tappable } from '../../components/ui';
@@ -12,6 +13,7 @@ import { HomeTab } from './hub/HomeTab';
 import { InboxTab, type ConfirmOptions } from './hub/InboxTab';
 import { JobsTab } from './hub/JobsTab';
 import { JournalTab } from './hub/JournalTab';
+import { MissionScreen } from './missions/MissionScreen';
 
 type Tab = 'home' | 'inbox' | 'jobs' | 'journal';
 
@@ -31,8 +33,16 @@ interface Props {
 export const HubScreen: React.FC<Props> = ({ game, actions, askConfirm }) => {
   const [tab, setTab] = useState<Tab>('home');
   const [openMail, setOpenMail] = useState<string | null>(null);
+  const [mission, setMission] = useState<Mission | null>(null);
   const unread = game.mails.filter((m) => !m.read).length;
   const pips = Math.max(apPerWeek(game), game.ap);
+
+  /** Puzzle activities open a mission; resting ones (recharge, date night) happen at once. */
+  const runActivity = (id: ActivityId) => {
+    if (game.ap < 1) return;
+    if (isMissionActivity(id)) setMission(pickMission(game, id, seeded(newSeed())));
+    else actions.doActivity(id);
+  };
 
   const openInbox = (id: string) => {
     setOpenMail(id);
@@ -149,12 +159,26 @@ export const HubScreen: React.FC<Props> = ({ game, actions, askConfirm }) => {
         </nav>
 
         <div key={tab} className="fade-in">
-          {tab === 'home' && <HomeTab game={game} actions={actions} onOpenMail={openInbox} onJobs={() => setTab('jobs')} />}
+          {tab === 'home' && <HomeTab game={game} actions={actions} onActivity={runActivity} onOpenMail={openInbox} onJobs={() => setTab('jobs')} />}
           {tab === 'inbox' && <InboxTab game={game} actions={actions} openId={openMail} setOpenId={setOpenMail} askConfirm={askConfirm} />}
           {tab === 'jobs' && <JobsTab game={game} actions={actions} />}
           {tab === 'journal' && <JournalTab game={game} />}
         </div>
       </div>
+
+      {mission && (
+        <MissionScreen
+          key={mission.id}
+          mission={mission}
+          game={game}
+          askConfirm={askConfirm}
+          onLeave={() => setMission(null)}
+          onCollect={(stars) => {
+            actions.completeMission(mission.id, stars);
+            setMission(null);
+          }}
+        />
+      )}
 
       {/* Phones: the week can always be ended without scrolling back up. */}
       <div className="pb-safe fixed inset-x-0 bottom-0 z-30 border-t border-white/[0.08] bg-black/70 px-4 py-3 backdrop-blur-xl lg:hidden">
