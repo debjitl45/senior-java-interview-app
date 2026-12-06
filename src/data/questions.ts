@@ -34,12 +34,22 @@ import { ARCHITECTURE_MORE_QUESTIONS } from './bank/more/architecture';
 import { TESTING_MORE_QUESTIONS } from './bank/more/testing';
 import { SECURITY_MORE_QUESTIONS } from './bank/more/security';
 import { PROFILING_MORE_QUESTIONS } from './bank/more/profiling';
+import { INCIDENTS } from './bank/incidents';
+import { REST } from './bank/rest';
+import { KAFKA } from './bank/kafka';
+import { CONCURRENCY_EXTRA } from './bank/extra/concurrency';
+import { SPRING_EXTRA } from './bank/extra/spring';
+import { curate, sequence } from './sequence';
 
 export type { Category, CodeDefect, Difficulty, Question, Track, AccentKey } from './types';
 export { XP_BY_DIFFICULTY, DIFFICULTY_ORDER } from './types';
 export { TRACKS } from './tracks';
 
-export const QUESTIONS: Question[] = [
+const BANK: Question[] = [
+  // New domains first, so each opens with its own intro ahead of the questions moved in from Design.
+  ...REST.questions,
+  ...KAFKA.questions,
+  ...INCIDENTS.questions,
   ...JVM_QUESTIONS,
   ...JVM_MORE_QUESTIONS,
   ...CONCURRENCY_QUESTIONS,
@@ -62,7 +72,19 @@ export const QUESTIONS: Question[] = [
   ...SECURITY_MORE_QUESTIONS,
   ...PROFILING_QUESTIONS,
   ...PROFILING_MORE_QUESTIONS,
+  ...CONCURRENCY_EXTRA.questions,
+  ...SPRING_EXTRA.questions,
 ];
+
+/**
+ * The bank as the app shows it: duplicates retired, a few questions moved to
+ * newer domains, and everything ordered easy → hard with domains interleaved
+ * (rarely asked internals last). See ./sequence.
+ */
+export const QUESTIONS: Question[] = sequence(
+  curate(BANK),
+  RAW_CATEGORIES.map((c) => c.id),
+);
 
 /** Categories with `questionCount` derived from the real bank, never hand-maintained. */
 export const CATEGORIES: Category[] = RAW_CATEGORIES.map((c) => ({
@@ -93,6 +115,7 @@ export const getQuestionXp = (q: Question): number => XP_BY_DIFFICULTY[q.difficu
 /** Resolve a track to its concrete question list. */
 export const getTrackQuestions = (track: Track): Question[] =>
   QUESTIONS.filter((q) => {
+    if (q.rarelyAsked && !track.includeRarelyAsked) return false;
     if (track.categoryIds && !track.categoryIds.includes(q.categoryId)) return false;
     if (track.difficulties && !track.difficulties.includes(q.difficulty)) return false;
     if (track.tags && !track.tags.some((t) => q.tags.includes(t))) return false;

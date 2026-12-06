@@ -11,6 +11,11 @@ import { ARCHITECTURE_BRIEFS } from './architecture';
 import { TESTING_BRIEFS } from './testing';
 import { SECURITY_BRIEFS } from './security';
 import { PROFILING_BRIEFS } from './profiling';
+import { INCIDENTS } from '../bank/incidents';
+import { REST } from '../bank/rest';
+import { KAFKA } from '../bank/kafka';
+import { CONCURRENCY_EXTRA } from '../bank/extra/concurrency';
+import { SPRING_EXTRA } from '../bank/extra/spring';
 
 export type { Brief } from './types';
 
@@ -27,6 +32,11 @@ export const BRIEFS: BriefMap = {
   ...TESTING_BRIEFS,
   ...SECURITY_BRIEFS,
   ...PROFILING_BRIEFS,
+  ...CONCURRENCY_EXTRA.briefs,
+  ...SPRING_EXTRA.briefs,
+  ...REST.briefs,
+  ...KAFKA.briefs,
+  ...INCIDENTS.briefs,
 };
 
 /** Bullet lines of the deep dive, trimmed to their first sentence — a safety net for a question added without a brief. */

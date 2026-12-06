@@ -143,7 +143,7 @@ export const Library: React.FC<LibraryProps> = ({
           <input
             value={query}
             onChange={(e) => setQuery(e.target.value)}
-            placeholder="ZGC, virtual threads, N+1, PKCE…"
+            placeholder="HashMap, @Transactional, Kafka lag, 502…"
             className="w-full rounded-2xl border border-white/[0.09] bg-white/[0.04] py-3 pr-10 pl-10 text-sm text-white placeholder-[var(--dim)] transition-colors outline-none focus:border-[var(--a)]"
           />
           {query && (
@@ -311,6 +311,14 @@ export const Library: React.FC<LibraryProps> = ({
                     <span className="rounded-full border border-white/[0.08] bg-white/[0.04] px-2 py-0.5 text-[10px] font-bold text-[var(--dim)] tabular">
                       +{XP_BY_DIFFICULTY[q.difficulty]} XP
                     </span>
+                    {q.rarelyAsked && (
+                      <span
+                        title="Deep internals that interviews rarely ask. Kept for the curious, left out of mock rounds."
+                        className="rounded-full border border-dashed border-white/[0.14] px-2 py-0.5 text-[10px] font-bold tracking-wide text-[var(--dim)] uppercase"
+                      >
+                        Rarely asked
+                      </span>
+                    )}
 
                     <div className="ml-auto flex items-center gap-1">
                       <Tappable

@@ -54,6 +54,9 @@
 [data-accent="rose"]    { --a:#fb7185; --a-2:#fda4af; --a-soft:rgba(251,113,133,.13); --a-line:rgba(251,113,133,.34); --a-glow:rgba(251,113,133,.26); }
 [data-accent="orange"]  { --a:#fb923c; --a-2:#fdba74; --a-soft:rgba(251,146,60,.13);  --a-line:rgba(251,146,60,.34);  --a-glow:rgba(251,146,60,.26); }
 [data-accent="teal"]    { --a:#2dd4bf; --a-2:#5eead4; --a-soft:rgba(45,212,191,.13);  --a-line:rgba(45,212,191,.34);  --a-glow:rgba(45,212,191,.26); }
+[data-accent="blue"]    { --a:#60a5fa; --a-2:#93c5fd; --a-soft:rgba(96,165,250,.13);  --a-line:rgba(96,165,250,.34);  --a-glow:rgba(96,165,250,.26); }
+[data-accent="red"]     { --a:#f87171; --a-2:#fca5a5; --a-soft:rgba(248,113,113,.13); --a-line:rgba(248,113,113,.36); --a-glow:rgba(248,113,113,.26); }
+[data-accent="slate"]   { --a:#cbd5e1; --a-2:#e2e8f0; --a-soft:rgba(203,213,225,.11); --a-line:rgba(203,213,225,.30); --a-glow:rgba(203,213,225,.20); }
 
 @layer base {
   html, body {

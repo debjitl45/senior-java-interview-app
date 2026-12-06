@@ -5,19 +5,23 @@ import {
   ChevronDown,
   Cpu,
   Crosshair,
+  Globe,
   History,
   Leaf,
   Mic,
   Network,
   RotateCcw,
   RotateCw,
+  Siren,
+  Sunrise,
   Timer,
   Volume2,
   Zap,
   type LucideIcon,
 } from 'lucide-react';
 import { useApp } from '../context/AppContext';
-import { QUESTIONS, getCategoryById, type Question } from '../data/questions';
+import { QUESTIONS, getCategoryById, type Difficulty, type Question } from '../data/questions';
+import { byDifficulty } from '../data/sequence';
 import { BriefAnswer, KeyPoints } from './BriefAnswer';
 import { Badge, DifficultyTag, SectionHeader, Tappable, celebrate } from './ui';
 
@@ -32,36 +36,62 @@ interface Preset {
   desc: string;
   count: number;
   categories: string[];
+  /** Limit the pool to these rungs; omit for any (rarely asked questions are always left out). */
+  difficulties?: Difficulty[];
   accent: string;
 }
 
+/** Ordered gentlest first; every round is served easy → hard. */
 const PRESETS: Preset[] = [
   {
     id: 'warmup',
     name: 'Quick warm-up',
-    icon: Zap,
-    desc: 'Four fundamentals to shake the rust off before a real call.',
+    icon: Sunrise,
+    desc: 'Four fundamentals from collections, threads, Spring and REST to shake the rust off.',
     count: 4,
-    categories: ['collections', 'streams', 'modern'],
+    categories: ['collections', 'concurrency', 'streams', 'spring', 'rest'],
+    difficulties: ['Core', 'Solid'],
     accent: 'cyan',
   },
   {
-    id: 'jvm-deep',
-    name: 'JVM deep dive',
-    icon: Cpu,
-    desc: 'Memory model, GC, JIT and the profiling questions that follow them.',
-    count: 8,
-    categories: ['jvm', 'concurrency', 'profiling'],
+    id: 'threads',
+    name: 'Threads round',
+    icon: Zap,
+    desc: 'Threads, locks, pools and CompletableFuture, ramping from basics to tricky.',
+    count: 6,
+    categories: ['concurrency'],
+    difficulties: ['Core', 'Solid', 'Hard'],
     accent: 'amber',
   },
   {
     id: 'spring-round',
     name: 'Spring & data round',
     icon: Leaf,
-    desc: 'Proxies, transactions, JPA and the persistence traps behind them.',
+    desc: 'Beans, transactions, JPA and the persistence traps behind them.',
     count: 7,
     categories: ['spring', 'persistence'],
+    difficulties: ['Core', 'Solid', 'Hard'],
     accent: 'emerald',
+  },
+  {
+    id: 'api-messaging',
+    name: 'APIs & messaging',
+    icon: Globe,
+    desc: 'HTTP, REST design and Kafka: how services talk to each other.',
+    count: 6,
+    categories: ['rest', 'kafka'],
+    difficulties: ['Core', 'Solid', 'Hard'],
+    accent: 'blue',
+  },
+  {
+    id: 'on-call',
+    name: 'On-call round',
+    icon: Siren,
+    desc: 'Production incidents across DB, deploys, the app, gateway and pods. Find the root cause.',
+    count: 5,
+    categories: ['incidents'],
+    difficulties: ['Core', 'Solid', 'Hard'],
+    accent: 'red',
   },
   {
     id: 'design',
@@ -73,12 +103,22 @@ const PRESETS: Preset[] = [
     accent: 'sky',
   },
   {
+    id: 'jvm-deep',
+    name: 'JVM deep dive',
+    icon: Cpu,
+    desc: 'Memory, GC, JIT and the profiling questions that follow them.',
+    count: 8,
+    categories: ['jvm', 'profiling'],
+    accent: 'violet',
+  },
+  {
     id: 'full-loop',
     name: 'The full loop',
     icon: Crosshair,
-    desc: 'Ten questions drawn from every domain. Breadth and depth, no mercy.',
+    desc: 'Ten questions drawn from every domain, from a gentle opener to a senior closer.',
     count: 10,
     categories: [],
+    difficulties: ['Core', 'Solid', 'Hard', 'Expert'],
     accent: 'orange',
   },
 ];
@@ -208,10 +248,14 @@ export const Simulator: React.FC = () => {
   }, [index, screen]);
 
   const begin = () => {
-    const pool = preset.categories.length
-      ? QUESTIONS.filter((q) => preset.categories.includes(q.categoryId))
-      : QUESTIONS;
-    const picked = shuffle(pool).slice(0, preset.count);
+    // Rarely asked internals never appear in a mock round; picks are served easy → hard.
+    const pool = QUESTIONS.filter(
+      (q) =>
+        !q.rarelyAsked &&
+        (!preset.categories.length || preset.categories.includes(q.categoryId)) &&
+        (!preset.difficulties || preset.difficulties.includes(q.difficulty)),
+    );
+    const picked = shuffle(pool).slice(0, preset.count).sort(byDifficulty);
 
     setQuestions(picked);
     setIndex(0);

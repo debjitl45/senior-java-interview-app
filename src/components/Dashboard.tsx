@@ -124,7 +124,7 @@ export const Dashboard: React.FC<DashboardProps> = ({
 
             <p className="max-w-md text-sm text-[var(--muted)]">
               {stats.mastered === 0
-                ? `${stats.total} questions across 11 domains, from fundamentals to the ones that end interviews. Start anywhere.`
+                ? `${stats.total} questions across ${CATEGORIES.length} domains, ordered from the fundamentals up to the ones that end interviews. Start at the top.`
                 : `You have mastered ${stats.mastered} of ${stats.total}. ${
                     stats.nextRank
                       ? `${(stats.nextRank.xp - stats.xp).toLocaleString()} XP to ${stats.nextRank.name}.`

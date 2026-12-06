@@ -17,7 +17,10 @@ export type AccentKey =
   | 'indigo'
   | 'rose'
   | 'orange'
-  | 'teal';
+  | 'teal'
+  | 'blue'
+  | 'red'
+  | 'slate';
 
 export interface Question {
   id: string;
@@ -32,6 +35,8 @@ export interface Question {
   pitfalls: string[];
   followUpQuestions: string[];
   faangFocus: string;
+  /** Rarely asked in real interviews: kept for the curious, shown last, left out of mock rounds. */
+  rarelyAsked?: boolean;
 }
 
 export interface Category {
@@ -69,6 +74,8 @@ export interface Track {
   categoryIds?: string[];
   difficulties?: Difficulty[];
   tags?: string[];
+  /** Rarely asked questions are left out of tracks unless the track opts in. */
+  includeRarelyAsked?: boolean;
 }
 
 /** XP awarded for mastering a question at each rung of the ladder. */

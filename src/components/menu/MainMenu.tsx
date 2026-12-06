@@ -68,7 +68,7 @@ export const MainMenu: React.FC<Props> = ({ active, onCampaign, onTraining }) =>
       name: 'JavaMaster Boot Camp',
       pitch: 'Drill the real interview: deep-dive questions, flip-card mock interviews, flashcards and bug hunts.',
       expect: [
-        { icon: BookOpen, text: `${stats.total} deep-dive questions across ${CATEGORIES.length} domains, from JVM internals to system design` },
+        { icon: BookOpen, text: `${stats.total} questions across ${CATEGORIES.length} domains, from REST and Kafka basics to production incidents` },
         { icon: Mic, text: 'Flip-card mock interviews: answer out loud, check the key points, rate yourself' },
         { icon: Crosshair, text: `Flashcards and ${CODE_DEFECTS.length} spot-the-bug snippets` },
         { icon: Flame, text: 'XP, levels, streaks and badges that track your readiness' },

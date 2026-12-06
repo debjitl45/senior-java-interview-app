@@ -242,7 +242,9 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
 
     const { rank, next, progress } = rankFor(xp);
 
-    const masteryWeight = (state.completedQuestions.length / TOTAL_QUESTIONS) * 55;
+    // Only ids still in the bank count, so retired duplicates never inflate progress past 100%.
+    const mastered = state.completedQuestions.filter((id) => getQuestionById(id)).length;
+    const masteryWeight = (mastered / TOTAL_QUESTIONS) * 55;
 
     const ratings = Object.values(state.flashcardRatings);
     const recallWeight = ratings.length
@@ -268,7 +270,7 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
       rank,
       nextRank: next,
       levelProgress: progress,
-      mastered: state.completedQuestions.length,
+      mastered,
       total: TOTAL_QUESTIONS,
       saved: state.savedQuestions.length,
       streak: state.streak,
