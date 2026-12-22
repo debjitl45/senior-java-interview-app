@@ -23,7 +23,7 @@ export const ROMANCE: Scenario[] = [
     ],
     timeout: { outcome: 'Sachin freezes, smiles awkwardly and walks away holding an empty cup.', lesson: 'Sometimes the moment just passes. That’s life.', effects: { sanity: -2 } },
     minWeek: 2,
-    excludes: ['romance', 'romance_split'],
+    excludes: ['romance', 'romance_split', 'seeing_match'],
     weight: 3,
   },
   {
@@ -45,7 +45,7 @@ export const ROMANCE: Scenario[] = [
     ],
     timeout: { outcome: 'Sachin hovers between two lanes until both games start without him.', lesson: 'Indecision is also a decision.', effects: { romance: -2 } },
     requires: ['romance'],
-    excludes: ['gone:vikram'],
+    excludes: ['gone:vikram', 'engaged'],
     minWeek: 5,
     weight: 2,
   },
@@ -68,7 +68,7 @@ export const ROMANCE: Scenario[] = [
     ],
     timeout: { outcome: 'Sachin reads every message and replies to none. Riya notices.', lesson: 'Sometimes the person needs to hear from you, even if the group doesn’t.', effects: { romance: -3, sanity: -3 } },
     requires: ['romance'],
-    excludes: ['gone:vikram'],
+    excludes: ['gone:vikram', 'engaged'],
     minWeek: 8,
   },
   {
@@ -103,10 +103,10 @@ export const ROMANCE: Scenario[] = [
     ],
     prompt: 'Release or reservation?',
     choices: [
-      { id: 'vc-plan', tone: 'Strategic', verdict: 'best', text: 'Finish the critical piece by 7:45, hand the rest over with a written checklist, tell Rakesh upfront, and go — phone on for a real P0 only.', outcome: 'Rakesh grumbles but agrees. The release ships at 10 without issues. Riya says it was the best birthday dinner in years.', lesson: 'Plan, hand over and communicate early — that’s how you protect personal commitments without dropping work.', effects: { romance: 12, sanity: 6, reputation: 2 } },
-      { id: 'vc-move', tone: 'Honest', verdict: 'okay', text: 'Call Riya now, explain honestly and move dinner to tomorrow.', outcome: 'She understands, mostly. Tomorrow’s dinner is nice, but her birthday was today.', lesson: 'Honesty softens the blow — but some days only happen once.', effects: { romance: -3, reputation: 3 } },
+      { id: 'vc-plan', tone: 'Strategic', verdict: 'best', text: 'Finish the critical piece by 7:45, hand the rest over with a written checklist, tell Rakesh upfront, and go — phone on for a real P0 only.', cost: 5, outcome: 'Rakesh grumbles but agrees. The release ships at 10 without issues. Riya says it was the best birthday dinner in years.', lesson: 'Plan, hand over and communicate early — that’s how you protect personal commitments without dropping work.', effects: { romance: 12, sanity: 6, reputation: 2 } },
+      { id: 'vc-move', tone: 'Honest', verdict: 'okay', text: 'Call Riya now, explain honestly and offer to cook her dinner tomorrow instead.', outcome: 'She understands, mostly. Tomorrow’s home-cooked dinner is lovely, and only slightly burnt, but her birthday was today.', lesson: 'Honesty softens the blow — but some days only happen once.', effects: { romance: -3, reputation: 3 } },
       { id: 'vc-text', tone: 'Passive', verdict: 'bad', text: 'Stay, and text “sorry, work” at 8:25.', outcome: 'She is already at the restaurant. She eats alone. The message sits on “seen”.', lesson: 'Last-minute cancellations by text tell people where they rank.', effects: { romance: -15, sanity: -4 } },
-      { id: 'vc-both', tone: 'Evasive', verdict: 'bad', text: 'Go to dinner, but code on your phone under the table.', outcome: 'Neither the release nor the dinner gets your attention. Riya notices the phone. Rakesh notices the bugs.', lesson: 'Being half-present in two places means being absent from both.', effects: { romance: -10, reputation: -2 } },
+      { id: 'vc-both', tone: 'Evasive', verdict: 'bad', text: 'Go to dinner, but code on your phone under the table.', cost: 5, outcome: 'Neither the release nor the dinner gets your attention. Riya notices the phone. Rakesh notices the bugs.', lesson: 'Being half-present in two places means being absent from both.', effects: { romance: -10, reputation: -2 } },
     ],
     timeout: { outcome: 'Sachin hesitates until 8:40. The decision makes itself.', lesson: 'Not deciding is how you disappoint everyone.', effects: { romance: -8, sanity: -4 } },
     requires: ['romance'],
@@ -130,9 +130,12 @@ export const ROMANCE: Scenario[] = [
     ],
     timeout: { outcome: 'Sachin says nothing for a very long minute. That says a lot.', lesson: 'Silence in a serious moment is rarely neutral.', effects: { romance: -10 } },
     requires: ['romance'],
-    minWeek: 20,
+    // Plays as soon as things are good enough: without this talk there's no proposal.
+    // If he dodged it, she asks once more when Romance gets to 100.
+    excludes: ['romance_serious'],
+    forcedWeek: 1,
     minStats: { romance: 55 },
-    weight: 3,
+    againAt: { romance: 100 },
   },
   {
     id: 'awkward_split',
@@ -152,8 +155,35 @@ export const ROMANCE: Scenario[] = [
     ],
     timeout: { outcome: 'Sachin just nods. Riya leaves. Neither knows where things stand.', lesson: 'Unclear endings linger.', effects: { sanity: -5 }, setFlags: ['romance_split'] },
     requires: ['romance'],
+    // A brand-new relationship starts low, so it gets a few weeks to find its feet.
+    excludes: ['new_romance'],
     minWeek: 10,
     maxStats: { romance: 30 },
     weight: 3,
+  },
+  {
+    // For whoever he's with: `match` and {her} become Riya or the partner from the app.
+    id: 'the_proposal',
+    category: 'romance',
+    codename: 'OPERATION: TWO-PHASE COMMIT',
+    location: 'Nandi Hills · Sunday, 5:20 AM',
+    briefing: 'Forty minutes to sunrise, and four hundred other couples had the same idea. {her} is looking at the stars. Sachin has been looking at the ground, rehearsing one sentence since Tuesday.',
+    dialogue: [
+      { who: 'match', line: 'You woke up at 3:30 AM. On a Sunday. Voluntarily. What’s going on, Sachin?' },
+      { who: 'match', line: 'And why do you keep checking that pocket?' },
+    ],
+    prompt: 'Phase one was “prepare”. This is phase two.',
+    choices: [
+      { id: 'tp-ring', tone: 'Honest', verdict: 'best', text: 'Kneel, open the box: “Every plan I make has you in it. Will you marry me?”', cost: 15, outcome: '{her} says yes before the question mark. Then makes him ask again, because nobody was filming. By lunch, both mothers have a date, a caterer and a disagreement.', lesson: 'Talk about the big things first, so the answer is never a surprise. Then keep the question short.', effects: { sanity: 12, charisma: 2 }, setFlags: ['engaged'] },
+      { id: 'tp-plain', tone: 'Diplomatic', verdict: 'best', text: '“There’s no ring yet, it’s month-end. But I didn’t want to wait for payday to ask you. Will you marry me?”', outcome: '{her} says yes, takes the rubber band off her hair and ties it round his finger. “Placeholder. Replace before production.”', lesson: 'The question matters more than the ring. Being honest about money is a good way to start.', effects: { sanity: 8 }, setFlags: ['engaged'] },
+      { id: 'tp-deck', tone: 'Strategic', verdict: 'bad', text: 'Open the laptop. “I’ve prepared twelve slides. Slide three is the tax benefits.”', outcome: '“Is there a Q&A at the end?” asks {her}. There is. It goes badly. The sunrise finishes before the deck does.', lesson: 'A proposal is a question, not a pitch. Say what you feel and stop talking.', effects: { romance: -14 } },
+      { id: 'tp-pendrive', tone: 'Evasive', verdict: 'bad', text: 'Push the box back into the pocket. “It’s... a pen drive.”', outcome: '“You brought a pen drive to a sunrise,” says {her}. The drive home is ninety minutes and one playlist, played twice.', lesson: 'Nerves are normal. “I’m nervous, give me a second” is a complete sentence, and a true one.', effects: { romance: -20, sanity: -3 } },
+    ],
+    timeout: { outcome: 'The sun comes up. The crowd leaves. The sentence is still stuck somewhere around “So”. {her} buys them both some corn.', lesson: 'It never feels like the perfect moment. An imperfect one works fine.', effects: { romance: -10 } },
+    requires: ['partnered', 'romance_serious'],
+    excludes: ['engaged'],
+    forcedWeek: 1,
+    minStats: { romance: 100 },
+    againAt: { romance: 100 },
   },
 ];

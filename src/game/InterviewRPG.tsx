@@ -192,7 +192,8 @@ export const InterviewRPG: React.FC<{ onExit: () => void }> = ({ onExit }) => {
 
   useEffect(() => {
     if (!toast) return;
-    const t = setTimeout(() => setToast(null), 2800);
+    // Longer notes stay up long enough to read.
+    const t = setTimeout(() => setToast(null), Math.max(2800, toast.text.length * 50));
     return () => clearTimeout(t);
   }, [toast]);
 

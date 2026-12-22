@@ -1,4 +1,4 @@
-import type { Activity, ActivityId, Background, BackgroundId, Perk, PerkId } from '../types';
+import type { Activity, ActivityId, ActivityPlan, Background, BackgroundId, Perk, PerkId } from '../types';
 
 /* ------------------------------------------------------------------ *
  * Backgrounds — the character-creation pick. Same Sachin, different build.
@@ -11,7 +11,7 @@ export const BACKGROUNDS: Record<BackgroundId, Background> = {
     name: 'The Topper',
     tagline: 'NIT gold medallist. Can invert a binary tree blindfolded.',
     desc: 'Strong technical base, average people skills. Interviews feel easier; office politics does not.',
-    stats: { skill: 58, charisma: 32, energy: 70, sanity: 55, reputation: 50, network: 40, romance: 0, money: 80 },
+    stats: { skill: 58, charisma: 32, energy: 70, sanity: 55, reputation: 50, network: 40, romance: 0, money: 55 },
   },
   fighter: {
     id: 'fighter',
@@ -19,7 +19,7 @@ export const BACKGROUNDS: Record<BackgroundId, Background> = {
     name: 'Tier-3 Fighter',
     tagline: 'Self-taught from YouTube at 2x speed. Never gives up.',
     desc: 'Balanced and resilient: more energy and sanity, less money. The underdog build.',
-    stats: { skill: 45, charisma: 42, energy: 82, sanity: 68, reputation: 55, network: 32, romance: 0, money: 35 },
+    stats: { skill: 45, charisma: 42, energy: 82, sanity: 68, reputation: 55, network: 32, romance: 0, money: 15 },
   },
   talker: {
     id: 'talker',
@@ -27,7 +27,7 @@ export const BACKGROUNDS: Record<BackgroundId, Background> = {
     name: 'The Smooth Talker',
     tagline: 'Won every college debate. Also the fest anchor.',
     desc: 'Great at HR rounds, negotiation and politics. Needs to grind for the technical rounds.',
-    stats: { skill: 36, charisma: 62, energy: 72, sanity: 60, reputation: 52, network: 55, romance: 0, money: 55 },
+    stats: { skill: 36, charisma: 62, energy: 72, sanity: 60, reputation: 52, network: 55, romance: 0, money: 25 },
   },
   nepo: {
     id: 'nepo',
@@ -35,7 +35,7 @@ export const BACKGROUNDS: Record<BackgroundId, Background> = {
     name: 'The Nepo Kid',
     tagline: 'Papa knows a guy. Papa knows every guy.',
     desc: 'Big savings and a huge network, but skills and grit are... a work in progress.',
-    stats: { skill: 34, charisma: 46, energy: 75, sanity: 72, reputation: 45, network: 68, romance: 0, money: 300 },
+    stats: { skill: 34, charisma: 46, energy: 75, sanity: 72, reputation: 45, network: 68, romance: 0, money: 80 },
   },
 };
 
@@ -66,6 +66,28 @@ export const LEVEL_XP = [0, 150, 400, 750, 1200, 1750, 2400, 3200, 4100, 5100];
 /* ------------------------------------------------------------------ *
  * Weekly activities — each costs one action point.
  * ------------------------------------------------------------------ */
+
+/** Date night, by budget. Cheapest first. */
+const DATE_PLANS: ActivityPlan[] = [
+  {
+    id: 'cafe',
+    emoji: '☕',
+    name: 'Café and a long walk',
+    desc: 'Filter coffee, Church Street, and nobody says the word “sprint”.',
+    cost: 3,
+    effects: { romance: 8, sanity: 6 },
+    xp: 8,
+  },
+  {
+    id: 'rooftop',
+    emoji: '\u{1F303}',
+    name: 'Rooftop dinner',
+    desc: 'Fairy lights, live music, and a bill that needs its own design review.',
+    cost: 5,
+    effects: { romance: 12, sanity: 8 },
+    xp: 12,
+  },
+];
 
 export const ACTIVITIES: Record<ActivityId, Activity> = {
   grind: {
@@ -112,10 +134,11 @@ export const ACTIVITIES: Record<ActivityId, Activity> = {
     id: 'date',
     emoji: '❤️',
     name: 'Date night',
-    desc: 'Dinner with Riya. Phone face-down. Mostly.',
-    effects: { romance: 8, sanity: 6, money: -2 },
-    xp: 8,
+    desc: 'An evening with {her}. Phone face-down. Mostly. Pick a plan your wallet can survive.',
+    effects: DATE_PLANS[0].effects,
+    xp: DATE_PLANS[0].xp,
     requires: 'romance',
+    plans: DATE_PLANS,
   },
 };
 

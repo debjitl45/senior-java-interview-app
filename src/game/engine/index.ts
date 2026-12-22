@@ -6,3 +6,4 @@ export * from './week';
 export * from './endings';
 export * from './actions';
 export * from './missions';
+export * from './dating';

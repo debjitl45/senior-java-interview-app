@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import type { Stars } from './data/missions';
-import type { ActivityId, BackgroundId, CompanyId, GameState, InterviewSession, LifelineUse, PerkId } from './types';
+import type { OpenerGrade } from './data/dating';
+import type { ActivityId, BackgroundId, CastId, CompanyId, GameState, InterviewSession, LifelineUse, PerkId } from './types';
 import {
   answerHr,
   answerQuestion,
@@ -9,6 +10,7 @@ import {
   BREATHS,
   ROUND_LENGTH,
   beginTech,
+  breakUp,
   breathe,
   buyoutNotice,
   choosePerk,
@@ -21,16 +23,21 @@ import {
   finishRecap,
   finishScenario,
   firePressure,
+  firstDate,
   leaveReaction,
   newSeed,
   nudgeNerves,
+  openApp,
   readMail,
   respondToOffer,
   seeded,
+  sendOpener,
   spendLifeline,
   startInterview,
+  swipe,
   takeOpportunity,
   toHrRound,
+  unlockApp,
   type ActionResult,
   type OfferResponse,
   type Rng,
@@ -159,7 +166,13 @@ export const useGame = (onNote: (text: string, tone?: ActionResult['tone']) => v
     () => ({
       chooseBackground: (bg: BackgroundId) => run((g, rng) => beginSeason(g, bg, rng)),
       readMail: (id: string) => run((g) => readMail(g, id)),
-      doActivity: (id: ActivityId) => run((g, rng) => doActivity(g, id, rng)),
+      doActivity: (id: ActivityId, planId?: string) => run((g, rng) => doActivity(g, id, rng, planId)),
+      unlockApp: () => run((g) => unlockApp(g)),
+      openApp: () => run((g, rng) => openApp(g, rng)),
+      swipe: (id: CastId, like: boolean) => run((g, rng) => swipe(g, id, like, rng)),
+      sendOpener: (id: CastId, grade: OpenerGrade) => run((g) => sendOpener(g, id, grade)),
+      firstDate: (id: CastId, planId?: string) => run((g, rng) => firstDate(g, id, rng, planId)),
+      breakUp: () => run((g, rng) => breakUp(g, rng)),
       takeOpportunity: (id: string) => run((g, rng) => takeOpportunity(g, id, rng)),
       completeMission: (missionId: string, stars: Stars) => run((g, rng) => completeMission(g, missionId, stars, rng)),
       applyTo: (id: CompanyId) => run((g) => applyTo(g, id)),

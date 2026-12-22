@@ -83,7 +83,7 @@ export const ENDINGS: Record<EndingId, Ending> = {
     title: 'Founder Mode',
     tone: 'great',
     text: 'Sharp skills, a strong network and savings to survive a year: Sachin quits to build his own product. His first hire is Ananya. His first office is his parents’ dining table. His pitch deck has 4 slides and zero buzzwords. Investors are intrigued.',
-    hint: 'Never switch; finish with skill 80+, network 70+, charisma 55+ and ₹2.5L saved.',
+    hint: 'Never switch; finish with skill 80+, network 70+, charisma 55+ and ₹1.5L saved.',
   },
   influencer: {
     id: 'influencer',
@@ -122,7 +122,7 @@ export const ENDINGS: Record<EndingId, Ending> = {
 export const ENDING_IDS = Object.keys(ENDINGS) as EndingId[];
 
 export const ROMANCE_EPILOGUE: Record<Exclude<RomanceOutcome, null>, string> = {
-  engaged: '\u{1F48D} And Riya said yes. The wedding planner has already asked for a 70% advance.',
-  together: '❤️ Riya and Sachin are still together, still arguing about whose turn it is to book the cab.',
-  split: '\u{1F494} Riya and Sachin went their separate ways — friends, mostly, and better at boundaries.',
+  engaged: '\u{1F48D} And {her} said yes. The wedding planner has already asked for a 70% advance.',
+  together: '❤️ {her} and Sachin are still together, still arguing about whose turn it is to book the cab.',
+  split: '\u{1F494} {her} and Sachin went their separate ways — friends, mostly, and better at boundaries.',
 };

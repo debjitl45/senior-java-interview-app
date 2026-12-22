@@ -1,15 +1,16 @@
 import React from 'react';
 import { Briefcase, Clock, Crosshair, Lightbulb, Mail, Sparkles } from 'lucide-react';
-import type { ActivityId, GameState } from '../../types';
+import type { ActivityId, CastId, GameState } from '../../types';
 import { isMissionActivity, missionsFor } from '../../data/missions';
 import { getCompany } from '../../data/companies';
 import { ACTIVITIES, ACTIVITY_IDS } from '../../data/progression';
 import { getOpportunity } from '../../data/opportunities';
 import { FACTS } from '../../data/facts';
-import { activityEffects, formatPkg, missionEffects, openInvites, openOffers, romanceActive } from '../../engine';
+import { activityEffects, adjustEffects, canAfford, formatMoney, formatPkg, missionEffects, openInvites, openOffers, priceOf, withCost } from '../../engine';
 import { Btn, CompanyMark, DeltaChips } from '../../kit';
 import type { GameActions } from '../../useGame';
 import { Tappable } from '../../../components/ui';
+import { LoveLife } from './LoveLife';
 import { OfficeVignette } from './OfficeVignette';
 
 const TIPS = FACTS.filter((f) => f.kind === 'tip');
@@ -25,6 +26,9 @@ interface Props {
   game: GameState;
   actions: GameActions;
   onActivity: (id: ActivityId) => void;
+  onDatingApp: (match: CastId | null) => void;
+  onFirstDate: (id: CastId) => void;
+  onBreakUp: () => void;
   onOpenMail: (id: string) => void;
   onJobs: () => void;
 }
@@ -33,10 +37,11 @@ interface Props {
 const freshCount = (game: GameState, id: ActivityId) =>
   isMissionActivity(id) ? missionsFor(id).filter((m) => !(game.seen.missions ?? []).includes(m.id)).length : 0;
 
-export const HomeTab: React.FC<Props> = ({ game, actions, onActivity, onOpenMail, onJobs }) => {
+export const HomeTab: React.FC<Props> = ({ game, actions, onActivity, onDatingApp, onFirstDate, onBreakUp, onOpenMail, onJobs }) => {
   const invites = openInvites(game);
   const offers = openOffers(game);
-  const activities = ACTIVITY_IDS.filter((id) => ACTIVITIES[id].requires !== 'romance' || romanceActive(game));
+  // Date night lives in the love-life section.
+  const activities = ACTIVITY_IDS.filter((id) => id !== 'date');
   const tip = TIPS[(game.week * 7) % TIPS.length];
   const noAp = game.ap < 1;
 
@@ -161,6 +166,8 @@ export const HomeTab: React.FC<Props> = ({ game, actions, onActivity, onOpenMail
         </div>
       </section>
 
+      <LoveLife game={game} onDate={() => onActivity('date')} onApp={onDatingApp} onFirstDate={onFirstDate} onBreakUp={onBreakUp} onUnlock={() => actions.unlockApp()} />
+
       {/* Low-hanging fruit */}
       <section>
         <div className="mb-2.5 flex items-end justify-between gap-2">
@@ -175,7 +182,7 @@ export const HomeTab: React.FC<Props> = ({ game, actions, onActivity, onOpenMail
               const o = getOpportunity(id);
               if (!o) return null;
               const taken = game.takenOpps.includes(id);
-              const effects = o.cost ? { ...o.effects, money: (o.effects.money ?? 0) - o.cost } : o.effects;
+              const broke = !taken && !canAfford(game, o.cost);
               return (
                 <div key={id} className={`card flex flex-col gap-2 p-3.5 ${taken ? 'opacity-55' : 'card-accent'}`} data-accent="amber">
                   <div className="flex items-start gap-2.5">
@@ -189,14 +196,14 @@ export const HomeTab: React.FC<Props> = ({ game, actions, onActivity, onOpenMail
                     </div>
                   </div>
                   <div className="flex flex-wrap items-center justify-between gap-2">
-                    <DeltaChips effects={effects} />
+                    <DeltaChips effects={adjustEffects(game, withCost(o.effects, o.cost))} />
                     <Btn
-                      variant={taken ? 'ghost' : 'gold'}
+                      variant={taken || broke ? 'ghost' : 'gold'}
                       onClick={() => actions.takeOpportunity(id)}
                       disabled={taken || game.ap < o.ap}
                       className="px-3 py-1.5 text-xs"
                     >
-                      {taken ? 'Done ✓' : `Grab it${o.ap ? ` · ${o.ap} AP` : ' · free'}`}
+                      {taken ? 'Done ✓' : broke ? `Needs ${formatMoney(priceOf(game, o.cost))}` : `Grab it${o.ap ? ` · ${o.ap} AP` : o.cost ? '' : ' · free'}`}
                     </Btn>
                   </div>
                 </div>

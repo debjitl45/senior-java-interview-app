@@ -10,7 +10,7 @@ export const SACHIN = {
 
 export const CURRENT_EMPLOYER = 'Infinite Loop Solutions Pvt. Ltd.';
 
-/** The people at Sachin's current job who show up in the office scenarios. */
+/** Everyone with a speaking part: the people at Sachin's current job, then the dating app. */
 export const CAST: Record<CastId, CastMember> = {
   rakesh: { id: 'rakesh', name: 'Rakesh', role: 'Engineering Manager', avatar: '\u{1F9D4}\u{1F3FD}‍♂️', color: '#fbbf24' },
   pooja: { id: 'pooja', name: 'Pooja', role: 'HR Business Partner', avatar: '\u{1F469}\u{1F3FD}‍\u{1F4BC}', color: '#f0abfc' },
@@ -25,6 +25,21 @@ export const CAST: Record<CastId, CastMember> = {
   karthik: { id: 'karthik', name: 'Karthik', role: 'Platform Team Lead', avatar: '\u{1F9D4}\u{1F3FE}', color: '#22d3ee' },
   sam: { id: 'sam', name: 'Sam', role: 'US Counterpart · Seattle', avatar: '\u{1F9D1}\u{1F3FC}‍\u{1F4BB}', color: '#93c5fd' },
   tanvi: { id: 'tanvi', name: 'Tanvi', role: 'Junior Analyst', avatar: '\u{1F469}\u{1F3FB}', color: '#c4b5fd' },
+
+  /* People on the dating app */
+  kavya: { id: 'kavya', name: 'Kavya', role: 'UX designer', avatar: '\u{1F469}\u{1F3FD}', color: '#fda4af' },
+  isha: { id: 'isha', name: 'Isha', role: 'Physiotherapist', avatar: '\u{1F469}\u{1F3FD}', color: '#86efac' },
+  naina: { id: 'naina', name: 'Naina', role: 'Investment analyst', avatar: '\u{1F469}\u{1F3FD}', color: '#c4b5fd' },
+  tara: { id: 'tara', name: 'Tara', role: 'QA · Stand-up comic', avatar: '\u{1F469}\u{1F3FD}', color: '#fcd34d' },
+  zoya: { id: 'zoya', name: 'Zoya', role: 'Trip planner', avatar: '\u{1F469}\u{1F3FD}', color: '#67e8f9' },
+  aditi: { id: 'aditi', name: 'Aditi', role: 'Vet', avatar: '\u{1F469}\u{1F3FD}', color: '#bef264' },
+  leela: { id: 'leela', name: 'Leela', role: 'Architect', avatar: '\u{1F469}\u{1F3FD}', color: '#fdba74' },
+  sana: { id: 'sana', name: 'Sana', role: 'Chai startup founder', avatar: '\u{1F469}\u{1F3FD}', color: '#fb7185' },
+  divya: { id: 'divya', name: 'Divya', role: 'Data scientist · Dancer', avatar: '\u{1F469}\u{1F3FD}', color: '#fbbf24' },
+  anjali: { id: 'anjali', name: 'Anjali', role: 'Chartered accountant', avatar: '\u{1F469}\u{1F3FD}', color: '#93c5fd' },
+  farah: { id: 'farah', name: 'Farah', role: 'Pastry chef', avatar: '\u{1F469}\u{1F3FD}', color: '#f9a8d4' },
+  nikita: { id: 'nikita', name: 'Nikita', role: 'Product marketer · Runner', avatar: '\u{1F469}\u{1F3FD}', color: '#a5b4fc' },
+  match: { id: 'match', name: 'Your match', role: 'Met on Unhinged', avatar: '\u{1F469}\u{1F3FD}', color: '#f472b6' },
 };
 
 export interface StatMeta {
@@ -44,7 +59,7 @@ export const STATS: Record<StatKey, StatMeta> = {
   sanity: { label: 'Sanity', short: 'Sanity', emoji: '\u{1F60C}', color: '#34d399', who: 'Your sanity', hint: 'Hit 0 and Sachin burns out. Below 30 he interviews anxious.' },
   reputation: { label: 'Reputation', short: 'Rep', emoji: '⭐', color: '#38bdf8', who: 'Your manager', hint: 'Standing at Infinite Loop. Hit 0 and you get fired.' },
   network: { label: 'Network', short: 'Network', emoji: '\u{1F91D}', color: '#22d3ee', who: 'Your network', hint: 'More recruiters reach out; boosts shortlist chances.' },
-  romance: { label: 'Romance', short: 'Romance', emoji: '❤️', color: '#fb7185', who: 'Riya', hint: 'Only matters once something starts with Riya.' },
+  romance: { label: 'Romance', short: 'Romance', emoji: '❤️', color: '#fb7185', who: 'Your heart', hint: 'Your love life. Dates raise it, weeks without one lower it. At 100, there’s a question to ask.' },
   money: { label: 'Savings', short: 'Savings', emoji: '\u{1F4B0}', color: '#4ade80', who: 'Your wallet', hint: 'In ₹. Payday every 4 weeks; some endings need a cushion.' },
 };
 

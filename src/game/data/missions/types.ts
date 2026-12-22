@@ -29,7 +29,7 @@ export interface ChoiceOption {
  * Each step is a small puzzle with an objective, scored 0–2:
  * - choice: pick the best option (partial answers score 1)
  * - order: rebuild something in sequence by tapping pieces; wrong taps cost points
- * - spot: tap the guilty line in a block of code, config or logs
+ * - spot: tap the guilty line in a block of code, config or logs; wrong taps cost points
  */
 export type MissionStep =
   | { kind: 'choice'; objective: string; prompt: string; intel?: Intel; options: ChoiceOption[] }
@@ -45,12 +45,12 @@ export type MissionStep =
       pieces: string[];
       /** Plausible but wrong pieces mixed into the pool. */
       decoys?: { text: string; why: string }[];
-      /** Wrong taps that still earn partial credit; one more fails the objective. Default 2. */
+      /** Wrong taps that still earn partial credit; one more fails the objective. Default 4. */
       allowedMistakes?: number;
       mono?: boolean;
       why: string;
     }
-  | { kind: 'spot'; objective: string; prompt: string; intel: Intel; /** Indexes into intel.lines that count as the culprit. */ answer: number[]; why: string };
+  | { kind: 'spot'; objective: string; prompt: string; intel: Intel; /** Indexes into intel.lines that count as the culprit. */ answer: number[]; /** As for order steps. */ allowedMistakes?: number; why: string };
 
 export interface Mission {
   id: string;

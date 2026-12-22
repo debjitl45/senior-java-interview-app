@@ -35,6 +35,7 @@ import { Btn, CompanyMark, Typewriter, useCountdown, useHotkeys } from '../../ki
 import type { GameActions } from '../../useGame';
 import { Ring, celebrate } from '../../../components/ui';
 import type { Expression } from '../../comic/Bust';
+import { GlitchDebris, GlitchText, HitFlash, glitchLevel } from './glitch';
 import { InterviewPanel, MonologueBar, NerveVignette, NervesMeter, PhoneNotification, RESTING_FACE } from './room';
 import { Avatar as Portrait } from '../../comic/Panel';
 import { CAST_LOOKS } from '../../comic/people';
@@ -270,7 +271,7 @@ export const TechRound: React.FC<{ session: InterviewSession; actions: GameActio
   const [revealLine, setRevealLine] = useState('');
   const [revealFace, setRevealFace] = useState<Expression>('neutral');
   const [modal, setModal] = useState<'senior' | 'poll' | null>(null);
-  const [shake, setShake] = useState(false);
+  const [hit, setHit] = useState(false);
   // The human side: pressure moves, a buzzing phone, tunnel vision and deep breaths.
   const [moment, setMoment] = useState<Moment | null>(null);
   const [ping, setPing] = useState<Ping | null>(null);
@@ -301,6 +302,11 @@ export const TechRound: React.FC<{ session: InterviewSession; actions: GameActio
 
   const correct = correctCount(session);
   const maxPossible = correct + (ROUND_LENGTH - answered);
+  // Wrong answers and timeouts break the screen, correct ones repair it, across both rounds.
+  const results = session.answers.map((_, i) => isCorrect(session, i));
+  const glitch = glitchLevel(results);
+  // True while a correct answer that repaired some damage is on screen.
+  const mending = showing && glitch < glitchLevel(results.slice(0, -1));
   const amounts = ladderFor(c).map((v) => formatPkg(c, v));
 
   /* ---------------- a question arrives ---------------- */
@@ -311,7 +317,8 @@ export const TechRound: React.FC<{ session: InterviewSession; actions: GameActio
     const later = (ms: number, fn: () => void) => timers.push(window.setTimeout(fn, ms));
     const fresh = planned && !session.fired.includes(viewIndex);
 
-    if (session.nerves >= 80) {
+    // Panic blurs the options, but never straight after a correct answer: getting one right clears your head.
+    if (session.nerves >= 80 && !results[viewIndex - 1]) {
       setTunnel(true);
       setThought(sample(THOUGHTS.tunnel));
       later(2500, () => setTunnel(false));
@@ -347,7 +354,11 @@ export const TechRound: React.FC<{ session: InterviewSession; actions: GameActio
         else setMoment({ kind: 'fomo', line: sample(PRESSURE_LINES.fomo) });
       });
     }
-    return () => timers.forEach(clearTimeout);
+    return () => {
+      timers.forEach(clearTimeout);
+      // A quick answer cancels the timer above, so the blur has to be lifted here or it sticks.
+      setTunnel(false);
+    };
     // Runs when a question appears (or Sachin goes back to answering it); the session is read fresh each time.
   }, [stage, viewIndex]);
 
@@ -364,10 +375,10 @@ export const TechRound: React.FC<{ session: InterviewSession; actions: GameActio
   }, [breathing]);
 
   useEffect(() => {
-    if (!shake) return;
-    const t = setTimeout(() => setShake(false), 500);
+    if (!hit) return;
+    const t = setTimeout(() => setHit(false), 750);
     return () => clearTimeout(t);
-  }, [shake]);
+  }, [hit]);
 
   /* ---------------- answering ---------------- */
 
@@ -407,7 +418,7 @@ export const TechRound: React.FC<{ session: InterviewSession; actions: GameActio
     setThought(th);
     setStage('revealed');
     if (ok && correct + 1 === PASS_MARK) celebrate('small');
-    if (!ok) setShake(true);
+    if (!ok) setHit(true);
   };
 
   const lock = (choice: number) => {
@@ -616,9 +627,10 @@ export const TechRound: React.FC<{ session: InterviewSession; actions: GameActio
     ) : null;
 
   return (
-    <div className="kbc-stage relative min-h-full" data-accent={c.accent}>
-      <NerveVignette nerves={session.nerves} />
-      <div className="mx-auto grid max-w-6xl grid-cols-1 gap-5 p-4 pb-10 md:p-7 lg:grid-cols-[minmax(0,1fr)_220px]">
+    <div className="kbc-stage relative min-h-full" data-accent={c.accent} data-glitch={glitch} data-mend={mending || undefined}>
+      <NerveVignette nerves={session.nerves} hits={glitch} />
+      {hit && <HitFlash level={glitch} />}
+      <div className={`mx-auto grid max-w-6xl grid-cols-1 gap-5 p-4 pb-10 md:p-7 lg:grid-cols-[minmax(0,1fr)_220px] ${hit ? 'hit-shake' : ''}`}>
         <div className="min-w-0 space-y-3.5">
           {/* Header */}
           <div className="card space-y-2.5 p-3">
@@ -754,24 +766,29 @@ export const TechRound: React.FC<{ session: InterviewSession; actions: GameActio
                     </div>
 
                     {/* Question */}
-                    <div className={shake ? 'shake' : ''}>
-                      <div className="hex hex-frame">
-                        <div className="hex hex-fill px-9 py-4 text-center md:px-12 md:py-5">
-                          <div className="text-[10px] font-bold tracking-[0.14em] text-[var(--kbc-gold)] uppercase">
-                            Question {viewIndex + 1} · {TIERS[tier].label}
+                    <div className="relative isolate">
+                      <div className="gx-block">
+                        <div className="hex hex-frame">
+                          <div className="hex hex-fill px-9 py-4 text-center md:px-12 md:py-5">
+                            <div className="text-[10px] font-bold tracking-[0.14em] text-[var(--kbc-gold)] uppercase">
+                              Question {viewIndex + 1} · {TIERS[tier].label}
+                            </div>
+                            <p className="mt-1.5 text-[15px] leading-snug font-semibold text-white md:text-[17px]">
+                              <GlitchText key={q.id} text={q.q.replace(/\{co\}/g, c.name)} level={glitch} scramble={stage !== 'revealed'} />
+                            </p>
                           </div>
-                          <p className="mt-1.5 text-[15px] leading-snug font-semibold text-white md:text-[17px]">{q.q.replace(/\{co\}/g, c.name)}</p>
                         </div>
                       </div>
                       {q.code && (
-                        <pre className="code-block mt-2.5 p-3.5 text-left text-[var(--text)]">
+                        <pre className="code-block gx-block mt-2.5 p-3.5 text-left text-[var(--text)]">
                           <code>{q.code}</code>
                         </pre>
                       )}
+                      <GlitchDebris level={glitch} seed={viewIndex} />
                     </div>
 
                     {/* Options */}
-                    <div className="relative">
+                    <div className="relative isolate">
                       {paused && (
                         <div className="font-comic absolute inset-0 z-10 grid place-items-center text-center text-[16px] font-bold tracking-wider text-[#ece3c8] uppercase">
                           ⏸ {persona.name} is on a call. The clock is paused.
@@ -788,7 +805,7 @@ export const TechRound: React.FC<{ session: InterviewSession; actions: GameActio
                           return (
                             <div key={i} className="kbc-rail">
                               <button
-                                className="kbc-option"
+                                className="kbc-option gx-block"
                                 data-state={state}
                                 disabled={stage !== 'answering' || paused || state === 'removed'}
                                 onClick={() => select(i)}
@@ -798,7 +815,7 @@ export const TechRound: React.FC<{ session: InterviewSession; actions: GameActio
                                 <div className="hex hex-frame">
                                   <div className="hex hex-fill flex min-h-[54px] items-center gap-2 px-7 py-2.5 text-[13px] font-semibold text-white md:text-[13.5px]">
                                     <span className="font-black text-[var(--kbc-gold)]">{LETTERS[i]}:</span>
-                                    <span className="flex-1 leading-snug">{state === 'removed' ? '' : text}</span>
+                                    <span className="flex-1 leading-snug">{state !== 'removed' && <GlitchText key={text} text={text} level={glitch} scramble={stage !== 'revealed'} />}</span>
                                     {pollHere && state !== 'removed' && (
                                       <span className="shrink-0 rounded-md bg-sky-400/15 px-1.5 py-0.5 text-[10px] font-bold text-sky-200 tabular">{pollHere[i]}%</span>
                                     )}
@@ -810,6 +827,7 @@ export const TechRound: React.FC<{ session: InterviewSession; actions: GameActio
                           );
                         })}
                       </div>
+                      <GlitchDebris level={glitch} seed={viewIndex + 3} />
                     </div>
 
                     {/* Lock / doubt / silence / reveal — enter-only, so a panel never waits on another's exit */}

@@ -6,9 +6,9 @@ import { SEASON_WEEKS } from './core';
 export const romanceOutcome = (g: GameState): RomanceOutcome => {
   if (g.flags.includes('romance_split')) return 'split';
   if (!g.flags.includes('romance')) return null;
-  if (g.stats.romance >= 80 || (g.flags.includes('romance_serious') && g.stats.romance >= 65)) return 'engaged';
-  if (g.stats.romance >= 45) return 'together';
-  return 'split';
+  if (g.stats.romance < 45) return 'split';
+  // Set by the proposal scene, which needs the serious talk and Romance at 100.
+  return g.flags.includes('engaged') ? 'engaged' : 'together';
 };
 
 /** Accepting an offer ends the season; the company and Sachin's state decide how. */
@@ -35,7 +35,7 @@ export const offerEnding = (g: GameState, c: Company): EndingId => {
 /** No offer accepted by the end of the season. */
 export const seasonEndEnding = (g: GameState): EndingId => {
   const s = g.stats;
-  if (s.skill >= 80 && s.network >= 70 && s.charisma >= 55 && s.money >= 250) return 'founder';
+  if (s.skill >= 80 && s.network >= 70 && s.charisma >= 55 && s.money >= 150) return 'founder';
   if (s.charisma >= 75 && s.network >= 75) return 'influencer';
   if (s.reputation >= 75) return 'loyal';
   return 'comfort';

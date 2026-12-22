@@ -5,7 +5,7 @@ import type { GameState, Scenario, StatEffects, StatKey } from '../types';
 import { getScenario, CATEGORY_META } from '../data/scenarios';
 import { getCompany } from '../data/companies';
 import { STATS, STAT_ORDER } from '../data/cast';
-import { DECISION_SECONDS, SEASON_WEEKS, checkEnding, meetsGate, monthOf, romanceActive } from '../engine';
+import { DECISION_SECONDS, SEASON_WEEKS, canAfford, castScenario, checkEnding, decisionThisWeek, formatMoney, meetsGate, monthOf, partnerName, priceOf, romanceActive } from '../engine';
 import { VERDICT_META, TONE_COLOR, quoted } from '../ui-meta';
 import { Btn, DeltaChips, StatGrid, TimerBar, useCountdown, useHotkeys } from '../kit';
 import type { GameActions } from '../useGame';
@@ -22,11 +22,11 @@ interface Props {
 const DECISION_XP = { best: 30, okay: 15, bad: 5, timeout: 0 } as const;
 
 /** Telltale-style "X will remember that" for the biggest swing of a decision. */
-const rememberLine = (effects: StatEffects): string | null => {
+const rememberLine = (effects: StatEffects, her: string): string | null => {
   const [top] = (Object.keys(effects) as StatKey[])
     .filter((k) => k !== 'money' && effects[k])
     .sort((a, b) => Math.abs(effects[b] ?? 0) - Math.abs(effects[a] ?? 0));
-  return top && Math.abs(effects[top] ?? 0) >= 5 ? `${STATS[top].who} will remember that.` : null;
+  return top && Math.abs(effects[top] ?? 0) >= 5 ? `${top === 'romance' ? her : STATS[top].who} will remember that.` : null;
 };
 
 const statKeys = (game: GameState, effects?: StatEffects): StatKey[] =>
@@ -45,13 +45,13 @@ const SkipButton: React.FC<{ onClick: () => void }> = ({ onClick }) => (
  * ------------------------------------------------------------------ */
 
 const Debrief: React.FC<Props & { scenario: Scenario }> = ({ game, actions, scenario }) => {
-  const entry = game.history.decisions.find((d) => d.scenarioId === scenario.id)!;
-  const chapter = game.history.decisions.findIndex((d) => d.scenarioId === scenario.id) + 1;
+  const entry = decisionThisWeek(game, scenario.id)!;
+  const chapter = game.history.decisions.indexOf(entry) + 1;
   const choice = scenario.choices.find((c) => c.id === entry.choiceId) ?? null;
   const best = scenario.choices.find((c) => c.verdict === 'best' && !c.requires) ?? scenario.choices.find((c) => c.verdict === 'best');
   const verdict = VERDICT_META[entry.verdict];
   const lesson = choice ? choice.lesson : scenario.timeout.lesson;
-  const remember = rememberLine(entry.effects);
+  const remember = choice?.setFlags?.includes('engaged') ? `${partnerName(game)} said yes.` : rememberLine(entry.effects, partnerName(game));
   const items = useMemo(() => debriefStrip(scenario, entry), [scenario, entry]);
   const [skip, setSkip] = useState(false);
   const [told, setTold] = useState(false);
@@ -160,6 +160,8 @@ const Mission: React.FC<Props & { scenario: Scenario }> = ({ game, actions, scen
             {scenario.choices.map((c, i) => {
               const unlocked = meetsGate(game, c.requires);
               const gate = c.requires;
+              // Too expensive stays tappable: the engine turns it down with a joke, and the clock keeps running.
+              const broke = !canAfford(game, c.cost);
               return (
                 <Tappable
                   key={c.id}
@@ -183,8 +185,14 @@ const Mission: React.FC<Props & { scenario: Scenario }> = ({ game, actions, scen
                           {!unlocked && <span className="tracking-normal normal-case"> · you have {game.stats[gate.stat]}</span>}
                         </span>
                       )}
+                      {!!c.cost && (
+                        <span className={`tracking-wider normal-case ${broke ? 'text-rose-300' : 'text-emerald-300'}`}>
+                          💸 {formatMoney(priceOf(game, c.cost))}
+                          {broke && <span className="tracking-normal"> · you have {formatMoney(game.stats.money)}</span>}
+                        </span>
+                      )}
                     </span>
-                    <span className={`mt-0.5 block text-[13px] leading-relaxed ${unlocked ? 'text-[#e9e3d4]' : 'text-[var(--dim)]'}`}>{c.text}</span>
+                    <span className={`mt-0.5 block text-[13px] leading-relaxed ${unlocked && !broke ? 'text-[#e9e3d4]' : 'text-[var(--dim)]'}`}>{c.text}</span>
                   </span>
                 </Tappable>
               );
@@ -312,8 +320,14 @@ const Recap: React.FC<Props> = ({ game, actions }) => {
 
 export const WeekendScreen: React.FC<Props> = ({ game, actions }) => {
   const w = game.weekend;
-  const scenario = w?.scenarioId ? getScenario(w.scenarioId) : undefined;
-  const decided = !!scenario && game.history.decisions.some((d) => d.scenarioId === scenario.id);
+  const scenarioId = w?.scenarioId ?? null;
+  const partner = game.dating?.partner ?? null;
+  // Scenes with a match get her name and face. Memoised: a new object would restart the comic strip.
+  const scenario = useMemo(() => {
+    const s = scenarioId ? getScenario(scenarioId) : undefined;
+    return s && castScenario(s, partner);
+  }, [scenarioId, partner]);
+  const decided = !!scenario && !!decisionThisWeek(game, scenario.id);
 
   let body: React.ReactNode;
   if (w?.recap) body = <Recap game={game} actions={actions} />;

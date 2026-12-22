@@ -19,8 +19,11 @@ export const OFFER_TTL = 3;
 export const COOLDOWN = 6;
 /** Weeks of notice Sachin serves after accepting an offer. */
 export const NOTICE_WEEKS = 4;
-/** ₹ thousands per remaining week to buy out the notice period. */
-export const BUYOUT_PER_WEEK = 12;
+/**
+ * ₹ thousands per remaining week to buy out the notice period. ₹1L for all four weeks is more
+ * than anyone starts with, so skipping the notice takes saving up or serving part of it first.
+ */
+export const BUYOUT_PER_WEEK = 25;
 export const PAYDAY_EVERY = 4;
 /** ₹ thousands left over each payday after rent and bills. */
 export const PAYDAY_NET = 15;
@@ -87,7 +90,8 @@ export const formatMoney = (k: number): string => {
   const sign = k < 0 ? '−' : '';
   const v = Math.abs(k);
   if (v >= 100) return `${sign}₹${num(round1(v / 100))}L`;
-  return `${sign}₹${Math.round(v)}k`;
+  if (v < 1) return `${sign}₹${Math.round(v * 1000)}`;
+  return `${sign}₹${num(round1(v))}k`;
 };
 
 export const formatPkg = (company: Company, pkg: number): string =>

@@ -22,15 +22,12 @@ export const starsFor = (points: number, max: number): Stars => {
   return r >= 0.9 ? 3 : r >= 0.6 ? 2 : r >= 0.3 ? 1 : 0;
 };
 
-/** Wrong taps an order step tolerates unless it sets its own allowance. */
-export const DEFAULT_ALLOWED_MISTAKES = 2;
+/** Wrong taps an order or spot step tolerates unless it sets its own allowance. */
+export const DEFAULT_ALLOWED_MISTAKES = 4;
 
-/** Order steps: a clean run scores 2, up to the allowed number of wrong taps 1, more 0. */
-export const orderPoints = (mistakes: number, allowed = DEFAULT_ALLOWED_MISTAKES): number =>
+/** Order and spot steps: a clean run scores 2, up to the allowed number of wrong taps 1, more 0. */
+export const tapPoints = (mistakes: number, allowed = DEFAULT_ALLOWED_MISTAKES): number =>
   mistakes === 0 ? 2 : mistakes <= allowed ? 1 : 0;
-
-/** Spot steps: first tap 2, second tap 1, otherwise 0. */
-export const spotPoints = (wrongTaps: number): number => (wrongTaps === 0 ? 2 : wrongTaps === 1 ? 1 : 0);
 
 export const stepCount = (m: Mission, kind: MissionStep['kind']): number => m.steps.filter((s) => s.kind === kind).length;
 

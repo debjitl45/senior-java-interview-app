@@ -26,6 +26,21 @@ export const CAST_LOOKS: Record<CastId, Look> = {
   karthik: { skin: '#8b5a3b', hair: 'crop', hairColor: '#0f0b09', outfit: 'shirt', color: '#3a3a44', beard: 'beard', glasses: true },
   sam: { skin: '#d39d77', hair: 'short', hairColor: '#7a5a3a', outfit: 'tee', color: '#56606f' },
   tanvi: { skin: '#e0b28f', hair: 'long', hairColor: '#2a1c14', outfit: 'shirt', color: '#8a8f99', soft: true },
+
+  /* People on the dating app */
+  kavya: { skin: '#b9825d', hair: 'wavy', hairColor: '#3a2318', outfit: 'tee', color: '#c96f4a', soft: true, glasses: true, earrings: true },
+  isha: { skin: '#a97350', hair: 'ponytail', hairColor: '#17100d', outfit: 'polo', color: '#2f7a63', soft: true },
+  naina: { skin: '#c08a64', hair: 'long', hairColor: '#1a1210', outfit: 'blazer', color: '#2a2540', soft: true, earrings: true },
+  tara: { skin: '#9c6847', hair: 'wavy', hairColor: '#241510', outfit: 'hoodie', color: '#b98a1e', soft: true },
+  zoya: { skin: '#d39d77', hair: 'wavy', hairColor: '#4a2c1c', outfit: 'shirt', color: '#2b7f92', soft: true, earrings: true },
+  aditi: { skin: '#ad7653', hair: 'bun', hairColor: '#1b1310', outfit: 'tee', color: '#5f7f3a', soft: true, glasses: true },
+  leela: { skin: '#8b5a3b', hair: 'bun', hairColor: '#120c0a', outfit: 'kurta', color: '#a8623a', soft: true, earrings: true, bindi: true },
+  sana: { skin: '#e0b28f', hair: 'long', hairColor: '#2a1c14', outfit: 'shirt', color: '#a83d4a', soft: true },
+  divya: { skin: '#a16c49', hair: 'long', hairColor: '#0f0b09', outfit: 'saree', color: '#b5532a', soft: true, earrings: true, bindi: true },
+  anjali: { skin: '#b47d58', hair: 'ponytail', hairColor: '#1d1411', outfit: 'blazer', color: '#34506e', soft: true, glasses: true },
+  farah: { skin: '#cf9a78', hair: 'bun', hairColor: '#3b2016', outfit: 'shirt', color: '#d8cfc4', soft: true, earrings: true },
+  nikita: { skin: '#b07a55', hair: 'ponytail', hairColor: '#2a1a12', outfit: 'tee', color: '#5a4fa3', soft: true },
+  match: { skin: '#b07a55', hair: 'long', hairColor: '#1a1210', outfit: 'kurta', color: '#7b2d5b', soft: true },
 };
 
 /* ------------------------------------------------------------------ *

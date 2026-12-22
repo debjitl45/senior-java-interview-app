@@ -28,7 +28,7 @@ const PLACES: [RegExp, Staging][] = [
   [/terrace|rooftop/i, { scene: 'terrace' }],
   [/bedroom|laptop|phone call|home/i, { scene: 'home' }],
   [/offsite|lawn|outing|bowling/i, { scene: 'park', lights: true }],
-  [/park/i, { scene: 'park' }],
+  [/park|hills/i, { scene: 'park' }],
   [/meeting room|conference|war room|review|planning|committee|stand-up|room for/i, { scene: 'conference' }],
 ];
 
@@ -110,6 +110,19 @@ const TEMPERAMENT: Record<CastId, Expression> = {
   karthik: 'cold',
   sam: 'smile',
   tanvi: 'worried',
+  kavya: 'smile',
+  isha: 'smile',
+  naina: 'smile',
+  tara: 'smile',
+  zoya: 'smile',
+  aditi: 'smile',
+  leela: 'smile',
+  sana: 'smile',
+  divya: 'smile',
+  anjali: 'smile',
+  farah: 'smile',
+  nikita: 'smile',
+  match: 'smile',
 };
 
 export const speakerFace = (who: CastId, line: string, aside?: boolean): Expression => {

@@ -1,7 +1,7 @@
 import React, { useMemo, useState } from 'react';
 import { Bug, Check, Eye, X } from 'lucide-react';
 import type { Intel, MissionStep } from '../../data/missions';
-import { DEFAULT_ALLOWED_MISTAKES, LETTERS, orderPoints, shuffle, spotPoints, STEP_POINTS } from '../../engine';
+import { DEFAULT_ALLOWED_MISTAKES, LETTERS, shuffle, STEP_POINTS, tapPoints } from '../../engine';
 import { useHotkeys } from '../../kit';
 
 type StepOf<K extends MissionStep['kind']> = Extract<MissionStep, { kind: K }>;
@@ -72,6 +72,16 @@ const Verdict: React.FC<{ points: number; children?: React.ReactNode }> = ({ poi
     </div>
   );
 };
+
+/** "1/4 mistakes": the allowance is shared by every tap-based step. */
+const MistakeCount: React.FC<{ mistakes: number; allowed: number }> = ({ mistakes, allowed }) => (
+  <span
+    className={`text-[11px] font-bold tabular ${mistakes > allowed ? 'text-rose-300' : mistakes ? 'text-amber-300' : 'text-[var(--dim)]'}`}
+    title={`Up to ${allowed} mistakes still earn partial credit`}
+  >
+    {mistakes > allowed ? `${mistakes} mistakes · over the limit` : `${mistakes}/${allowed} mistakes`}
+  </span>
+);
 
 /* ------------------------------------------------------------------ *
  * Choice: pick the best option
@@ -152,7 +162,7 @@ export const OrderStep: React.FC<StepProps<'order'>> = ({ step, onScore }) => {
 
   const allowed = step.allowedMistakes ?? DEFAULT_ALLOWED_MISTAKES;
   const done = placed.length === step.pieces.length;
-  const points = revealed ? 0 : orderPoints(mistakes, allowed);
+  const points = revealed ? 0 : tapPoints(mistakes, allowed);
 
   const tap = (p: Piece) => {
     if (done) return;
@@ -162,7 +172,7 @@ export const OrderStep: React.FC<StepProps<'order'>> = ({ step, onScore }) => {
       setPlaced(next);
       setGone((g) => [...g, p.id]);
       setWrongId(null);
-      if (next.length === step.pieces.length) onScore(orderPoints(mistakes, allowed));
+      if (next.length === step.pieces.length) onScore(tapPoints(mistakes, allowed));
       return;
     }
     setMistakes((m) => m + 1);
@@ -238,12 +248,7 @@ export const OrderStep: React.FC<StepProps<'order'>> = ({ step, onScore }) => {
         <div>
           <div className="mb-1.5 flex items-center justify-between gap-2">
             <span className="ops-label">Pieces · tap the next one</span>
-            <span
-              className={`text-[11px] font-bold tabular ${mistakes > allowed ? 'text-rose-300' : mistakes ? 'text-amber-300' : 'text-[var(--dim)]'}`}
-              title={`Up to ${allowed} mistakes still earn partial credit`}
-            >
-              {mistakes > allowed ? `${mistakes} mistakes · over the limit` : `${mistakes}/${allowed} mistakes`}
-            </span>
+            <MistakeCount mistakes={mistakes} allowed={allowed} />
           </div>
           <div className="space-y-1.5">
             {remaining.map((p) => (
@@ -280,19 +285,20 @@ export const OrderStep: React.FC<StepProps<'order'>> = ({ step, onScore }) => {
 export const SpotStep: React.FC<StepProps<'spot'>> = ({ step, onScore }) => {
   const [wrong, setWrong] = useState<number[]>([]);
   const [hit, setHit] = useState<number | null>(null);
-  const done = hit !== null || wrong.length >= 2;
-  const points = hit !== null ? spotPoints(wrong.length) : 0;
+  const allowed = step.allowedMistakes ?? DEFAULT_ALLOWED_MISTAKES;
+  const done = hit !== null || wrong.length > allowed;
+  const points = tapPoints(wrong.length, allowed);
   const mono = isMono(step.intel);
 
   const tap = (i: number) => {
     if (done || wrong.includes(i)) return;
     if (step.answer.includes(i)) {
       setHit(i);
-      onScore(spotPoints(wrong.length));
+      onScore(points);
     } else {
       const w = [...wrong, i];
       setWrong(w);
-      if (w.length >= 2) onScore(0);
+      if (w.length > allowed) onScore(0);
     }
   };
 
@@ -305,7 +311,7 @@ export const SpotStep: React.FC<StepProps<'spot'>> = ({ step, onScore }) => {
       <div className="ops-frame overflow-hidden">
         <div className="flex items-center justify-between gap-2 border-b border-white/[0.06] px-3 py-1.5">
           <span className="ops-label">{step.intel.label}</span>
-          {!done && <span className="text-[10.5px] font-bold text-[var(--kbc-gold)]">{2 - wrong.length} tap{2 - wrong.length === 1 ? '' : 's'} left</span>}
+          {!done && <MistakeCount mistakes={wrong.length} allowed={allowed} />}
         </div>
         <div className={`overflow-x-auto py-2 ${mono ? 'ops-code' : 'text-[13px]'}`}>
           {step.intel.lines.map((line, i) => (
@@ -319,7 +325,7 @@ export const SpotStep: React.FC<StepProps<'spot'>> = ({ step, onScore }) => {
       {done ? (
         <Verdict points={points}>{step.why}</Verdict>
       ) : (
-        <p className="text-center text-[11px] text-[var(--dim)]">Tap the guilty line. A miss costs a point; two misses fail the objective.</p>
+        <p className="text-center text-[11px] text-[var(--dim)]">Tap the guilty line. Up to {allowed} misses still earn a point.</p>
       )}
     </div>
   );

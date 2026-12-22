@@ -8,6 +8,7 @@ import { POSH } from './posh';
 import { WFO } from './wfo';
 import { POLITICS } from './politics';
 import { CAREER } from './career';
+import { UNHINGED } from './unhinged';
 
 /** Every office scenario. One plays at the end of each in-game week. */
 export const SCENARIOS: Scenario[] = [
@@ -20,6 +21,7 @@ export const SCENARIOS: Scenario[] = [
   ...WFO,
   ...POLITICS,
   ...CAREER,
+  ...UNHINGED,
 ];
 
 const BY_ID: Record<string, Scenario> = Object.fromEntries(SCENARIOS.map((s) => [s.id, s]));
@@ -30,7 +32,7 @@ export const CATEGORY_META: Record<ScenarioCategory, { label: string; emoji: str
   conflict: { label: 'Conflict resolution', emoji: '\u2694\uFE0F' },
   impact: { label: 'Impact vs busywork', emoji: '\u{1F3AF}' },
   comms: { label: 'Cross-team chaos', emoji: '\u{1F4E1}' },
-  romance: { label: 'Office romance', emoji: '\u{1F498}' },
+  romance: { label: 'Love life', emoji: '\u{1F498}' },
   posh: { label: 'POSH & safety', emoji: '\u{1F6E1}\uFE0F' },
   wfo: { label: 'Work from office', emoji: '\u{1F3E2}' },
   politics: { label: 'Office politics', emoji: '\u265F\uFE0F' },

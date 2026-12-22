@@ -10,6 +10,7 @@ import type {
   InterviewRecord,
   InterviewSession,
   LifelineUse,
+  DecisionRecord,
   PerkId,
   Tier,
 } from '../types';
@@ -22,7 +23,7 @@ import { getQuestion } from '../data/questions';
 import { getHrQuestion } from '../data/hr';
 import { getScenario } from '../data/scenarios';
 import { BASE_AP, BUYOUT_PER_WEEK, INVITE_TTL, NOTICE_WEEKS, PASS_MARK, clamp, formatMoney, formatPkg, round1, shuffle, type Rng } from './core';
-import { activityEffects, applyEffects, describeEffects, gainXp, hasPerk, meetsGate, pickPerk, romanceActive } from './stats';
+import { activityEffects, applyEffects, brokeNote, canAfford, describeEffects, gainXp, hasPerk, meetsGate, pickPerk, romanceActive, withCost } from './stats';
 import { canApply, companyRecord, makeMail, negotiationChance, pickInbound, withCompany } from './jobs';
 import {
   IMPRESSION,
@@ -36,6 +37,7 @@ import {
   offerPackage,
   remainingLifelines,
 } from './interview';
+import { askPartner, leaveApp, partnerBlocked, seeingMatch } from './dating';
 import { advanceWeek, pickScenario, rollOpportunities } from './week';
 import { checkEnding, noticeEnding } from './endings';
 
@@ -112,21 +114,28 @@ export const beginSeason = (start: GameState, bg: BackgroundId, rng: Rng): GameS
 export const readMail = (g: GameState, id: string): GameState =>
   g.mails.some((m) => m.id === id && !m.read) ? { ...g, mails: g.mails.map((m) => (m.id === id ? { ...m, read: true } : m)) } : g;
 
-export const doActivity = (g: GameState, id: ActivityId, rng: Rng): ActionResult => {
+/** `planId` picks a priced plan where the activity has them; the cheapest is the default. */
+export const doActivity = (g: GameState, id: ActivityId, rng: Rng, planId?: string): ActionResult => {
   const a = ACTIVITIES[id];
+  const plan = a.plans?.find((p) => p.id === planId) ?? a.plans?.[0];
   if (g.ap < 1) return { g, note: 'No action points left. End the week to recharge.', tone: 'bad' };
   if (a.requires === 'romance' && !romanceActive(g)) return same(g);
-  const { stats, applied } = applyEffects(g, activityEffects(g, id));
-  const next = gainXp({ ...g, stats, ap: g.ap - 1, activities: [...g.activities, id] }, a.xp, rng);
-  return { g: next, note: `${a.emoji} ${a.name}: ${describeEffects(applied) || 'no change'}`, tone: 'good' };
+  const blocked = id === 'date' && partnerBlocked(g);
+  if (blocked) return blocked;
+  if (plan && !canAfford(g, plan.cost)) return { g, note: brokeNote(g, plan.name, plan.cost, id === 'date' ? 'date' : 'general', rng), tone: 'bad' };
+  const no = id === 'date' && plan && askPartner(g, plan, rng);
+  if (no) return no;
+  const { stats, applied } = applyEffects(g, plan ? withCost(plan.effects, plan.cost) : activityEffects(g, id));
+  const next = gainXp({ ...g, stats, ap: g.ap - 1, activities: [...g.activities, id] }, (plan ?? a).xp, rng);
+  return { g: next, note: `${(plan ?? a).emoji} ${(plan ?? a).name}: ${describeEffects(applied) || 'no change'}`, tone: 'good' };
 };
 
 export const takeOpportunity = (g: GameState, id: string, rng: Rng): ActionResult => {
   const o = getOpportunity(id);
   if (!o || !g.opportunities.includes(id) || g.takenOpps.includes(id)) return same(g);
   if (g.ap < o.ap) return { g, note: 'Not enough action points for that one.', tone: 'bad' };
-  const effects = o.cost ? { ...o.effects, money: (o.effects.money ?? 0) - o.cost } : o.effects;
-  const { stats, applied } = applyEffects(g, effects);
+  if (o.cost && !canAfford(g, o.cost)) return { g, note: brokeNote(g, o.title, o.cost, o.spend ?? 'general', rng), tone: 'bad' };
+  const { stats, applied } = applyEffects(g, withCost(o.effects, o.cost));
   let next: GameState = {
     ...g,
     stats,
@@ -375,7 +384,7 @@ export const buyoutNotice = (g: GameState): ActionResult => {
   if (!g.notice || g.phase !== 'hub') return same(g);
   const cost = buyoutCost(g);
   if (g.stats.money < cost) {
-    return { g, note: `A buyout costs ₹${cost}k; you have ${formatMoney(g.stats.money)}.`, tone: 'bad' };
+    return { g, note: `A buyout costs ${formatMoney(cost)}; you have ${formatMoney(g.stats.money)}.`, tone: 'bad' };
   }
   const next: GameState = { ...g, stats: { ...g.stats, money: round1(g.stats.money - cost) }, notice: { ...g.notice, weeksLeft: 0 } };
   return { g: { ...next, phase: 'ending', ending: noticeEnding(next) } };
@@ -394,27 +403,30 @@ export const endWeek = (g: GameState, rng: Rng): GameState => {
   return { ...advanceWeek({ ...g, weekend: { scenarioId: null, recap: null } }, rng), phase: 'weekend' };
 };
 
+/** This weekend's decision on a scene. Some scenes can play more than once a season, so the week matters. */
+export const decisionThisWeek = (g: GameState, scenarioId: string): DecisionRecord | undefined =>
+  g.history.decisions.find((d) => d.scenarioId === scenarioId && d.week === g.week);
+
 /** `choiceId` null means the decision clock ran out. */
-export const decideScenario = (g: GameState, scenarioId: string, choiceId: string | null, rng: Rng): GameState => {
+export const decideScenario = (g: GameState, scenarioId: string, choiceId: string | null, rng: Rng): ActionResult => {
   const s = getScenario(scenarioId);
-  if (!s || g.history.decisions.some((d) => d.scenarioId === scenarioId)) return g;
+  if (!s || decisionThisWeek(g, scenarioId)) return same(g);
   const choice = choiceId ? s.choices.find((c) => c.id === choiceId) ?? null : null;
-  if (choiceId && (!choice || !meetsGate(g, choice.requires))) return g;
-  const { stats, applied } = applyEffects(g, choice ? choice.effects : s.timeout.effects);
+  if (choiceId && (!choice || !meetsGate(g, choice.requires))) return same(g);
+  if (choice?.cost && !canAfford(g, choice.cost)) {
+    return { g, note: brokeNote(g, 'That', choice.cost, s.category === 'romance' ? 'date' : 'general', rng), tone: 'bad' };
+  }
+  const { stats, applied } = applyEffects(g, choice ? withCost(choice.effects, choice.cost) : s.timeout.effects);
   const add = choice ? choice.setFlags ?? [] : s.timeout.setFlags ?? [];
   const remove = choice?.clearFlags ?? [];
   const flags = [...new Set([...g.flags, ...add])].filter((f) => !remove.includes(f));
   const verdict = choice ? choice.verdict : 'timeout';
-  const next: GameState = {
-    ...g,
-    stats,
-    flags,
-    history: {
-      ...g.history,
-      decisions: [...g.history.decisions, { scenarioId, week: g.week, choiceId: choice?.id ?? null, verdict, tone: choice?.tone ?? null, effects: applied }],
-    },
-  };
-  return gainXp(next, verdict === 'best' ? 30 : verdict === 'okay' ? 15 : verdict === 'bad' ? 5 : 0, rng);
+  const record: DecisionRecord = { scenarioId, week: g.week, choiceId: choice?.id ?? null, verdict, tone: choice?.tone ?? null, effects: applied };
+  if (s.category === 'romance' && seeingMatch(g)) record.partner = g.dating!.partner!;
+  const next: GameState = { ...g, stats, flags, history: { ...g.history, decisions: [...g.history.decisions, record] } };
+  // Only Riya's story starts in a scene. It closes the dating app.
+  const settled = add.includes('romance') && !g.flags.includes('romance') ? leaveApp(next) : next;
+  return { g: gainXp(settled, verdict === 'best' ? 30 : verdict === 'okay' ? 15 : verdict === 'bad' ? 5 : 0, rng) };
 };
 
 export const finishScenario = (g: GameState, rng: Rng): GameState =>

@@ -19,7 +19,6 @@ export const DEMO_MISSIONS: Mission[] = [
     steps: [
       {
         kind: 'order',
-        allowedMistakes: 4,
         objective: 'Build the story',
         prompt: 'Order the slides so the story lands. One slide doesn’t belong: leave it out.',
         pieces: [
@@ -75,7 +74,6 @@ export const DEMO_MISSIONS: Mission[] = [
     steps: [
       {
         kind: 'order',
-        allowedMistakes: 4,
         objective: 'Build the story',
         prompt: 'Order the slides. One doesn’t belong.',
         pieces: [
@@ -131,7 +129,6 @@ export const DEMO_MISSIONS: Mission[] = [
     steps: [
       {
         kind: 'order',
-        allowedMistakes: 4,
         objective: 'Build the story',
         prompt: 'Order the slides. One doesn’t belong.',
         pieces: [
@@ -187,7 +184,6 @@ export const DEMO_MISSIONS: Mission[] = [
     steps: [
       {
         kind: 'order',
-        allowedMistakes: 4,
         objective: 'Build the story',
         prompt: 'Order the slides. One doesn’t belong.',
         pieces: [
@@ -243,7 +239,6 @@ export const DEMO_MISSIONS: Mission[] = [
     steps: [
       {
         kind: 'order',
-        allowedMistakes: 4,
         objective: 'Build the story',
         prompt: 'Order the slides. One doesn’t belong.',
         pieces: [
@@ -299,7 +294,6 @@ export const DEMO_MISSIONS: Mission[] = [
     steps: [
       {
         kind: 'order',
-        allowedMistakes: 4,
         objective: 'Build the story',
         prompt: 'Order the slides. One doesn’t belong.',
         pieces: [

@@ -53,14 +53,24 @@ export const NervesMeter: React.FC<{ nerves: number }> = ({ nerves }) => {
   );
 };
 
-/** Red at the edges of the screen, pulsing with the heart rate once nerves run high. */
-export const NerveVignette: React.FC<{ nerves: number }> = ({ nerves }) => {
-  const a = Math.max(0, (nerves - 35) / 65) * 0.6;
+/**
+ * Damage: red closing in from the edges of the screen. `hits` is the current damage level: up with
+ * each wrong answer, so the first one already shows, and down with each correct one. Nerves deepen
+ * it, and it beats with Sachin's heart rate.
+ */
+export const NerveVignette: React.FC<{ nerves: number; hits?: number }> = ({ nerves, hits = 0 }) => {
+  const hurt = Math.min(hits, 5);
+  const a = Math.min(0.95, (hurt ? 0.4 + hurt * 0.09 : 0) + Math.max(0, (nerves - 30) / 70) * 0.5);
+  const reach = 58 - hurt * 6;
   return (
     <div
       className="nerve-vignette"
-      data-pulse={nerves >= 60}
-      style={cssVars({ boxShadow: `inset 0 0 ${70 + nerves}px ${8 + nerves / 3}px rgba(140, 8, 22, ${a.toFixed(3)})`, '--beat': `${60 / bpm(nerves)}s` } as Record<string, string>)}
+      data-pulse={hurt > 0 || nerves >= 60}
+      style={cssVars({
+        background: `radial-gradient(ellipse at center, transparent ${reach}%, rgba(170, 8, 26, ${(a * 0.6).toFixed(3)}) 115%)`,
+        boxShadow: `inset 0 0 ${60 + nerves * 0.6 + hurt * 10}px ${6 + nerves / 6 + hurt * 4}px rgba(205, 14, 36, ${a.toFixed(3)})`,
+        '--beat': `${60 / bpm(nerves)}s`,
+      })}
       aria-hidden
     />
   );

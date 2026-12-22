@@ -7,7 +7,7 @@ import { getScenario, CATEGORY_META } from '../data/scenarios';
 import { CURRENT_EMPLOYER, STATS } from '../data/cast';
 import { ENDINGS, ENDING_IDS, ROMANCE_EPILOGUE } from '../data/endings';
 import { BACKGROUNDS, PERKS } from '../data/progression';
-import { PASS_MARK, ROUND_LENGTH, formatMoney, formatPkg, readGallery, unlockEnding } from '../engine';
+import { PASS_MARK, ROUND_LENGTH, castScenario, formatMoney, formatPkg, partnerName, readGallery, unlockEnding, withHer } from '../engine';
 import { TONE_COLOR, VERDICT_META, quoted, signed } from '../ui-meta';
 import { Btn, CompanyMark, CompanyWordmark } from '../kit';
 import { SectionHeader, Tappable, celebrate } from '../../components/ui';
@@ -114,7 +114,7 @@ export const EndingScreen: React.FC<Props> = ({ game, onNewGame, onExit }) => {
             </div>
           )}
 
-          {state.romance && <p className="mx-auto mt-4 max-w-xl text-[13px] text-pink-200">{ROMANCE_EPILOGUE[state.romance]}</p>}
+          {state.romance && <p className="mx-auto mt-4 max-w-xl text-[13px] text-pink-200">{withHer(ROMANCE_EPILOGUE[state.romance], partnerName(game))}</p>}
 
           {company && (
             <div className="mx-auto mt-5 flex max-w-xl gap-3 rounded-2xl border border-white/[0.08] bg-black/25 p-4 text-left">
@@ -219,13 +219,14 @@ export const EndingScreen: React.FC<Props> = ({ game, onNewGame, onExit }) => {
           />
           <div className="space-y-2.5">
             {shownDecisions.map((e) => {
-              const s = getScenario(e.scenarioId);
-              if (!s) return null;
+              const raw = getScenario(e.scenarioId);
+              if (!raw) return null;
+              const s = castScenario(raw, e.partner ?? null);
               const choice = s.choices.find((c) => c.id === e.choiceId);
               const best = s.choices.find((c) => c.verdict === 'best' && !c.requires) ?? s.choices.find((c) => c.verdict === 'best');
               const v = VERDICT_META[e.verdict];
               return (
-                <div key={e.scenarioId} className="card p-4">
+                <div key={`${e.scenarioId}-${e.week}`} className="card p-4">
                   <div className="flex flex-wrap items-start justify-between gap-2">
                     <div className="min-w-0">
                       <div className="font-mono text-[12px] font-bold text-amber-200">{s.codename}</div>

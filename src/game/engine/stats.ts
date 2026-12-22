@@ -1,7 +1,8 @@
-import type { ActivityId, GameState, PerkId, StatEffects, StatGate, StatKey, Stats } from '../types';
+import type { ActivityId, GameState, PerkId, SpendKind, StatEffects, StatGate, StatKey, Stats } from '../types';
 import { ACTIVITIES, LEVEL_XP, PERK_IDS } from '../data/progression';
 import { STATS } from '../data/cast';
-import { BASE_AP, clamp, round1, shuffle, type Rng } from './core';
+import { BROKE_LINES } from '../data/broke';
+import { BASE_AP, PAYDAY_EVERY, clamp, formatMoney, round1, sample, shuffle, type Rng } from './core';
 
 /** "+4 Skill, −12 Energy, −₹2k" */
 export const describeEffects = (e: StatEffects): string =>
@@ -10,7 +11,7 @@ export const describeEffects = (e: StatEffects): string =>
     .map((k) => {
       const v = e[k] ?? 0;
       const sign = v > 0 ? '+' : '−';
-      return k === 'money' ? `${sign}₹${Math.abs(v)}k` : `${sign}${Math.abs(v)} ${STATS[k].short}`;
+      return k === 'money' ? `${sign}${formatMoney(Math.abs(v))}` : `${sign}${Math.abs(v)} ${STATS[k].short}`;
     })
     .join(', ');
 
@@ -62,6 +63,28 @@ export const activityEffects = (g: GameState, id: ActivityId): StatEffects => {
   if (id === 'grind' && hasPerk(g, 'monk')) base.skill = (base.skill ?? 0) + 2;
   if (id === 'network' && hasPerk(g, 'connector')) base.network = (base.network ?? 0) + 3;
   return base;
+};
+
+/* ------------------------------------------------------------------ *
+ * Wallet: anything with a price goes through these
+ * ------------------------------------------------------------------ */
+
+/** Adds a price tag (₹ thousands) to a set of effects. */
+export const withCost = (e: StatEffects, cost = 0): StatEffects => (cost ? { ...e, money: (e.money ?? 0) - cost } : e);
+
+/** What Sachin really pays, after perks. */
+export const priceOf = (g: GameState, cost = 0): number => -(adjustEffects(g, { money: -cost }).money ?? 0);
+
+/** Free things are always affordable, even in debt. */
+export const canAfford = (g: GameState, cost = 0): boolean => !cost || g.stats.money >= priceOf(g, cost);
+
+/** How many times the week has to end before the next salary. */
+export const weeksToPayday = (g: GameState): number => PAYDAY_EVERY - (g.week % PAYDAY_EVERY);
+
+/** The joke, then the facts: price, balance and when money comes next. */
+export const brokeNote = (g: GameState, what: string, cost: number, kind: SpendKind, rng: Rng): string => {
+  const weeks = weeksToPayday(g);
+  return `\u{1F4B8} ${sample(BROKE_LINES[kind], rng)} ${what} costs ${formatMoney(priceOf(g, cost))}, you have ${formatMoney(g.stats.money)}. Payday in ${weeks} week${weeks === 1 ? '' : 's'}.`;
 };
 
 /* ------------------------------------------------------------------ *

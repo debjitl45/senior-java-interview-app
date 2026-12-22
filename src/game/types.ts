@@ -242,6 +242,21 @@ export interface Perk {
 
 export type ActivityId = 'grind' | 'recharge' | 'network' | 'impress' | 'present' | 'date';
 
+/** Which jokes play when Sachin can't pay for something. */
+export type SpendKind = 'date' | 'trip' | 'general';
+
+/** One priced way to do an activity, e.g. a café date or a rooftop dinner. */
+export interface ActivityPlan {
+  id: string;
+  emoji: string;
+  name: string;
+  desc: string;
+  /** ₹ thousands spent. */
+  cost: number;
+  effects: StatEffects;
+  xp: number;
+}
+
 export interface Activity {
   id: ActivityId;
   emoji: string;
@@ -251,6 +266,8 @@ export interface Activity {
   xp: number;
   /** Flag that must be set for the activity to show (e.g. the romance arc). */
   requires?: string;
+  /** Priced plans to pick from, cheapest first. `effects` and `xp` above mirror the cheapest. */
+  plans?: ActivityPlan[];
 }
 
 export type OpportunitySpecial = 'referral' | 'mock' | 'hackathon' | 'recruiter';
@@ -262,8 +279,10 @@ export interface Opportunity {
   title: string;
   body: string;
   ap: number;
-  /** ₹ thousands spent. */
+  /** ₹ thousands spent. Can't be taken without the balance to cover it. */
   cost?: number;
+  /** Picks the jokes for a balance that's too low. Default 'general'. */
+  spend?: SpendKind;
   effects: StatEffects;
   xp: number;
   special?: OpportunitySpecial;
@@ -310,7 +329,22 @@ export type CastId =
   | 'shreya'
   | 'karthik'
   | 'sam'
-  | 'tanvi';
+  | 'tanvi'
+  /* People on the dating app (data/dating.ts). */
+  | 'kavya'
+  | 'isha'
+  | 'naina'
+  | 'tara'
+  | 'zoya'
+  | 'aditi'
+  | 'leela'
+  | 'sana'
+  | 'divya'
+  | 'anjali'
+  | 'farah'
+  | 'nikita'
+  /** Stand-in for whoever Sachin met on the app; swapped for the real person before a scene plays. */
+  | 'match';
 
 export interface CastMember {
   id: CastId;
@@ -333,6 +367,8 @@ export interface ScenarioChoice {
   effects: StatEffects;
   /** Stat-gated dialogue option, RPG style. */
   requires?: StatGate;
+  /** ₹ thousands this choice costs. Keep at least one decent choice free, so a broke player isn't stuck. */
+  cost?: number;
   setFlags?: string[];
   clearFlags?: string[];
 }
@@ -357,6 +393,8 @@ export interface Scenario {
   /** Stat thresholds: Sachin's stat must be at least / at most these values. */
   minStats?: StatEffects;
   maxStats?: StatEffects;
+  /** Scenes play once. This one may come back, after a few weeks, while these stats are reached. */
+  againAt?: StatEffects;
   weight?: number;
 }
 
@@ -418,6 +456,8 @@ export interface DecisionRecord {
   verdict: Verdict;
   tone: Tone | null;
   effects: StatEffects;
+  /** Who he was seeing, for love-life scenes with someone from the app. */
+  partner?: CastId;
 }
 
 export interface RecapLine {
@@ -456,6 +496,31 @@ export interface Ending {
   text: string;
   /** How to reach it — shown for locked endings in the gallery. */
   hint: string;
+}
+
+/* ------------------------------------------------------------------ *
+ * Love life
+ * ------------------------------------------------------------------ */
+
+export interface DatingMatch {
+  id: CastId;
+  /** She unmatches after this week if there's still no first date. */
+  expiresWeek: number;
+  /** How well the opening line went. Missing until Sachin has said something. */
+  opener?: 'best' | 'okay';
+}
+
+export interface DatingState {
+  /** Week the current deck was dealt: one session per week. */
+  week: number;
+  /** Profiles still to look at, top card first. */
+  deck: CastId[];
+  likesLeft: number;
+  matches: DatingMatch[];
+  /** Profiles already shown, so a new deck starts with new faces. */
+  seen: CastId[];
+  /** Who Sachin is with (or was with last) from the app. Null means the love life is Riya's story. */
+  partner: CastId | null;
 }
 
 export type RomanceOutcome = 'engaged' | 'together' | 'split' | null;
@@ -501,6 +566,10 @@ export interface GameState {
   /** Index into history.interviews for the reaction screen. */
   lastInterview: number | null;
   weekend: { scenarioId: string | null; recap: WeekRecap | null } | null;
+  /** Dating app and current partner. Missing in saves from before the app existed. */
+  dating?: DatingState;
+  /** Who turned down a date this week. Cleared every week. */
+  saidNo?: CastId[];
   /** Set once Sachin accepts an offer: he serves notice before the ending. */
   notice: { company: CompanyId; pkg: number; weeksLeft: number } | null;
   ending: EndingState | null;
