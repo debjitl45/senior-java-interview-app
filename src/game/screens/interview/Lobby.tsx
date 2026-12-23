@@ -3,7 +3,7 @@ import { DoorOpen } from 'lucide-react';
 import type { InterviewSession } from '../../types';
 import { getCompany } from '../../data/companies';
 import { ARRIVAL, RIVALS } from '../../data/pressure';
-import { BUFF_META, PASS_MARK, ROUND_LENGTH, bpm, formatPkg } from '../../engine';
+import { BUFF_META, HR_VETO, PASS_MARK, ROUND_LENGTH, bpm, formatPkg, levelMix, levelsFor } from '../../engine';
 import { Btn, CompanyMark, brandText, useHotkeys } from '../../kit';
 import type { GameActions } from '../../useGame';
 import { Tappable } from '../../../components/ui';
@@ -114,7 +114,7 @@ export const Lobby: React.FC<{ session: InterviewSession; actions: GameActions }
           {[
             { p: c.interviewer, r: 'Round 1 · Tech screen', d: 'Questions 1–5' },
             { p: c.barRaiser, r: 'Round 2 · Bar raiser', d: `Questions 6–${ROUND_LENGTH}` },
-            { p: c.hr, r: 'Round 3 · HR & culture', d: 'Two conversations' },
+            { p: c.hr, r: 'Round 3 · HR & culture', d: `${session.hrIds.length} questions` },
           ].map(({ p, r, d }) => (
             <div key={r} className="rounded-2xl border border-white/[0.08] bg-white/[0.03] p-3">
               <div className="truncate text-[12.5px] font-bold text-white">{p.name}</div>
@@ -125,8 +125,8 @@ export const Lobby: React.FC<{ session: InterviewSession; actions: GameActions }
           ))}
         </div>
         <p className="mt-3 text-[11.5px] text-[var(--muted)]">
-          Get {PASS_MARK}/{ROUND_LENGTH} right in the technical rounds for an offer ({formatPkg(c, c.ctc[0])}–{formatPkg(c, c.ctc[1])}). Expect pressure: silences, “are you
-          sure?”, interruptions. High nerves shorten the clock — take a breath when you need one.
+          <strong className="text-white">Questions: {levelMix(levelsFor(c, session.buffs.includes('headhunted')))}.</strong> Get {PASS_MARK}/{ROUND_LENGTH} right in the technical rounds for an offer ({formatPkg(c, c.ctc[0])}–{formatPkg(c, c.ctc[1])}). Expect pressure: silences, “are you
+          sure?”, interruptions. High nerves shorten the clock — take a breath when you need one. {HR_VETO} red flags with HR end it, whatever the score.
         </p>
       </section>
 

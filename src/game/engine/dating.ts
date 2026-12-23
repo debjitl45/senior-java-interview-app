@@ -64,6 +64,7 @@ export const castScenario = (s: Scenario, partner: CastId | null): Scenario => {
   const t = (x: string) => withHer(x, CAST[id].name);
   return {
     ...s,
+    location: t(s.location),
     briefing: t(s.briefing),
     prompt: t(s.prompt),
     dialogue: s.dialogue.map((d) => ({ ...d, who: d.who === 'match' ? id : d.who, line: t(d.line) })),

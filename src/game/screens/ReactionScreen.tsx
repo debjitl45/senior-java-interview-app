@@ -26,6 +26,14 @@ const REPLIES: Record<ReactionBucket, { from: string; text: string }[]> = {
   ],
 };
 
+/** Passed the technical rounds, then talked himself out of the job. */
+const VETO_REACTION = {
+  mood: '\u{1F636}',
+  headline: 'It was going so well.',
+  thought: 'All that code, and then someone asked me about myself. We’ll get back to you, they said. I know that tone. I use it on recruiters.',
+  text: 'tech was fire \u{1F525} then HR asked normal human questions \u{1F480}',
+};
+
 const FACE: Record<ReactionBucket, Expression> = { great: 'smile', meh: 'cold', bad: 'worried' };
 
 export const ReactionScreen: React.FC<{ game: GameState; actions: GameActions }> = ({ game, actions }) => {
@@ -43,8 +51,8 @@ export const ReactionScreen: React.FC<{ game: GameState; actions: GameActions }>
   }
 
   const co = getCompany(record.company);
-  const bucket = reactionBucket(record.correct);
-  const r = co.reactions[bucket];
+  const bucket = record.vetoed ? 'bad' : reactionBucket(record.correct);
+  const r = record.vetoed ? VETO_REACTION : co.reactions[bucket];
   const above = record.correct >= PASS_MARK;
 
   return (
@@ -95,7 +103,7 @@ export const ReactionScreen: React.FC<{ game: GameState; actions: GameActions }>
             <div className="rounded-xl bg-white/[0.04] p-2.5">
               <div className="font-display text-2xl leading-none font-black text-white tabular">
                 {record.hrScore}
-                <span className="text-sm text-[var(--dim)]">/2</span>
+                <span className="text-sm text-[var(--dim)]">/{record.hrTotal ?? 2}</span>
               </div>
               <div className="mt-1 text-[10px] font-bold text-[var(--dim)]">HR aced</div>
             </div>
@@ -114,7 +122,9 @@ export const ReactionScreen: React.FC<{ game: GameState; actions: GameActions }>
             <span className="absolute -top-1 h-4 w-0.5 rounded bg-white/70" style={{ left: `${(PASS_MARK / ROUND_LENGTH) * 100}%` }} />
           </div>
           <p className="mt-2 text-[12px] leading-relaxed text-[var(--muted)]">
-            {above
+            {record.vetoed
+              ? `Above the ${PASS_MARK}/${ROUND_LENGTH} line, but HR counted too many red flags. That usually ends one way.`
+              : above
               ? `Above the ${PASS_MARK}/${ROUND_LENGTH} offer line. The verdict lands in the inbox when the week ends.`
               : `Below the ${PASS_MARK}/${ROUND_LENGTH} offer line. A polite rejection is probably on its way.`}
           </p>

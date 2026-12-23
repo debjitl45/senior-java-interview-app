@@ -51,10 +51,10 @@ export const FUNDAMENTALS_QUESTIONS: McqQuestion[] = [
     topic: 'java',
     q: 'The service-company classic: what are final, finally and finalize()?',
     options: [
-      'Three keywords that all declare constants',
-      'final restricts change, finally always runs after try/catch, finalize() was a GC callback (now deprecated)',
-      'finally declares constants, final handles exceptions, finalize() closes files',
-      'Aliases of each other since Java 17',
+      'A constant, a block for exceptions only, a destructor that you call',
+      'A modifier, a block that always runs, an old GC callback',
+      'A modifier, a block that runs on success, a method that frees memory',
+      'Three ways to stop a class from being changed',
     ],
     answer: 1,
     why: 'final: a variable can’t be reassigned, a method can’t be overridden, a class can’t be extended. finally: a block that runs whether or not an exception is thrown. finalize(): an old GC hook, deprecated since Java 9 — use try-with-resources or Cleaner.',
@@ -71,7 +71,7 @@ export const FUNDAMENTALS_QUESTIONS: McqQuestion[] = [
   // ---------------------------------------------------------------- tier 2
   {
     id: 't-2a',
-    tier: 2,
+    tier: 1,
     topic: 'java',
     q: 'You need to store unique elements and also preserve the order in which they were inserted. Which collection?',
     options: ['HashSet', 'TreeSet', 'ArrayList', 'LinkedHashSet'],
@@ -80,7 +80,7 @@ export const FUNDAMENTALS_QUESTIONS: McqQuestion[] = [
   },
   {
     id: 't-2b',
-    tier: 2,
+    tier: 1,
     topic: 'java',
     q: 'What does this print?',
     code: 'System.out.println(10 + 20 + "Java" + 10 + 20);',
@@ -94,10 +94,10 @@ export const FUNDAMENTALS_QUESTIONS: McqQuestion[] = [
     topic: 'process',
     q: 'Two days before UAT, the client asks for a “small” change that touches three modules. What should happen first?',
     options: [
-      'Raise a change request with an impact analysis of effort, timeline and risk',
-      'Implement it overnight without telling anyone',
-      'Refuse — requirements are frozen',
-      'Skip testing to save time',
+      'Raise a change request with the impact on effort and dates',
+      'Build it quietly, because it’s small and the client is waiting',
+      'Refuse, because the requirements were frozen last month',
+      'Add it now, and leave testing the change to UAT',
     ],
     answer: 0,
     why: 'Scope changes go through change management: assess the impact, agree on the new timeline or cost, and get sign-off. Silent heroics lead to blown deadlines and blame; flat refusal damages the relationship.',
@@ -105,7 +105,7 @@ export const FUNDAMENTALS_QUESTIONS: McqQuestion[] = [
   // ---------------------------------------------------------------- tier 3
   {
     id: 't-3a',
-    tier: 3,
+    tier: 1,
     topic: 'db',
     q: 'Which query returns employees earning more than the average salary?',
     options: [
@@ -119,21 +119,21 @@ export const FUNDAMENTALS_QUESTIONS: McqQuestion[] = [
   },
   {
     id: 't-3b',
-    tier: 3,
+    tier: 2,
     topic: 'java',
     q: 'A class overrides equals() but not hashCode(). What happens when “equal” objects are added to a HashSet?',
     options: [
-      'Compilation error',
-      'HashSet throws an IllegalStateException',
-      'Duplicates can be stored, because equal objects land in different buckets',
-      'Everything works perfectly',
+      'The code doesn’t compile',
+      'add() throws an IllegalStateException',
+      'Equal objects can both be stored',
+      'The set falls back to equals() alone',
     ],
     answer: 2,
     why: 'HashSet finds the bucket with hashCode() first and only then calls equals(). The inherited identity hashCode() sends equal objects to different buckets, so equals() is never consulted. Always override both, from the same fields.',
   },
   {
     id: 't-3c',
-    tier: 3,
+    tier: 2,
     topic: 'java',
     q: 'What is the simplest thread-safe Singleton in Java that also survives serialization and reflection attacks?',
     options: [
@@ -148,7 +148,7 @@ export const FUNDAMENTALS_QUESTIONS: McqQuestion[] = [
   // ---------------------------------------------------------------- tier 4
   {
     id: 't-4a',
-    tier: 4,
+    tier: 2,
     topic: 'db',
     q: 'Which transaction isolation level prevents dirty reads but still allows non-repeatable reads?',
     options: ['READ UNCOMMITTED', 'READ COMMITTED', 'REPEATABLE READ', 'SERIALIZABLE'],
@@ -157,7 +157,7 @@ export const FUNDAMENTALS_QUESTIONS: McqQuestion[] = [
   },
   {
     id: 't-4b',
-    tier: 4,
+    tier: 1,
     topic: 'java',
     q: 'What does this print?',
     code: 'String a = "Java";\nString b = "Ja" + "va";\nString c = new String("Java");\nSystem.out.println((a == b) + " " + (a == c));',
@@ -167,14 +167,14 @@ export const FUNDAMENTALS_QUESTIONS: McqQuestion[] = [
   },
   {
     id: 't-4c',
-    tier: 4,
+    tier: 2,
     topic: 'java',
     q: 'In Java 8+, what does HashMap do when one bucket collects too many colliding keys (8 or more, with a table of at least 64)?',
     options: [
-      'Throws a ConcurrentModificationException',
-      'Converts that bucket’s linked list into a red-black tree',
-      'Silently drops the oldest entry',
-      'Switches the whole map to a TreeMap',
+      'It doubles the number of buckets, and nothing else',
+      'It turns that bucket’s list into a red-black tree',
+      'It replaces the whole map with a TreeMap',
+      'It moves the extra keys to the next free bucket',
     ],
     answer: 1,
     why: 'This is treeification (TREEIFY_THRESHOLD = 8, MIN_TREEIFY_CAPACITY = 64). Lookups in that bucket drop from O(n) to O(log n), which also blunts hash-flooding attacks. With a smaller table, it resizes instead.',

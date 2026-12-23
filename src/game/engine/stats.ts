@@ -24,7 +24,39 @@ export const romanceActive = (g: GameState) => g.flags.includes('romance') && !g
 
 export const meetsGate = (g: GameState, gate?: StatGate) => !gate || g.stats[gate.stat] >= gate.min;
 
-/** Perk-adjusted version of a stat change, before it is applied. */
+/**
+ * What one more point costs. The first half of a stat is quick; the last stretch to 100 takes
+ * weeks of doing little else. Energy is a budget and money is money, so neither gets harder.
+ */
+const CLIMB: [below: number, cost: number][] = [
+  [50, 1],
+  [65, 1.5],
+  [80, 2.25],
+  [90, 3.5],
+  [100, 5],
+];
+const ROMANCE_CLIMB: [below: number, cost: number][] = [
+  [60, 1],
+  [80, 1.5],
+  [100, 2],
+];
+
+/** How far a gain really gets, starting from the current value. */
+export const climb = (k: StatKey, from: number, gain: number): number => {
+  if (k === 'energy' || k === 'money') return gain;
+  const steps = k === 'romance' ? ROMANCE_CLIMB : CLIMB;
+  let left = gain;
+  let v = from;
+  while (v < 100) {
+    const cost = steps.find(([below]) => v < below)![1];
+    if (left < cost / 2) break;
+    left -= cost;
+    v++;
+  }
+  return v - from;
+};
+
+/** What a stat change really does: perks soften losses, and gains shrink near the top. */
 export const adjustEffects = (g: GameState, e: StatEffects): StatEffects => {
   const out: StatEffects = {};
   for (const k of Object.keys(e) as StatKey[]) {
@@ -32,6 +64,7 @@ export const adjustEffects = (g: GameState, e: StatEffects): StatEffects => {
     if (k === 'sanity' && d < 0 && hasPerk(g, 'zen')) d = Math.round(d * 0.7);
     if (k === 'reputation' && d < 0 && hasPerk(g, 'teflon')) d = Math.round(d * 0.7);
     if (k === 'money' && d < 0 && hasPerk(g, 'frugal')) d = round1(d * 0.5);
+    if (d > 0) d = climb(k, g.stats[k], d);
     if (d) out[k] = d;
   }
   return out;
@@ -49,6 +82,26 @@ export const applyEffects = (g: GameState, e: StatEffects): { stats: Stats; appl
     if (change) applied[k] = change;
   }
   return { stats, applied };
+};
+
+/** Stats that fade when a week goes by without using them, and the activity that keeps each one sharp. */
+const PRACTICE: [StatKey, ActivityId][] = [
+  ['skill', 'grind'],
+  ['charisma', 'present'],
+  ['reputation', 'impress'],
+  ['network', 'network'],
+];
+export const RUST_FROM = 75;
+
+/** What a week without the matching activity costs: 1 point from 75, 2 from 85. */
+export const rust = (g: GameState): StatEffects => {
+  const out: StatEffects = {};
+  for (const [k, activity] of PRACTICE) {
+    const v = g.stats[k];
+    if (v < RUST_FROM || g.activities.includes(activity)) continue;
+    out[k] = v >= 85 ? -2 : -1;
+  }
+  return out;
 };
 
 export const mergeEffects = (a: StatEffects, b: StatEffects): StatEffects => {

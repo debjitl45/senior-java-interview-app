@@ -155,10 +155,10 @@ export const HomeTab: React.FC<Props> = ({ game, actions, onActivity, onDatingAp
                     <div className="text-[9.5px] font-bold tracking-wider text-[var(--dim)] uppercase">
                       ★★★ reward{fresh ? ` · ${fresh} new` : ''}
                     </div>
-                    <DeltaChips effects={missionEffects(game, id, 3)} />
+                    <DeltaChips effects={adjustEffects(game, missionEffects(game, id, 3))} />
                   </div>
                 ) : (
-                  <DeltaChips effects={activityEffects(game, id)} />
+                  <DeltaChips effects={adjustEffects(game, activityEffects(game, id))} />
                 )}
               </Tappable>
             );

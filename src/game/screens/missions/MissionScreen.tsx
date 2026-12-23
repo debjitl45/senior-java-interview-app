@@ -3,7 +3,7 @@ import { ArrowRight, ChevronDown, Crosshair, FileText, Timer, X } from 'lucide-r
 import type { GameState } from '../../types';
 import type { Mission, Stars } from '../../data/missions';
 import { ACTIVITIES } from '../../data/progression';
-import { STEP_POINTS, missionEffects, missionMaxPoints, missionXp, starsFor } from '../../engine';
+import { STEP_POINTS, adjustEffects, missionEffects, missionMaxPoints, missionXp, starsFor } from '../../engine';
 import { Btn, DeltaChips, Typewriter, useCountdown, useHotkeys } from '../../kit';
 import type { ConfirmOptions } from '../hub/InboxTab';
 import { ChoiceStep, IntelBlock, OrderStep, SpotStep } from './steps';
@@ -75,8 +75,8 @@ export const MissionScreen: React.FC<Props> = ({ mission, game, onCollect, onLea
   const max = missionMaxPoints(mission);
   const stars = starsFor(points, max);
   const activity = ACTIVITIES[mission.activity];
-  const best = missionEffects(game, mission.activity, 3);
-  const worst = missionEffects(game, mission.activity, 0);
+  const best = adjustEffects(game, missionEffects(game, mission.activity, 3));
+  const worst = adjustEffects(game, missionEffects(game, mission.activity, 0));
   const step = mission.steps[index];
   const last = index === mission.steps.length - 1;
 
@@ -292,7 +292,7 @@ export const MissionScreen: React.FC<Props> = ({ mission, game, onCollect, onLea
             <div className="ops-frame p-4">
               <div className="ops-label mb-2">Rewards</div>
               <div className="flex flex-wrap items-center justify-center gap-2">
-                <DeltaChips effects={missionEffects(game, mission.activity, stars)} />
+                <DeltaChips effects={adjustEffects(game, missionEffects(game, mission.activity, stars))} />
                 <span className="rounded-md bg-sky-400/12 px-1.5 py-0.5 text-[10px] font-bold text-sky-200">+{missionXp(stars)} XP</span>
               </div>
               {mission.activity === 'network' && stars === 3 && <p className="mt-2 text-[11px] text-amber-200">Three stars: this contact may turn into an interview invite.</p>}

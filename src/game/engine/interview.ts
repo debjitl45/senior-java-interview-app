@@ -1,6 +1,7 @@
 import type {
   BuffId,
   Company,
+  CompanyId,
   CompanyKind,
   Difficulty,
   GameState,
@@ -20,19 +21,60 @@ import { HR_QUESTIONS, getHrQuestion } from '../data/hr';
 import { LETTERS, PASS_MARK, ROUND_LENGTH, clamp, round1, sample, shuffle, weightedPick, type Rng } from './core';
 import { hasPerk } from './stats';
 
-/** KBC pacing: a clock on the early questions, none on the boss questions. */
+/** A clock on everything except the boss questions. */
 export const TIERS: { label: string; seconds: number | null }[] = [
   { label: 'Warm-up', seconds: 45 },
   { label: 'Easy', seconds: 45 },
   { label: 'Medium', seconds: 60 },
-  { label: 'Hard', seconds: 60 },
+  { label: 'Hard', seconds: 75 },
   { label: 'Boss', seconds: null },
 ];
 
 /** Round 1 (tech screen) is the first five questions; round 2 (bar raiser) the rest. */
 export const ROUND_SPLIT = 5;
 
-const SLOTS: Difficulty[] = [0, 0, 1, 1, 2, 2, 3, 3, 4, 4];
+/**
+ * What each kind of company really asks, question by question. Product giants open at medium.
+ * Banks allow a couple of easy ones, then climb. Service companies are half easy, half medium
+ * with a few hard ones at the end.
+ */
+const KIND_LEVELS: Record<CompanyKind, Difficulty[]> = {
+  product: [2, 2, 2, 3, 3, 3, 3, 3, 4, 4],
+  bank: [1, 1, 2, 2, 2, 2, 3, 3, 3, 3],
+  startup: [1, 2, 2, 2, 2, 3, 3, 3, 3, 4],
+  telecom: [1, 1, 2, 2, 2, 2, 2, 3, 3, 3],
+  service: [0, 1, 1, 1, 2, 2, 2, 2, 3, 3],
+  lala: [0, 0, 1, 1, 2, 2, 3, 3, 4, 4],
+};
+
+/** Companies whose loop is harder or easier than their neighbours'. */
+const COMPANY_LEVELS: Partial<Record<CompanyId, Difficulty[]>> = {
+  goldmine: [1, 2, 2, 2, 3, 3, 3, 3, 4, 4],
+  hpacket: [2, 2, 2, 2, 2, 3, 3, 3, 3, 4],
+  salesfarce: [2, 2, 2, 2, 3, 3, 3, 3, 3, 4],
+  paytym: [1, 1, 2, 2, 2, 2, 3, 3, 3, 3],
+};
+
+/** The difficulty of each question. A headhunted candidate gets everything one level up. */
+export const levelsFor = (c: Company, headhunted = false): Difficulty[] => {
+  const levels = COMPANY_LEVELS[c.id] ?? KIND_LEVELS[c.kind];
+  return headhunted ? levels.map((t) => Math.min(4, t + 1) as Difficulty) : levels;
+};
+
+/** "2 easy, 4 medium, 4 hard" */
+export const levelMix = (levels: Difficulty[]): string =>
+  TIERS.map((t, i) => ({ n: levels.filter((l) => l === i).length, label: t.label.toLowerCase() }))
+    .filter((x) => x.n)
+    .map((x) => `${x.n} ${x.label}`)
+    .join(', ');
+
+/** HR questions per interview. Big companies dig deeper. */
+const HR_COUNT: Record<CompanyKind, number> = { product: 5, bank: 5, startup: 4, telecom: 4, service: 4, lala: 3 };
+
+export const hrCountFor = (c: Company, headhunted = false): number => HR_COUNT[c.kind] + (headhunted ? 1 : 0);
+
+/** This many red flags in the HR round and they pass on him, whatever the technical score. */
+export const HR_VETO = 3;
 
 export const BUFF_META: Record<BuffId, { emoji: string; label: string; desc: string; good: boolean }> = {
   sharp: { emoji: '\u{1F9E0}', label: 'Sharp', desc: 'Skill 65+: an extra “Clarify” lifeline that removes one wrong option.', good: true },
@@ -40,19 +82,21 @@ export const BUFF_META: Record<BuffId, { emoji: string; label: string; desc: str
   referred: { emoji: '\u{1F39F}️', label: 'Referred', desc: 'Someone vouched for you: the panel starts warmer (+10 impression).', good: true },
   mock: { emoji: '\u{1F3AF}', label: 'Mock-ready', desc: 'Your mock interview pays off: one more “Clarify” lifeline.', good: true },
   clutch: { emoji: '⏱️', label: 'Clutch', desc: 'Perk: +10 seconds on every clock.', good: true },
+  headhunted: { emoji: '\u{1F525}', label: 'Headhunted', desc: 'They came for the legend: every question one level harder, one more HR question, a colder start. Offers pay 10% more.', good: false },
   exhausted: { emoji: '\u{1F634}', label: 'Exhausted', desc: 'Energy under 25: every clock is 15 seconds shorter.', good: false },
   anxious: { emoji: '\u{1F630}', label: 'Anxious', desc: 'Sanity under 30: clocks 10 seconds shorter and a colder start.', good: false },
 };
 
-export const IMPRESSION = { correct: 6, wrong: -6, timeout: -8, hrBest: 12, hrGated: 18, hrOkay: 3, hrBad: -12 };
+export const IMPRESSION = { correct: 6, wrong: -6, timeout: -8, hrBest: 6, hrGated: 9, hrOkay: 0, hrBad: -9 };
 
-export const computeBuffs = (g: GameState, referral: boolean): BuffId[] => {
+export const computeBuffs = (g: GameState, referral: boolean, headhunted = false): BuffId[] => {
   const b: BuffId[] = [];
   if (g.stats.skill >= 65) b.push('sharp');
   if (g.stats.charisma >= 60) b.push('charming');
   if (referral) b.push('referred');
   if (g.buffs.mock > 0) b.push('mock');
   if (hasPerk(g, 'clutch')) b.push('clutch');
+  if (headhunted) b.push('headhunted');
   if (g.stats.energy < 25) b.push('exhausted');
   if (g.stats.sanity < 30) b.push('anxious');
   return b;
@@ -147,8 +191,8 @@ const PRESSURE_STYLE: Record<CompanyKind, Partial<Record<PressureKind, number>>>
 
 const PRESSURE_COUNT: Record<Tier, number> = { S: 5, A: 4, B: 3, C: 3 };
 
-/** One pressure move on some questions (never the first). Rapid fire only lands where both questions have a clock. */
-export const pressureScript = (c: Company, rng: Rng): (PressureKind | null)[] => {
+/** One pressure move on some questions (never the first). Rapid fire only lands on medium questions or easier. */
+export const pressureScript = (c: Company, rng: Rng, levels: Difficulty[] = levelsFor(c)): (PressureKind | null)[] => {
   const script: (PressureKind | null)[] = Array(ROUND_LENGTH).fill(null);
   const style = PRESSURE_STYLE[c.kind];
   const kinds = Object.keys(style) as PressureKind[];
@@ -156,7 +200,7 @@ export const pressureScript = (c: Company, rng: Rng): (PressureKind | null)[] =>
   for (const i of shuffle([1, 2, 3, 4, 5, 6, 7, 8, 9], rng)) {
     if (placed >= PRESSURE_COUNT[c.tier]) break;
     const options = kinds.filter(
-      (k) => (k !== 'rapid' || (i <= 6 && script[i - 1] !== 'rapid' && script[i + 1] !== 'rapid')) && (k !== 'director' || (i >= 3 && !script.includes('director'))),
+      (k) => (k !== 'rapid' || (i < ROUND_LENGTH - 1 && levels[i] <= 2 && levels[i + 1] <= 2 && script[i - 1] !== 'rapid' && script[i + 1] !== 'rapid')) && (k !== 'director' || (i >= 3 && !script.includes('director'))),
     );
     const k = weightedPick(options, (o) => style[o] ?? 0, rng);
     if (!k) continue;
@@ -173,16 +217,16 @@ export const isRapid = (s: InterviewSession, index: number): boolean => s.script
  * Building a session
  * ------------------------------------------------------------------ */
 
-/** Two questions per difficulty, weighted toward the company's topics and away from repeats. */
-export const pickQuestions = (c: Company, seen: string[], rng: Rng): string[] => {
+/** One question per slot of the company's ladder: its own classics first, then its topics, avoiding repeats. */
+export const pickQuestions = (c: Company, seen: string[], rng: Rng, levels: Difficulty[] = levelsFor(c)): string[] => {
   const ids: string[] = [];
-  for (const tier of SLOTS) {
+  for (const tier of levels) {
     const pool = QUESTION_POOL.filter(
       (q) => q.tier === tier && !ids.includes(q.id) && (!q.companies || q.companies.includes(c.id)),
     );
     const weight = (q: McqQuestion) => {
       let w = c.topics[q.topic] ?? 0;
-      if (q.companies) w = Math.max(w, 1) * 3;
+      if (q.companies) w = Math.max(w, 2) * 3;
       return seen.includes(q.id) ? w * 0.15 : w;
     };
     const pick =
@@ -193,31 +237,40 @@ export const pickQuestions = (c: Company, seen: string[], rng: Rng): string[] =>
   return ids;
 };
 
-export const pickHr = (seen: string[], rng: Rng): string[] => {
-  const fresh = shuffle(HR_QUESTIONS.filter((q) => !seen.includes(q.id)), rng);
-  const stale = shuffle(HR_QUESTIONS.filter((q) => seen.includes(q.id)), rng);
-  return [...fresh, ...stale].slice(0, 2).map((q) => q.id);
+/** Unasked questions first, and the ones this kind of company is known for before the general ones. */
+export const pickHr = (seen: string[], rng: Rng, c: Company, count = hrCountFor(c)): string[] => {
+  const left = HR_QUESTIONS.filter((q) => !q.kinds || q.kinds.includes(c.kind));
+  const ids: string[] = [];
+  while (ids.length < count && left.length) {
+    const q = weightedPick(left, (x) => (x.kinds ? 3 : 1) * (seen.includes(x.id) ? 0.05 : 1), rng)!;
+    ids.push(q.id);
+    left.splice(left.indexOf(q), 1);
+  }
+  return ids;
 };
 
 export const createSession = (g: GameState, invite: Mail, rng: Rng): InterviewSession => {
   const c = getCompany(invite.company!);
-  const buffs = computeBuffs(g, !!invite.referral);
+  // A stat at 100 walks into the room before he does.
+  const headhunted = !!invite.hard || g.stats.skill >= 100 || g.stats.charisma >= 100;
+  const buffs = computeBuffs(g, !!invite.referral, headhunted);
   const nerves = startingNerves(g, c, buffs);
+  const levels = levelsFor(c, headhunted);
   return {
     company: c.id,
     mailId: invite.id,
     stage: 'lobby',
-    questionIds: pickQuestions(c, g.seen.questions, rng),
+    questionIds: pickQuestions(c, g.seen.questions, rng, levels),
     answers: [],
     lifelines: lifelinesFor(g, buffs),
     used: [],
     buffs,
-    impression: clamp(50 + (buffs.includes('referred') ? 10 : 0) - (buffs.includes('anxious') ? 5 : 0)),
-    hrIds: pickHr(g.seen.hr, rng),
+    impression: clamp(50 + (buffs.includes('referred') ? 10 : 0) - (buffs.includes('anxious') ? 5 : 0) - (headhunted ? 8 : 0)),
+    hrIds: pickHr(g.seen.hr, rng, c, hrCountFor(c, headhunted)),
     hrAnswers: [],
     nerves,
     peakNerves: nerves,
-    script: pressureScript(c, rng),
+    script: pressureScript(c, rng, levels),
     fired: [],
     director: null,
     breaths: BREATHS,
@@ -297,6 +350,12 @@ export const hrScore = (s: InterviewSession): number =>
     return q?.choices.find((c) => c.id === choiceId)?.verdict === 'best' ? n + 1 : n;
   }, 0);
 
+const hrVerdicts = (s: InterviewSession) => s.hrAnswers.map((choiceId, i) => getHrQuestion(s.hrIds[i])?.choices.find((c) => c.id === choiceId)?.verdict);
+
+export const redFlags = (s: InterviewSession): number => hrVerdicts(s).filter((v) => v === 'bad').length;
+
+export const hrVeto = (s: InterviewSession): boolean => redFlags(s) >= HR_VETO;
+
 /** The ten-rung package ladder; rungs 7–10 are real offers. */
 export const ladderFor = (c: Company): number[] => {
   const [lo, hi] = c.ctc;
@@ -311,7 +370,7 @@ export const ladderFor = (c: Company): number[] => {
 /** The rung sets the base; the interviewer's impression and charm move it. */
 export const offerPackage = (c: Company, correct: number, impression: number, buffs: BuffId[]): number => {
   const base = ladderFor(c)[Math.min(Math.max(correct, 1), ROUND_LENGTH) - 1];
-  const mult = (0.9 + impression / 500) * (buffs.includes('charming') ? 1.05 : 1);
+  const mult = (0.9 + impression / 500) * (buffs.includes('charming') ? 1.05 : 1) * (buffs.includes('headhunted') ? 1.1 : 1);
   return round1(base * mult);
 };
 
@@ -319,7 +378,7 @@ export const reactionBucket = (correct: number): ReactionBucket =>
   correct >= 8 ? 'great' : correct >= 6 ? 'meh' : 'bad';
 
 /** How the interview itself changes Sachin, good or bad. */
-export const interviewAftermath = (c: Company, correct: number, impression: number, peakNerves = 50): { effects: StatEffects; xp: number } => {
+export const interviewAftermath = (c: Company, correct: number, impression: number, peakNerves = 50, headhunted = false, vetoed = false): { effects: StatEffects; xp: number } => {
   const effects: StatEffects = {
     energy: -15,
     // Every interview teaches something — rough ones teach more.
@@ -327,19 +386,25 @@ export const interviewAftermath = (c: Company, correct: number, impression: numb
     network: 1,
     // Time off for interviews gets noticed, a little.
     reputation: -1,
-    sanity: correct >= 8 ? 8 : correct >= PASS_MARK ? 4 : correct >= 5 ? -4 : -10,
+    // Losing it in the HR round, after all those right answers, hurts more than a bad score.
+    sanity: vetoed ? -8 : correct >= 8 ? 8 : correct >= PASS_MARK ? 4 : correct >= 5 ? -4 : -10,
   };
+  // The story about him was bigger than the interview. Everyone hears how it ended.
+  if (headhunted) {
+    if (correct >= PASS_MARK && !vetoed) effects.reputation = 3;
+    else Object.assign(effects, { skill: -5, reputation: -6 });
+  }
   if (c.stats.toxicity >= 4) {
     effects.sanity = (effects.sanity ?? 0) - 4;
     effects.energy = (effects.energy ?? 0) - 5;
   }
-  if (impression >= 70) effects.charisma = 3;
-  else if (impression <= 30) effects.charisma = -2;
+  if (vetoed || impression <= 30) effects.charisma = -2;
+  else if (impression >= 70) effects.charisma = 3;
   if (c.payUnit === 'month') effects.money = -1;
   // A panic attack in the hot seat follows you home; staying cool builds confidence.
   if (peakNerves >= 90) effects.sanity = (effects.sanity ?? 0) - 2;
   else if (peakNerves <= 40) effects.charisma = (effects.charisma ?? 0) + 1;
-  return { effects, xp: 20 + correct * 8 + (impression >= 70 ? 20 : 0) };
+  return { effects, xp: 20 + correct * 8 + (impression >= 70 && !vetoed ? 20 : 0) };
 };
 
 export const impressionFace = (impression: number): string =>

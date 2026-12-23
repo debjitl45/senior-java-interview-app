@@ -154,6 +154,8 @@ export interface HrQuestion {
   id: string;
   q: string;
   choices: HrChoice[];
+  /** Mostly asked by these kinds of company, and never by the others. Everyone asks it when missing. */
+  kinds?: CompanyKind[];
 }
 
 export type LifelineKind = 'fifty' | 'senior' | 'poll' | 'clarify';
@@ -167,7 +169,7 @@ export interface LifelineUse {
   poll?: number[];
 }
 
-export type BuffId = 'sharp' | 'charming' | 'exhausted' | 'anxious' | 'referred' | 'mock' | 'clutch';
+export type BuffId = 'sharp' | 'charming' | 'exhausted' | 'anxious' | 'referred' | 'mock' | 'clutch' | 'headhunted';
 
 export type InterviewStage = 'lobby' | 'tech' | 'hr' | 'done';
 
@@ -396,6 +398,10 @@ export interface Scenario {
   /** Scenes play once. This one may come back, after a few weeks, while these stats are reached. */
   againAt?: StatEffects;
   weight?: number;
+  /** No clean way out: every answer sounds reasonable and even the best one costs something. */
+  hard?: boolean;
+  /** Plays as soon as this stat reaches 100, and always takes some of it back. */
+  peak?: StatKey;
 }
 
 /* ------------------------------------------------------------------ *
@@ -417,7 +423,11 @@ export interface Mail {
   /** Invites and offers lapse after this week. */
   expiresWeek?: number;
   referral?: boolean;
+  /** Headhunted after a stat reached 100: a harder interview for a better package. */
+  hard?: boolean;
   correct?: number;
+  /** Rejected by HR despite a passing technical score. */
+  vetoed?: boolean;
   /** Offered package in the company's pay unit. */
   pkg?: number;
   status?: OfferStatus;
@@ -439,7 +449,11 @@ export interface InterviewRecord {
   correct: number;
   impression: number;
   hrScore: number;
+  /** HR questions asked. Older saves had two. */
+  hrTotal?: number;
   passed: boolean;
+  /** The technical score was enough, but the HR round wasn't. */
+  vetoed?: boolean;
   /** Results land in the inbox at the end of the week. */
   revealed: boolean;
   pkg?: number;

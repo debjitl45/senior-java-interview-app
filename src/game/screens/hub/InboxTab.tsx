@@ -3,7 +3,7 @@ import { ArrowLeft, Handshake, Lightbulb, MailOpen, Play, TriangleAlert, X } fro
 import type { CompanyId, GameState, Mail } from '../../types';
 import { getCompany } from '../../data/companies';
 import { getFlavorMail, type MailTone } from '../../data/mails';
-import { NOTICE_WEEKS, PASS_MARK, ROUND_LENGTH, companyRecord, formatPkg, negotiationChance } from '../../engine';
+import { HR_VETO, NOTICE_WEEKS, PASS_MARK, ROUND_LENGTH, companyRecord, formatPkg, hrCountFor, levelMix, levelsFor, negotiationChance } from '../../engine';
 import { Avatar, Btn, CompanyMark, StatsList } from '../../kit';
 import type { GameActions } from '../../useGame';
 import { Letter } from '../Letter';
@@ -94,6 +94,14 @@ const InviteBody: React.FC<{ mail: Mail; game: GameState; actions: GameActions }
           <p key={i}>{p}</p>
         ))}
       </div>
+      {mail.hard && (
+        <div className="rounded-2xl border border-amber-300/30 bg-amber-300/[0.07] p-3.5">
+          <div className="text-[11px] font-bold tracking-wide text-amber-200 uppercase">{'\u{1F525}'} Headhunted</div>
+          <p className="mt-0.5 text-[12.5px] leading-relaxed text-[var(--muted)]">
+            They’ve heard that Sachin is the best, and they’ve prepared for it. Every question is one level harder. A pass pays 10% more. A fail gets talked about.
+          </p>
+        </div>
+      )}
       {c.invite.redFlags && (
         <div className="flex gap-2.5 rounded-2xl border border-rose-400/25 bg-rose-400/[0.07] p-3.5">
           <TriangleAlert className="mt-0.5 h-4 w-4 shrink-0 text-rose-300" />
@@ -160,8 +168,8 @@ const InviteBody: React.FC<{ mail: Mail; game: GameState; actions: GameActions }
           ))}
         </div>
         <p className="mt-3 text-[11.5px] text-[var(--muted)]">
-          {ROUND_LENGTH} technical questions, harder every two. {PASS_MARK}/{ROUND_LENGTH} earns the offer; the HR round and the panel’s impression set the
-          package. Offer range: {formatPkg(c, c.ctc[0])} – {formatPkg(c, c.ctc[1])}.
+          {ROUND_LENGTH} technical questions: {levelMix(levelsFor(c, mail.hard))}. {PASS_MARK}/{ROUND_LENGTH} earns the offer. Then {hrCountFor(c, mail.hard)} HR questions, where {HR_VETO} red
+          flags cost him the job. The panel’s impression sets the package. Offer range: {formatPkg(c, c.ctc[0])} – {formatPkg(c, c.ctc[1])}.
         </p>
       </section>
       {mail.status === 'open' ? (
@@ -324,7 +332,7 @@ export const InboxTab: React.FC<Props> = ({ game, actions, openId, setOpenId, as
                   {open.kind === 'offer' && <OfferBody mail={open} game={game} actions={actions} askConfirm={askConfirm} />}
                   {open.kind === 'rejection' && (
                     <>
-                      <Letter company={open.company!} offer={false} correct={open.correct ?? 0} />
+                      <Letter company={open.company!} offer={false} correct={open.correct ?? 0} vetoed={open.vetoed} />
                       <p className="text-center text-[11.5px] text-[var(--dim)]">
                         {getCompany(open.company!).name} will consider you again from week {companyRecord(game, open.company!).until ?? game.week}.
                       </p>

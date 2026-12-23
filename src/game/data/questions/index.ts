@@ -11,6 +11,8 @@ import { DB_QUESTIONS } from './db';
 import { WEB_CLOUD_QUESTIONS } from './web-cloud';
 import { FINANCE_QUESTIONS } from './finance';
 import { BASICS_QUESTIONS } from './basics';
+import { SIGNATURE_QUESTIONS } from './signature';
+import { DEEP_QUESTIONS } from './deep';
 
 /** Every technical question; companies draw from it by topic and difficulty. */
 export const QUESTION_POOL: McqQuestion[] = [
@@ -26,6 +28,8 @@ export const QUESTION_POOL: McqQuestion[] = [
   ...WEB_CLOUD_QUESTIONS,
   ...FINANCE_QUESTIONS,
   ...BASICS_QUESTIONS,
+  ...SIGNATURE_QUESTIONS,
+  ...DEEP_QUESTIONS,
 ];
 
 const BY_ID: Record<string, McqQuestion> = Object.fromEntries(QUESTION_POOL.map((q) => [q.id, q]));

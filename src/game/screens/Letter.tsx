@@ -14,7 +14,9 @@ export const Letter: React.FC<{
   correct: number;
   pkg?: number;
   negotiated?: 'won' | 'lost';
-}> = ({ company, offer, correct, pkg, negotiated }) => {
+  /** Enough right answers, but too many red flags with HR. */
+  vetoed?: boolean;
+}> = ({ company, offer, correct, pkg, negotiated, vetoed }) => {
   const co = getCompany(company);
   const body = offer ? co.offer.body : co.rejection.body;
 
@@ -79,7 +81,7 @@ export const Letter: React.FC<{
         </>
       ) : (
         <p className="paper-muted mt-4 rounded-xl border paper-rule bg-white/60 p-3 text-[12px]">
-          Interview score: <strong className="text-gray-800">{correct}/{ROUND_LENGTH}</strong> · needed {PASS_MARK} to clear.
+          Interview score: <strong className="text-gray-800">{correct}/{ROUND_LENGTH}</strong> · {vetoed ? 'enough to clear. HR’s note says “not a culture fit”.' : `needed ${PASS_MARK} to clear.`}
         </p>
       )}
 

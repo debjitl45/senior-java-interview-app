@@ -192,7 +192,7 @@ export const EndingScreen: React.FC<Props> = ({ game, onNewGame, onExit }) => {
                 <div className="min-w-0 flex-1">
                   <div className="truncate text-[13px] font-bold text-white">{co.name}</div>
                   <div className="truncate text-[10.5px] text-[var(--dim)]">
-                    Week {r.week} · HR {r.hrScore}/2 · impression {r.impression}
+                    Week {r.week} · HR {r.hrScore}/{r.hrTotal ?? 2} · impression {r.impression}
                   </div>
                 </div>
                 <div className="text-right">

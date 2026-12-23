@@ -10,6 +10,8 @@ export const BASE_AP = 3;
 export const PASS_MARK = 7;
 export const ROUND_LENGTH = 10;
 export const DECISION_SECONDS = 30;
+/** Hard scenes have four plausible answers to read. */
+export const HARD_DECISION_SECONDS = 40;
 export const MAX_APPLICATIONS = 3;
 /** Weeks an invite stays valid after it arrives. */
 export const INVITE_TTL = 2;
@@ -53,6 +55,13 @@ export const shuffle = <T>(arr: readonly T[], rng: Rng = Math.random): T[] => {
     [a[i], a[j]] = [a[j], a[i]];
   }
   return a;
+};
+
+/** The same shuffle for the same key, so a list keeps its order across re-renders and reloads. */
+export const stableShuffle = <T>(arr: readonly T[], key: string): T[] => {
+  let h = 2166136261;
+  for (let i = 0; i < key.length; i++) h = Math.imul(h ^ key.charCodeAt(i), 16777619);
+  return shuffle(arr, seeded(h));
 };
 
 export const sample = <T>(arr: readonly T[], rng: Rng = Math.random): T => arr[Math.floor(rng() * arr.length)];

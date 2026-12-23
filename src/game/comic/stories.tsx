@@ -1,7 +1,6 @@
 import React, { useEffect, useRef } from 'react';
 import type { CastId, DecisionRecord, Scenario } from '../types';
 import { CAST } from '../data/cast';
-import { quoted } from '../ui-meta';
 import { ChapterCard, ChatPanel, Panel, type Actor, type ChatApp, type ChatMessage, type Lettering, type StripItem } from './Panel';
 import { CAST_LOOKS, SACHIN_LOOK } from './people';
 import { chapterTitle, decisionFace, deliveryOf, partFor, setLabel, speakerFace, stagingFor, toneFace, verdictFace } from './direction';
@@ -175,10 +174,12 @@ export const debriefStrip = (s: Scenario, entry: DecisionRecord): StripItem[] =>
   const scene = staging.scene === 'call' ? 'office' : staging.scene;
   const choice = s.choices.find((c) => c.id === entry.choiceId) ?? null;
   const main = s.dialogue[0]?.who ?? 'rakesh';
+  // “Deal.” Then tell Rakesh. — the spoken part goes in the balloon, the rest under it.
+  const [, said, then] = choice?.text.match(/^[“"]([^”"]*)[”"]\s*([\s\S]*)$/) ?? [];
   const move: Lettering[] = !choice
     ? [{ kind: 'caption', text: 'Sachin froze. Ten seconds became thirty. The moment walked out of the room without him.' }]
-    : /^[“"]/.test(choice.text)
-      ? [{ kind: 'balloon', text: quoted(choice.text).replace(/^[“"]|[”"]$/g, ''), from: 'left' }]
+    : said
+      ? [{ kind: 'balloon', text: said, from: 'left' }, ...(then ? [{ kind: 'caption' as const, text: then, at: 'bottom' as const }] : [])]
       : [{ kind: 'caption', text: `${choice.tone}. ${choice.text}` }];
 
   return [

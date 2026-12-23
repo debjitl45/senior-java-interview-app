@@ -5,7 +5,7 @@ import type { GameState, Scenario, StatEffects, StatKey } from '../types';
 import { getScenario, CATEGORY_META } from '../data/scenarios';
 import { getCompany } from '../data/companies';
 import { STATS, STAT_ORDER } from '../data/cast';
-import { DECISION_SECONDS, SEASON_WEEKS, canAfford, castScenario, checkEnding, decisionThisWeek, formatMoney, meetsGate, monthOf, partnerName, priceOf, romanceActive } from '../engine';
+import { DECISION_SECONDS, HARD_DECISION_SECONDS, SEASON_WEEKS, canAfford, castScenario, checkEnding, decisionThisWeek, formatMoney, meetsGate, monthOf, partnerName, priceOf, romanceActive, stableShuffle } from '../engine';
 import { VERDICT_META, TONE_COLOR, quoted } from '../ui-meta';
 import { Btn, DeltaChips, StatGrid, TimerBar, useCountdown, useHotkeys } from '../kit';
 import type { GameActions } from '../useGame';
@@ -125,24 +125,36 @@ const Mission: React.FC<Props & { scenario: Scenario }> = ({ game, actions, scen
   const chapter = game.history.decisions.length + 1;
   const items = useMemo(() => scenarioStrip(scenario, chapter, game.week), [scenario, chapter, game.week]);
   const cat = CATEGORY_META[scenario.category];
+  // The data lists the best answer first, so deal them out in an order that stays put for this week.
+  const choices = useMemo(() => stableShuffle(scenario.choices, `${scenario.id}:${game.week}:${game.background}`), [scenario, game.week, game.background]);
+  const seconds = scenario.hard ? HARD_DECISION_SECONDS : DECISION_SECONDS;
 
   const choose = (choiceId: string | null) => actions.decide(scenario.id, choiceId);
 
-  const left = useCountdown(DECISION_SECONDS, ready, scenario.id, () => choose(null));
+  const left = useCountdown(seconds, ready, scenario.id, () => choose(null));
 
   useHotkeys((e) => {
     if (!ready) {
       if (e.key === 'Enter' && (e.target as HTMLElement | null)?.tagName !== 'BUTTON') setSkip(true);
       return;
     }
-    const c = scenario.choices[['1', '2', '3', '4', '5'].indexOf(e.key)];
+    const c = choices[['1', '2', '3', '4', '5'].indexOf(e.key)];
     if (c && meetsGate(game, c.requires)) choose(c.id);
   });
 
   return (
     <div className="space-y-4">
-      <div className="font-type text-[11.5px] text-[#ece3c8]/60">
-        {cat.emoji} {cat.label}
+      <div className="font-type flex flex-wrap items-center gap-x-3 gap-y-1 text-[11.5px] text-[#ece3c8]/60">
+        <span>
+          {cat.emoji} {cat.label}
+        </span>
+        {scenario.peak ? (
+          <span className="text-amber-200">
+            {STATS[scenario.peak].emoji} {STATS[scenario.peak].label} hit 100. Somebody noticed.
+          </span>
+        ) : (
+          scenario.hard && <span className="text-rose-200">No clean answer</span>
+        )}
       </div>
       <ComicStrip items={items} skip={skip} onDone={() => setReady(true)} />
       {!ready && <SkipButton onClick={() => setSkip(true)} />}
@@ -154,10 +166,10 @@ const Mission: React.FC<Props & { scenario: Scenario }> = ({ game, actions, scen
             <div className={`font-comic text-[16px] font-bold tabular ${left <= 8 ? 'text-rose-300' : 'text-[#ece3c8]/70'}`}>{left}s</div>
           </div>
           <div className="mt-2">
-            <TimerBar left={left} total={DECISION_SECONDS} />
+            <TimerBar left={left} total={seconds} />
           </div>
           <div className="mt-3 grid grid-cols-1 gap-2">
-            {scenario.choices.map((c, i) => {
+            {choices.map((c, i) => {
               const unlocked = meetsGate(game, c.requires);
               const gate = c.requires;
               // Too expensive stays tappable: the engine turns it down with a joke, and the clock keeps running.
@@ -177,8 +189,7 @@ const Mission: React.FC<Props & { scenario: Scenario }> = ({ game, actions, scen
                 >
                   <span className="font-comic grid h-6 w-6 shrink-0 place-items-center border border-[#ece3c8]/40 text-[13px] font-bold text-[#ece3c8]">{i + 1}</span>
                   <span className="min-w-0 flex-1">
-                    <span className="font-comic flex flex-wrap items-center gap-x-2 text-[12px] font-bold tracking-[0.16em] uppercase">
-                      <span style={{ color: TONE_COLOR[c.tone] }}>{c.tone}</span>
+                    <span className="font-comic flex flex-wrap items-center gap-x-2 text-[12px] font-bold tracking-[0.16em] uppercase empty:hidden">
                       {gate && (
                         <span className={`flex items-center gap-1 tracking-wider ${unlocked ? 'text-violet-200' : 'text-[var(--dim)]'}`}>
                           {unlocked ? '✨' : <Lock className="h-3 w-3" />} {STATS[gate.stat].emoji} {STATS[gate.stat].short} {gate.min}
@@ -192,13 +203,13 @@ const Mission: React.FC<Props & { scenario: Scenario }> = ({ game, actions, scen
                         </span>
                       )}
                     </span>
-                    <span className={`mt-0.5 block text-[13px] leading-relaxed ${unlocked && !broke ? 'text-[#e9e3d4]' : 'text-[var(--dim)]'}`}>{c.text}</span>
+                    <span className={`block pt-0.5 text-[13px] leading-relaxed ${unlocked && !broke ? 'text-[#e9e3d4]' : 'text-[var(--dim)]'}`}>{c.text}</span>
                   </span>
                 </Tappable>
               );
             })}
           </div>
-          <p className="font-type mt-3 text-[11px] text-[#ece3c8]/50">If the clock runs out, Sachin freezes — and silence is an answer too. Keys 1–{scenario.choices.length}.</p>
+          <p className="font-type mt-3 text-[11px] text-[#ece3c8]/50">If the clock runs out, Sachin freezes — and silence is an answer too. Keys 1–{choices.length}.</p>
         </motion.section>
       )}
 

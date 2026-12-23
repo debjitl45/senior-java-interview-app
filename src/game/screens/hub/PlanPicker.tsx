@@ -2,7 +2,7 @@ import React from 'react';
 import { motion } from 'framer-motion';
 import { X } from 'lucide-react';
 import type { Activity, GameState } from '../../types';
-import { canAfford, formatMoney, priceOf, weeksToPayday } from '../../engine';
+import { adjustEffects, canAfford, formatMoney, priceOf, weeksToPayday } from '../../engine';
 import { DeltaChips, useHotkeys } from '../../kit';
 import { Tappable } from '../../../components/ui';
 
@@ -80,7 +80,7 @@ export const PlanPicker: React.FC<Props> = ({ activity, game, onPick, onClose })
                     </span>
                   </span>
                   <span className="mt-0.5 block text-[12px] leading-snug text-[var(--muted)]">{p.desc}</span>
-                  {ok ? <DeltaChips effects={p.effects} className="mt-2" /> : <span className="mt-2 block text-[11px] font-bold text-rose-300">Out of budget</span>}
+                  {ok ? <DeltaChips effects={adjustEffects(game, p.effects)} className="mt-2" /> : <span className="mt-2 block text-[11px] font-bold text-rose-300">Out of budget</span>}
                 </span>
               </Tappable>
             );

@@ -4,7 +4,7 @@ import { OPPORTUNITIES } from '../data/opportunities';
 import { FLAVOR_MAILS } from '../data/mails';
 import { getCompany } from '../data/companies';
 import { COOLDOWN, INVITE_TTL, OFFER_TTL, PAYDAY_EVERY, PAYDAY_NET, formatPkg, weightedPick, type Rng } from './core';
-import { apPerWeek, applyEffects, gainXp, hasPerk, romanceActive } from './stats';
+import { apPerWeek, applyEffects, describeEffects, gainXp, hasPerk, romanceActive, rust } from './stats';
 import { loveWeek, seeingMatch } from './dating';
 import { makeMail, pickInbound, shortlistChance, statusOf, withCompany } from './jobs';
 import { checkEnding } from './endings';
@@ -37,6 +37,7 @@ export const contextFlags = (g: GameState): Set<string> => {
 };
 
 export const scenarioEligible = (g: GameState, s: Scenario, flags: Set<string>): boolean => {
+  if (s.peak && !peaked(g, s)) return false;
   if (s.minWeek !== undefined && g.week < s.minWeek) return false;
   if (s.maxWeek !== undefined && g.week > s.maxWeek) return false;
   if (s.requires && !s.requires.every((f) => flags.has(f))) return false;
@@ -48,9 +49,15 @@ export const scenarioEligible = (g: GameState, s: Scenario, flags: Set<string>):
   return s.dialogue.every((d) => !flags.has(`gone:${d.who}`));
 };
 
+/** A stat at 100 has consequences, every time. */
+const peaked = (g: GameState, s: Scenario): boolean => s.peak !== undefined && g.stats[s.peak] >= 100;
+
+/** Stats that get Sachin noticed outside the company when they reach 100. */
+const NOTICED: StatKey[] = ['skill', 'charisma', 'reputation', 'network'];
+
 /** Not played yet, or allowed to come back by now. */
 const isFresh = (g: GameState, s: Scenario): boolean => {
-  if (!g.seen.scenarios.includes(s.id)) return true;
+  if (!g.seen.scenarios.includes(s.id) || s.peak) return true;
   if (!s.againAt || Object.entries(s.againAt).some(([k, v]) => g.stats[k as StatKey] < (v ?? 0))) return false;
   return !g.history.decisions.some((d) => d.scenarioId === s.id && g.week - d.week < REPLAY_GAP);
 };
@@ -61,12 +68,21 @@ export const proposalDue = (g: GameState): boolean => {
   return isFresh(g, s) && scenarioEligible(g, s, contextFlags(g));
 };
 
-/** One office scenario per week: forced story beats first (love before policy), then a weighted draw. */
+/**
+ * One scene per week: forced story beats first (love before policy), then the price of a stat
+ * at 100, then a weighted draw.
+ */
 export const pickScenario = (g: GameState, rng: Rng): string | null => {
   const flags = contextFlags(g);
   const eligible = SCENARIOS.filter((s) => isFresh(g, s) && scenarioEligible(g, s, flags));
   const forced = eligible.filter((s) => s.forcedWeek !== undefined && s.forcedWeek <= g.week);
   if (forced.length) return (forced.find((s) => s.category === 'romance') ?? forced[0]).id;
+  const peaks = eligible.filter((s) => s.peak);
+  if (peaks.length) {
+    const times = (s: Scenario) => g.seen.scenarios.filter((id) => id === s.id).length;
+    const least = Math.min(...peaks.map(times));
+    return weightedPick(peaks.filter((s) => times(s) === least), () => 1, rng)!.id;
+  }
   return weightedPick(eligible, (s) => s.weight ?? 1, rng)?.id ?? null;
 };
 
@@ -119,9 +135,9 @@ export const advanceWeek = (start: GameState, rng: Rng): GameState => {
       lines.push({ emoji: '\u{1F389}', text: `Offer from ${c.name}: ${formatPkg(c, r.pkg)}!`, tone: 'good' });
       offers++;
     } else {
-      send({ kind: 'rejection', company: r.company, correct: r.correct });
+      send({ kind: 'rejection', company: r.company, correct: r.correct, ...(r.vetoed ? { vetoed: true } : {}) });
       setCompany(r.company, { status: 'cooldown', until: next + COOLDOWN });
-      lines.push({ emoji: '\u{1F4ED}', text: `${c.name} said no (${r.correct}/10).`, tone: 'bad' });
+      lines.push({ emoji: '\u{1F4ED}', text: r.vetoed ? `${c.name} said no: ${r.correct}/10 on the tech, but HR vetoed it.` : `${c.name} said no (${r.correct}/10).`, tone: 'bad' });
     }
     return { ...r, revealed: true };
   });
@@ -162,6 +178,17 @@ export const advanceWeek = (start: GameState, rng: Rng): GameState => {
     }
   }
 
+  // A stat that touched 100 this week gets around, and somebody big wants to test it.
+  const famous = !start.notice && NOTICED.some((k) => start.stats[k] >= 100 || start.history.decisions.some((d) => d.week === start.week && getScenario(d.scenarioId)?.peak === k));
+  if (famous && !g.mails.some((m) => m.kind === 'invite' && m.status === 'open' && m.hard)) {
+    const id = pickInbound(g, rng, ['S']) ?? pickInbound(g, rng, ['A']);
+    if (id) {
+      send({ kind: 'invite', company: id, status: 'open', expiresWeek: next + INVITE_TTL, hard: true });
+      setCompany(id, { status: 'invited' });
+      lines.push({ emoji: '\u{1F525}', text: `Word got around. ${getCompany(id).name} headhunted you, and the panel intends to find your limit.`, tone: 'good' });
+    }
+  }
+
   // 5. Unanswered invites and offers lapse.
   const lapsed: CompanyId[] = [];
   g = {
@@ -199,6 +226,9 @@ export const advanceWeek = (start: GameState, rng: Rng): GameState => {
     weekly.reputation = -3;
     lines.push({ emoji: '\u{1F636}', text: 'The stress is showing at work: reputation −3.', tone: 'bad' });
   }
+  const rusty = rust(start);
+  for (const k of Object.keys(rusty) as StatKey[]) weekly[k] = (weekly[k] ?? 0) + (rusty[k] ?? 0);
+  if (Object.keys(rusty).length) lines.push({ emoji: '\u{1F9CA}', text: `Out of practice: ${describeEffects(rusty)}. High stats fade when you don’t use them.`, tone: 'neutral' });
   const love = loveWeek(start, next, rng);
   for (const k of Object.keys(love.effects) as StatKey[]) weekly[k] = (weekly[k] ?? 0) + (love.effects[k] ?? 0);
   lines.push(...love.lines);

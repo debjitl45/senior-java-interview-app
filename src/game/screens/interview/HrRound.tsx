@@ -1,4 +1,4 @@
-import React, { useState } from 'react';
+import React, { useMemo, useState } from 'react';
 import { motion } from 'framer-motion';
 import { ArrowRight, Lock } from 'lucide-react';
 import type { GameState, HrChoice, InterviewSession } from '../../types';
@@ -6,7 +6,7 @@ import { getCompany } from '../../data/companies';
 import { getHrQuestion } from '../../data/hr';
 import { STATS } from '../../data/cast';
 import { HR_PRESSURE } from '../../data/pressure';
-import { meetsGate } from '../../engine';
+import { HR_VETO, hrVeto, meetsGate, redFlags, stableShuffle } from '../../engine';
 import { Btn, CompanyMark, useHotkeys } from '../../kit';
 import type { GameActions } from '../../useGame';
 import { Tappable } from '../../../components/ui';
@@ -33,6 +33,8 @@ export const HrRound: React.FC<{ game: GameState; session: InterviewSession; act
   const index = shown?.index ?? answered;
   const done = !shown && answered >= total;
   const q = done ? undefined : getHrQuestion(session.hrIds[index]);
+  const choices = useMemo(() => (q ? stableShuffle(q.choices, `${q.id}:${session.mailId}`) : []), [q, session.mailId]);
+  const flags = redFlags(session);
   const picked = shown ? q?.choices.find((ch) => ch.id === session.hrAnswers[shown.index]) : undefined;
   const delta = shown ? session.impression - shown.before : 0;
   // Charm lets Sachin read the room: one trap answer is flagged.
@@ -60,7 +62,7 @@ export const HrRound: React.FC<{ game: GameState; session: InterviewSession; act
       return;
     }
     const n = Number(e.key);
-    const ch = q && n >= 1 ? q.choices[n - 1] : undefined;
+    const ch = n >= 1 ? choices[n - 1] : undefined;
     if (ch) pick(ch);
   });
 
@@ -73,7 +75,9 @@ export const HrRound: React.FC<{ game: GameState; session: InterviewSession; act
           <div className="truncate text-[13px] font-bold text-white">{c.name}</div>
           <div className="truncate text-[10.5px] font-semibold text-fuchsia-200">
             Round 3 · HR & culture fit · {done ? 'done' : `question ${index + 1} of ${total}`}
-            <span className="hidden font-normal text-[var(--dim)] sm:inline"> · no clock, but every word counts</span>
+          </div>
+          <div className={`mt-0.5 text-[10.5px] ${flags ? 'font-bold text-rose-300' : 'text-[var(--dim)]'}`}>
+            {'\u{1F6A9}'} {flags}/{HR_VETO} red flags{flags >= HR_VETO ? ' · HR has seen enough' : ` · ${HR_VETO} and HR says no`}
           </div>
         </div>
         <ImpressionMeter value={session.impression} />
@@ -86,7 +90,7 @@ export const HrRound: React.FC<{ game: GameState; session: InterviewSession; act
           </div>
           <h3 className="font-display mt-3 text-xl font-bold text-white">“We’ll get back to you.”</h3>
           <p className="mt-1 text-[13px] text-[var(--muted)]">
-            {c.hr.name} walks Sachin to the lift. The results arrive by mail at the end of the week.
+            {c.hr.name} walks Sachin to the lift{hrVeto(session) ? ', quickly, and without small talk' : ''}. The results arrive by mail at the end of the week.
           </p>
           <Btn onClick={actions.finishInterview} className="mx-auto mt-4">
             Leave the building <ArrowRight className="h-4 w-4" />
@@ -116,7 +120,7 @@ export const HrRound: React.FC<{ game: GameState; session: InterviewSession; act
               <div className="flex items-center gap-2 text-[11px] font-bold text-[var(--dim)]">
                 <Avatar look={SACHIN_LOOK} size={24} round /> Sachin says...
               </div>
-              {q.choices.map((ch, i) => {
+              {choices.map((ch, i) => {
                 const unlocked = meetsGate(game, ch.requires);
                 const gate = ch.requires;
                 return (
@@ -149,7 +153,7 @@ export const HrRound: React.FC<{ game: GameState; session: InterviewSession; act
                   </Tappable>
                 );
               })}
-              <p className="text-center text-[11px] text-[var(--dim)]">Press 1–{q.choices.length} to answer.</p>
+              <p className="text-center text-[11px] text-[var(--dim)]">No clock here, but every word counts. Keys 1–{choices.length}.</p>
             </div>
           ) : (
             picked && (

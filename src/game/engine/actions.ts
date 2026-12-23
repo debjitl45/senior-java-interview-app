@@ -12,7 +12,10 @@ import type {
   LifelineUse,
   DecisionRecord,
   PerkId,
+  StatEffects,
+  StatKey,
   Tier,
+  Verdict,
 } from '../types';
 import { FACTS } from '../data/facts';
 import { ACTIVITIES, BACKGROUNDS } from '../data/progression';
@@ -32,6 +35,7 @@ import {
   correctCount,
   createSession,
   hrScore,
+  hrVeto,
   interviewAftermath,
   isCorrect,
   offerPackage,
@@ -293,8 +297,9 @@ export const finishInterview = (g: GameState, rng: Rng): GameState => {
   if (!s) return g;
   const c = getCompany(s.company);
   const correct = correctCount(s);
-  const passed = correct >= PASS_MARK;
-  const { effects, xp } = interviewAftermath(c, correct, s.impression, s.peakNerves);
+  const vetoed = correct >= PASS_MARK && hrVeto(s);
+  const passed = correct >= PASS_MARK && !vetoed;
+  const { effects, xp } = interviewAftermath(c, correct, s.impression, s.peakNerves, s.buffs.includes('headhunted'), vetoed);
   const { stats, applied } = applyEffects(g, effects);
   const record: InterviewRecord = {
     company: c.id,
@@ -302,7 +307,9 @@ export const finishInterview = (g: GameState, rng: Rng): GameState => {
     correct,
     impression: s.impression,
     hrScore: hrScore(s),
+    hrTotal: s.hrIds.length,
     passed,
+    ...(vetoed ? { vetoed } : {}),
     revealed: false,
     pkg: passed ? offerPackage(c, correct, s.impression, s.buffs) : undefined,
     deltas: applied,
@@ -407,6 +414,17 @@ export const endWeek = (g: GameState, rng: Rng): GameState => {
 export const decisionThisWeek = (g: GameState, scenarioId: string): DecisionRecord | undefined =>
   g.history.decisions.find((d) => d.scenarioId === scenarioId && d.week === g.week);
 
+/** Bad calls and frozen moments hurt a quarter more than written. Energy and money stay as they are. */
+const stakes = (e: StatEffects, verdict: Verdict): StatEffects => {
+  if (verdict !== 'bad' && verdict !== 'timeout') return e;
+  const out: StatEffects = { ...e };
+  for (const k of Object.keys(out) as StatKey[]) {
+    const v = out[k] ?? 0;
+    if (v < 0 && k !== 'money' && k !== 'energy') out[k] = Math.round(v * 1.25);
+  }
+  return out;
+};
+
 /** `choiceId` null means the decision clock ran out. */
 export const decideScenario = (g: GameState, scenarioId: string, choiceId: string | null, rng: Rng): ActionResult => {
   const s = getScenario(scenarioId);
@@ -416,7 +434,7 @@ export const decideScenario = (g: GameState, scenarioId: string, choiceId: strin
   if (choice?.cost && !canAfford(g, choice.cost)) {
     return { g, note: brokeNote(g, 'That', choice.cost, s.category === 'romance' ? 'date' : 'general', rng), tone: 'bad' };
   }
-  const { stats, applied } = applyEffects(g, choice ? withCost(choice.effects, choice.cost) : s.timeout.effects);
+  const { stats, applied } = applyEffects(g, choice ? withCost(stakes(choice.effects, choice.verdict), choice.cost) : stakes(s.timeout.effects, 'timeout'));
   const add = choice ? choice.setFlags ?? [] : s.timeout.setFlags ?? [];
   const remove = choice?.clearFlags ?? [];
   const flags = [...new Set([...g.flags, ...add])].filter((f) => !remove.includes(f));

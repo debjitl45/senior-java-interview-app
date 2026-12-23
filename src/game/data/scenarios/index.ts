@@ -9,6 +9,9 @@ import { WFO } from './wfo';
 import { POLITICS } from './politics';
 import { CAREER } from './career';
 import { UNHINGED } from './unhinged';
+import { HARD } from './hard';
+import { HARD_LOVE } from './hard-love';
+import { PEAK } from './peak';
 
 /** Every office scenario. One plays at the end of each in-game week. */
 export const SCENARIOS: Scenario[] = [
@@ -22,6 +25,9 @@ export const SCENARIOS: Scenario[] = [
   ...POLITICS,
   ...CAREER,
   ...UNHINGED,
+  ...HARD,
+  ...HARD_LOVE,
+  ...PEAK,
 ];
 
 const BY_ID: Record<string, Scenario> = Object.fromEntries(SCENARIOS.map((s) => [s.id, s]));
