@@ -18,6 +18,12 @@ const PREVIEW: StatKey[] = ['skill', 'charisma', 'energy', 'sanity', 'network'];
 /** The opening pages, in Sachin's own words. */
 const PROLOGUE: StripItem[] = [
   {
+    key: 'city',
+    render: (p) => (
+      <Panel {...p} scene="city" ratio="21 / 8" lettering={[{ kind: 'caption', text: 'Bengaluru. 11:47 PM. A city that runs on filter coffee and unpaid overtime.', at: 'bottom', dark: true }]} />
+    ),
+  },
+  {
     key: 'night',
     render: (p) => (
       <Panel
@@ -25,7 +31,7 @@ const PROLOGUE: StripItem[] = [
         scene="home"
         ratio="21 / 9"
         actors={[{ look: SACHIN_LOOK, expression: 'worried', side: 'right', size: 0.86 }]}
-        lettering={[{ kind: 'caption', text: 'Bengaluru. 11:47 PM. The build was red, the chai was cold, and my LinkedIn said “Open to Work” in a font I hadn’t chosen.' }]}
+        lettering={[{ kind: 'caption', text: 'The build was red, the chai was cold, and my LinkedIn said “Open to Work” in a font I hadn’t chosen.' }]}
       />
     ),
   },

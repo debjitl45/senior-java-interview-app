@@ -111,7 +111,7 @@ interface PanelProps extends Pacing {
 const actorStyle = (a: Actor): React.CSSProperties => {
   const h = `${(a.size ?? 0.88) * 100}%`;
   const base: React.CSSProperties = { position: 'absolute', bottom: 0, height: h, width: 'auto', zIndex: a.back ? 2 : 1 };
-  if (a.dim) base.filter = 'brightness(0.5) saturate(0.6)';
+  if (a.dim) base.filter = 'brightness(0.5) blur(0.6px)';
   switch (a.side) {
     case 'left':
       return { ...base, left: a.back ? '-14%' : '-1%' };
@@ -148,6 +148,7 @@ export const Panel: React.FC<PanelProps> = ({ scene, opts, actors = [], letterin
         .map((a, i) => (
           <Bust key={i} look={a.look} expression={a.expression} back={a.back} sweat={a.sweat} style={actorStyle(a)} />
         ))}
+      <div className="panel-print" aria-hidden />
       {sfx && (
         <span className="sfx" style={{ left: sfx.x, top: sfx.y, transform: `rotate(${sfx.rotate ?? -8}deg)` }}>
           {sfx.text}

@@ -47,7 +47,7 @@ const message = (who: CastId, text: string): ChatMessage => ({ who: CAST[who].na
 
 export const scenarioStrip = (s: Scenario, chapter: number, week: number): StripItem[] => {
   const staging = stagingFor(s.location);
-  const opts = { label: setLabel(s.location, staging.scene), lights: staging.lights };
+  const opts = { label: setLabel(s.location, staging.scene) };
   const onScreen = staging.chat === 'whatsapp' || staging.chat === 'slack';
   const cast = [...new Set(s.dialogue.map((d) => d.who))];
   const items: StripItem[] = [
@@ -190,7 +190,6 @@ export const debriefStrip = (s: Scenario, entry: DecisionRecord): StripItem[] =>
         <Panel
           {...p}
           scene={scene}
-          opts={{ lights: staging.lights }}
           ratio="4 / 3"
           actors={[{ look: SACHIN_LOOK, expression: choice ? toneFace[choice.tone] : 'cold', side: 'left', size: 0.88 }]}
           lettering={move}
@@ -204,7 +203,6 @@ export const debriefStrip = (s: Scenario, entry: DecisionRecord): StripItem[] =>
         <Panel
           {...p}
           scene={scene}
-          opts={{ lights: staging.lights }}
           ratio="4 / 3"
           actors={[{ look: CAST_LOOKS[main], expression: verdictFace[entry.verdict], side: 'right', size: 0.88 }]}
           lettering={[{ kind: 'caption', text: choice ? choice.outcome : s.timeout.outcome, at: 'bottom' }]}

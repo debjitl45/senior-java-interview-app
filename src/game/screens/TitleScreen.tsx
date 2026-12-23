@@ -10,6 +10,7 @@ import { Btn, CompanyMark } from '../kit';
 import { Tappable } from '../../components/ui';
 import { Avatar as Portrait } from '../comic/Panel';
 import { SACHIN_LOOK } from '../comic/people';
+import { PhotoCredits } from './PhotoCredits';
 
 const STEPS = [
   { emoji: '\u{1F5D3}️', title: 'Live the week', body: `A ${SEASON_WEEKS}-week season. Spend action points to grind, recharge, network or impress — and grab random low-hanging fruit.` },
@@ -140,6 +141,8 @@ export const TitleScreen: React.FC<Props> = ({ game, savedAt, onContinue, onNewG
         </div>
         <p className="mt-4 text-center text-[11px] text-[var(--dim)]">Progress saves automatically on this device. Save anytime, or reset from the top bar.</p>
       </section>
+
+      <PhotoCredits />
     </div>
   );
 };

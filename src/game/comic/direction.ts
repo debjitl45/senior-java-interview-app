@@ -11,7 +11,6 @@ export interface Staging {
   scene: SceneKind;
   /** Set when the whole scene plays out on a screen. */
   chat?: ChatApp;
-  lights?: boolean;
 }
 
 // Order matters: the first match wins.
@@ -25,10 +24,12 @@ const PLACES: [RegExp, Staging][] = [
   [/cafeteria|café|cafe|canteen/i, { scene: 'cafeteria' }],
   [/pantry|coffee/i, { scene: 'pantry' }],
   [/cabin|casual chat|1:1/i, { scene: 'cabin' }],
-  [/terrace|rooftop/i, { scene: 'terrace' }],
+  [/rooftop/i, { scene: 'restaurant' }],
+  [/terrace/i, { scene: 'terrace' }],
   [/bedroom|laptop|phone call|home/i, { scene: 'home' }],
-  [/offsite|lawn|outing|bowling/i, { scene: 'park', lights: true }],
-  [/park|hills/i, { scene: 'park' }],
+  [/offsite|lawn|outing|bowling/i, { scene: 'party' }],
+  [/hills/i, { scene: 'hills' }],
+  [/park/i, { scene: 'park' }],
   [/meeting room|conference|war room|review|planning|committee|stand-up|room for/i, { scene: 'conference' }],
 ];
 

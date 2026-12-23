@@ -2,12 +2,13 @@ import React, { useMemo, useState } from 'react';
 import { DoorOpen } from 'lucide-react';
 import type { InterviewSession } from '../../types';
 import { getCompany } from '../../data/companies';
+import { placeOf } from '../../data/places';
 import { ARRIVAL, RIVALS } from '../../data/pressure';
 import { BUFF_META, HR_VETO, PASS_MARK, ROUND_LENGTH, bpm, formatPkg, levelMix, levelsFor } from '../../engine';
-import { Btn, CompanyMark, brandText, useHotkeys } from '../../kit';
+import { Btn, CompanyMark, useHotkeys } from '../../kit';
 import type { GameActions } from '../../useGame';
 import { Tappable } from '../../../components/ui';
-import { ComicStrip, Panel, type StripItem } from '../../comic/Panel';
+import { Avatar, ComicStrip, Panel, type StripItem } from '../../comic/Panel';
 import { SACHIN_LOOK, personaLook, strangerLook } from '../../comic/people';
 import { NervesMeter } from './room';
 
@@ -24,7 +25,6 @@ export const Lobby: React.FC<{ session: InterviewSession; actions: GameActions }
   const items = useMemo<StripItem[]>(() => {
     const seed = seedOf(session.mailId);
     const rival = RIVALS[seed % RIVALS.length];
-    const shortName = c.name.split(' ')[0].toUpperCase();
     return [
       {
         key: 'arrival',
@@ -32,12 +32,12 @@ export const Lobby: React.FC<{ session: InterviewSession; actions: GameActions }
           <Panel
             {...p}
             scene="street"
-            opts={{ accent: brandText(c.id), label: shortName }}
+            opts={{ company: c.id }}
             rain
-            ratio="21 / 9"
+            ratio="16 / 9"
             actors={[{ look: SACHIN_LOOK, side: 'left', back: true, size: 0.7 }]}
             lettering={[
-              { kind: 'caption', text: `${c.location}. Interview day. The monsoon had turned the morning into night.` },
+              { kind: 'caption', text: `${placeOf(c.id).where}. Interview day. The monsoon had turned the morning into night.` },
               { kind: 'caption', text: ARRIVAL[c.kind], at: 'bottom' },
             ]}
           />
@@ -69,7 +69,7 @@ export const Lobby: React.FC<{ session: InterviewSession; actions: GameActions }
           <Panel
             {...p}
             scene="reception"
-            opts={{ accent: brandText(c.id), label: shortName }}
+            opts={{ company: c.id }}
             ratio="4 / 3"
             actors={[{ look: personaLook(c.interviewer), expression: 'cold', side: 'right', size: 0.9 }]}
             lettering={[
@@ -117,8 +117,13 @@ export const Lobby: React.FC<{ session: InterviewSession; actions: GameActions }
             { p: c.hr, r: 'Round 3 · HR & culture', d: `${session.hrIds.length} questions` },
           ].map(({ p, r, d }) => (
             <div key={r} className="rounded-2xl border border-white/[0.08] bg-white/[0.03] p-3">
-              <div className="truncate text-[12.5px] font-bold text-white">{p.name}</div>
-              <div className="truncate text-[10.5px] text-[var(--dim)]">{p.title}</div>
+              <div className="flex items-center gap-2.5">
+                <Avatar look={personaLook(p)} size={44} expression="cold" />
+                <div className="min-w-0">
+                  <div className="truncate text-[12.5px] font-bold text-white">{p.name}</div>
+                  <div className="truncate text-[10.5px] text-[var(--dim)]">{p.title}</div>
+                </div>
+              </div>
               <div className="mt-2 text-[10.5px] font-bold text-[var(--a)]">{r}</div>
               <div className="text-[10.5px] text-[var(--dim)]">{d}</div>
             </div>

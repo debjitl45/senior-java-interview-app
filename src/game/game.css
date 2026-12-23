@@ -192,22 +192,41 @@
 .panel-art {
   position: absolute;
   inset: 0;
-  filter: saturate(0.55) contrast(1.12) brightness(0.92);
 }
 .panel-art > svg {
   display: block;
   width: 100%;
   height: 100%;
 }
-/* Halftone dots and a heavy vignette over the art, under the lettering */
-.panel-art::after {
-  content: '';
+/* Print finish over the art and the people alike, under the lettering: a heavy vignette and a
+   faint halftone, so cut-out photos and backdrop read as one picture. */
+.panel-print {
   position: absolute;
   inset: 0;
+  z-index: 2;
   pointer-events: none;
   background:
-    radial-gradient(ellipse at 50% 45%, transparent 48%, rgba(0, 0, 0, 0.7) 100%),
-    radial-gradient(rgba(0, 0, 0, 0.3) 0.8px, transparent 1.25px) 0 0 / 3.5px 3.5px;
+    radial-gradient(ellipse at 50% 42%, transparent 46%, rgba(2, 4, 9, 0.62) 100%),
+    radial-gradient(rgba(0, 0, 0, 0.16) 0.7px, transparent 1.1px) 0 0 / 3px 3px;
+}
+
+/* A letterbox view of the company's building, above the interview room */
+.place-panel {
+  height: clamp(64px, 15vw, 118px);
+}
+.place-panel > img {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+.place-panel .caption {
+  position: absolute;
+  bottom: 6px;
+  left: 6px;
+  padding: 3px 7px 4px;
+  font-size: 11px;
 }
 
 .panel-in {

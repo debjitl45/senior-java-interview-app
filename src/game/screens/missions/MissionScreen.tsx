@@ -1,11 +1,14 @@
 import React, { useEffect, useRef, useState } from 'react';
 import { ArrowRight, ChevronDown, Crosshair, FileText, Timer, X } from 'lucide-react';
-import type { GameState } from '../../types';
+import type { CastId, GameState } from '../../types';
 import type { Mission, Stars } from '../../data/missions';
 import { ACTIVITIES } from '../../data/progression';
 import { STEP_POINTS, adjustEffects, missionEffects, missionMaxPoints, missionXp, starsFor } from '../../engine';
 import { Btn, DeltaChips, Typewriter, useCountdown, useHotkeys } from '../../kit';
 import type { ConfirmOptions } from '../hub/InboxTab';
+import type { Look } from '../../comic/Bust';
+import { Avatar as Portrait } from '../../comic/Panel';
+import { CAST_LOOKS } from '../../comic/people';
 import { ChoiceStep, IntelBlock, OrderStep, SpotStep } from './steps';
 
 type Phase = 'brief' | 'run' | 'debrief';
@@ -56,6 +59,8 @@ const Objectives: React.FC<{ mission: Mission; results: (number | null)[]; curre
 
 export const MissionScreen: React.FC<Props> = ({ mission, game, onCollect, onLeave, askConfirm }) => {
   const [phase, setPhase] = useState<Phase>('brief');
+  // Colleagues brief in person; alerts and tools keep their icon.
+  const fromLook = CAST_LOOKS[mission.from?.name.split(' ')[0].toLowerCase() as CastId] as Look | undefined;
   const [index, setIndex] = useState(0);
   const [results, setResults] = useState<(number | null)[]>(() => mission.steps.map(() => null));
   const [timedOut, setTimedOut] = useState(false);
@@ -177,9 +182,13 @@ export const MissionScreen: React.FC<Props> = ({ mission, game, onCollect, onLea
             <section className="ops-frame p-4">
               {mission.from && (
                 <div className="mb-2 flex items-center gap-2.5">
-                  <span className="grid h-9 w-9 place-items-center rounded-md border border-white/10 bg-white/[0.04] text-xl" aria-hidden>
-                    {mission.from.avatar}
-                  </span>
+                  {fromLook ? (
+                    <Portrait look={fromLook} size={36} />
+                  ) : (
+                    <span className="grid h-9 w-9 place-items-center rounded-md border border-white/10 bg-white/[0.04] text-xl" aria-hidden>
+                      {mission.from.avatar}
+                    </span>
+                  )}
                   <div>
                     <div className="text-[12.5px] font-bold text-white">{mission.from.name}</div>
                     <div className="text-[10.5px] text-[var(--dim)]">{mission.from.role}</div>

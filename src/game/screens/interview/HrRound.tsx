@@ -99,6 +99,8 @@ export const HrRound: React.FC<{ game: GameState; session: InterviewSession; act
       ) : (
         <>
           <InterviewPanel
+            company={c}
+            round="Round 3, HR"
             persona={c.hr}
             face={picked ? VERDICT_LOOK[picked.verdict].face : 'smile'}
             line={picked ? picked.reply : q.q.replace(/\{co\}/g, c.name)}

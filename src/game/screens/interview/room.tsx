@@ -1,11 +1,13 @@
 import React from 'react';
-import type { CompanyKind, Persona } from '../../types';
+import type { Company, CompanyKind, Persona } from '../../types';
 import type { Ping } from '../../data/pressure';
 import { bpm, nervesLabel } from '../../engine';
 import { Typewriter } from '../../kit';
 import { Bust, type Expression } from '../../comic/Bust';
 import { Panel } from '../../comic/Panel';
-import { SACHIN_LOOK, lookFor, personaLook } from '../../comic/people';
+import { scenePhoto } from '../../comic/scenes';
+import { placeOf } from '../../data/places';
+import { SACHIN_LOOK, directorLook, personaLook } from '../../comic/people';
 
 /** How each kind of panel looks at you when nothing is happening. */
 export const RESTING_FACE: Record<CompanyKind, Expression> = {
@@ -78,7 +80,21 @@ export const NerveVignette: React.FC<{ nerves: number; hits?: number }> = ({ ner
 
 /* ------------------------------------------------------------------ */
 
+/** A thin establishing panel: the company's own building, over every round of its interview. */
+const PlacePanel: React.FC<{ company: Company; round: string }> = ({ company, round }) => (
+  <div className="panel place-panel">
+    <img src={scenePhoto('street', { company: company.id })} alt={`${company.name}’s office building`} draggable={false} />
+    <div className="panel-print" aria-hidden />
+    <div className="caption caption-dark place-caption">
+      <strong>{company.name}</strong>, {placeOf(company.id).where}. {round}.
+    </div>
+  </div>
+);
+
 interface InterviewPanelProps {
+  company: Company;
+  /** e.g. "Round 1, tech screen". */
+  round: string;
   persona: Persona;
   face: Expression;
   line: string;
@@ -89,20 +105,23 @@ interface InterviewPanelProps {
   ratio?: string;
 }
 
-export const InterviewPanel: React.FC<InterviewPanelProps> = ({ persona, face, line, lineKey, director, sfx, ratio = '16 / 7' }) => (
-  <Panel
-    key={lineKey}
-    typing
-    scene="interview"
-    ratio={ratio}
-    actors={[
-      ...(director ? [{ look: lookFor(director, '\u{1F9D1}\u{1F3FD}‍\u{1F4BC}'), expression: 'cold' as Expression, side: 'center' as const, size: 0.62, dim: true }] : []),
-      { look: personaLook(persona), expression: face, side: 'right', size: 0.95 },
-      { look: SACHIN_LOOK, side: 'left', back: true, size: 0.74 },
-    ]}
-    lettering={[{ kind: 'balloon', text: line, from: 'right', style: line.startsWith('*') || line === '…' ? 'whisper' : 'speech' }]}
-    sfx={sfx ? { text: sfx, x: '40%', y: '14%' } : undefined}
-  />
+export const InterviewPanel: React.FC<InterviewPanelProps> = ({ company, round, persona, face, line, lineKey, director, sfx, ratio = '16 / 7' }) => (
+  <div className="comic-page space-y-[6px]">
+    <PlacePanel company={company} round={round} />
+    <Panel
+      key={lineKey}
+      typing
+      scene="interview"
+      ratio={ratio}
+      actors={[
+        ...(director ? [{ look: directorLook(director), expression: 'cold' as Expression, side: 'center' as const, size: 0.62, dim: true }] : []),
+        { look: personaLook(persona), expression: face, side: 'right', size: 0.95 },
+        { look: SACHIN_LOOK, side: 'left', back: true, size: 0.74 },
+      ]}
+      lettering={[{ kind: 'balloon', text: line, from: 'right', style: line.startsWith('*') || line === '…' ? 'whisper' : 'speech' }]}
+      sfx={sfx ? { text: sfx, x: '40%', y: '14%' } : undefined}
+    />
+  </div>
 );
 
 /** Sachin's face and what's running through his head, under the panel. */

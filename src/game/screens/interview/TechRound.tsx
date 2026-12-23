@@ -692,7 +692,7 @@ export const TechRound: React.FC<{ session: InterviewSession; actions: GameActio
           ) : (
             <>
               {/* The room */}
-              <InterviewPanel persona={persona} face={face} line={line} lineKey={`${viewIndex}-${stage === 'interlude' ? 'br' : ''}-${line}`} director={director} sfx={moment?.sfx} />
+              <InterviewPanel company={c} round={persona === c.barRaiser ? 'Round 2, bar raiser' : 'Round 1, tech screen'} persona={persona} face={face} line={line} lineKey={`${viewIndex}-${stage === 'interlude' ? 'br' : ''}-${line}`} director={director} sfx={moment?.sfx} />
               <MonologueBar thought={thought} face={sachinFace} sweat={session.nerves >= 70}>
                 <NervesMeter nerves={session.nerves} />
                 {clockRing}
