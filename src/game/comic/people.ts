@@ -5,7 +5,7 @@ import type { Look, Shot } from './Bust';
 const PLAYER: Shot[] = ['neutral', 'cold', 'stern', 'smile', 'smirk', 'talk', 'worried', 'surprised', 'panic', 'sweat'];
 const COLLEAGUE: Shot[] = ['neutral', 'stern', 'smile', 'talk', 'worried'];
 const DATE: Shot[] = ['smile', 'neutral', 'stern'];
-const PANEL: Shot[] = ['cold', 'smirk', 'stern', 'smile'];
+const PANEL: Shot[] = ['cold', 'smirk', 'stern', 'smile', 'regret'];
 
 /** Sachin's face stays the same in every panel, so players recognise him at a glance. */
 export const SACHIN_LOOK: Look = { photo: 'sachin', shots: PLAYER };

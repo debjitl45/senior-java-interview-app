@@ -5,10 +5,10 @@ import React from 'react';
  * photorealistic but fictional: nobody here is a real person (see docs/noir-photos.md).
  */
 
-export type Expression = 'neutral' | 'smile' | 'smirk' | 'frown' | 'angry' | 'worried' | 'surprised' | 'talk' | 'cold' | 'panic';
+export type Expression = 'neutral' | 'smile' | 'smirk' | 'frown' | 'angry' | 'worried' | 'regret' | 'surprised' | 'talk' | 'cold' | 'panic';
 
-/** The photographs a person can have. "stern" covers both a frown and anger. */
-export type Shot = 'neutral' | 'cold' | 'stern' | 'smile' | 'smirk' | 'talk' | 'worried' | 'surprised' | 'panic' | 'sweat';
+/** The photographs a person can have. "stern" covers both a frown and anger; "regret" is an interviewer who wants the hour back. */
+export type Shot = 'neutral' | 'cold' | 'stern' | 'smile' | 'smirk' | 'talk' | 'worried' | 'regret' | 'surprised' | 'panic' | 'sweat';
 
 export interface Look {
   /** File name stem under public/noir/people. */
@@ -26,6 +26,7 @@ const CLOSEST: Record<Expression, Shot[]> = {
   smirk: ['smirk', 'smile', 'neutral', 'cold'],
   talk: ['talk', 'neutral', 'cold', 'smile', 'smirk'],
   worried: ['worried', 'neutral', 'cold', 'smirk'],
+  regret: ['regret', 'worried', 'neutral', 'cold', 'smirk'],
   surprised: ['surprised', 'worried', 'talk', 'neutral', 'cold', 'smirk'],
   panic: ['panic', 'sweat', 'worried', 'neutral', 'cold', 'smirk'],
 };

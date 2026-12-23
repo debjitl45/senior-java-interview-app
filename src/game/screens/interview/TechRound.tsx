@@ -390,11 +390,12 @@ export const TechRound: React.FC<{ session: InterviewSession; actions: GameActio
 
     let line = choice === null ? arch.onTimeout : sample(ok ? arch.onCorrect : arch.onWrong);
     let th = sample(choice === null ? THOUGHTS.timeout : ok ? THOUGHTS.right : THOUGHTS.wrong);
-    let face: Expression = choice === null ? 'cold' : ok ? 'neutral' : 'frown';
+    // Pleased when it's right. The first misses make them regret giving up the hour; after that they're plain angry.
+    const misses = idx - correct;
+    let face: Expression = choice === null ? 'cold' : ok ? 'smile' : misses < 2 ? 'regret' : 'frown';
     if (confident && ok) {
       line = 'Good. Conviction. I like that.';
       th = 'I stood my ground. For once, it worked.';
-      face = 'smile';
     }
     const after = session.script[idx];
     if ((after === 'scribble' || after === 'praise') && !session.fired.includes(idx)) {

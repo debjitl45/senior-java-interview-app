@@ -12,7 +12,7 @@ import { SACHIN_LOOK, directorLook, personaLook } from '../../comic/people';
 /** How each kind of panel looks at you when nothing is happening. */
 export const RESTING_FACE: Record<CompanyKind, Expression> = {
   product: 'cold',
-  bank: 'frown',
+  bank: 'cold',
   service: 'neutral',
   startup: 'smirk',
   telecom: 'neutral',

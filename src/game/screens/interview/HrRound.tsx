@@ -20,7 +20,7 @@ import { InterviewPanel, MonologueBar, NerveVignette, NervesMeter } from './room
 const VERDICT_LOOK: Record<HrChoice['verdict'], { label: string; color: string; face: Expression; thought: string }> = {
   best: { label: 'Great answer', color: '#34d399', face: 'smile', thought: 'That landed. I could see it land.' },
   okay: { label: 'Safe answer', color: '#fbbf24', face: 'neutral', thought: 'Safe. Boring, but safe. Something short got written down.' },
-  bad: { label: 'Red flag', color: '#fb7185', face: 'cold', thought: 'Why did I say that. WHY did I say that.' },
+  bad: { label: 'Red flag', color: '#fb7185', face: 'regret', thought: 'Why did I say that. WHY did I say that.' },
 };
 
 export const HrRound: React.FC<{ game: GameState; session: InterviewSession; actions: GameActions }> = ({ game, session, actions }) => {
