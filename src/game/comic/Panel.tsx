@@ -130,6 +130,8 @@ export const Panel: React.FC<PanelProps> = ({ scene, opts, actors = [], letterin
   const render = ({ l, i }: { l: Lettering; i: number }) =>
     i < at ? <Piece key={i} l={l} state="done" onDone={next} /> : i === at ? <Piece key={i} l={l} state="typing" onDone={next} /> : null;
   const tile = actors.find((a) => a.side === 'tile');
+  // On a call, whoever speaks sits to the left of the tile, out from under their balloon.
+  const speaking = lettering.some((l) => l.kind === 'balloon');
 
   return (
     <div className={`panel flex flex-col ${className}`} style={{ aspectRatio: ratio }}>
@@ -139,7 +141,7 @@ export const Panel: React.FC<PanelProps> = ({ scene, opts, actors = [], letterin
       {rain && <div className="rain" aria-hidden />}
       {tile && (
         <div className="absolute overflow-hidden rounded-[4px]" style={{ left: '2.5%', top: '11%', width: '61.9%', height: '76%', boxShadow: 'inset 0 0 0 2px #3ddc84', zIndex: 1 }}>
-          <Bust look={tile.look} expression={tile.expression} sweat={tile.sweat} style={{ position: 'absolute', bottom: 0, left: '50%', height: '96%', width: 'auto', transform: 'translateX(-50%)' }} />
+          <Bust look={tile.look} expression={tile.expression} sweat={tile.sweat} style={{ position: 'absolute', bottom: 0, left: speaking ? '32%' : '50%', height: '96%', width: 'auto', transform: 'translateX(-50%)' }} />
           {tile.name && <span className="absolute bottom-1 left-1.5 rounded bg-black/60 px-1.5 py-0.5 text-[9px] font-semibold text-white">{tile.name}</span>}
         </div>
       )}
