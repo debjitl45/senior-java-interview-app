@@ -1,6 +1,7 @@
 import React, { memo } from 'react';
 import type { CompanyId } from '../types';
 import { noirAsset, shotFor, type Look } from './Bust';
+import { placeOf } from '../data/places';
 import { CAST_LOOKS, SACHIN_LOOK, hash } from './people';
 
 /**
@@ -162,8 +163,14 @@ export const scenePhoto = (kind: Exclude<SceneKind, 'call'>, opts: SceneOpts = {
   return noirAsset(ROOMS[kind] ? `places/${kind}-${roomNumber(kind, opts)}.webp` : `places/${kind}.webp`);
 };
 
+/** Which side of the photo to keep when a panel is narrower than it: the side with the company's sign. */
+const keepSide = (kind: SceneKind, { company }: SceneOpts): string => {
+  const x = kind === 'street' && company ? placeOf(company).sign[0] : 50;
+  return x < 35 ? 'xMinYMid slice' : x > 65 ? 'xMaxYMid slice' : 'xMidYMid slice';
+};
+
 export const SceneArt = memo<{ kind: SceneKind; opts?: SceneOpts }>(({ kind, opts = {} }) => (
-  <svg viewBox="0 0 320 200" preserveAspectRatio="xMidYMid slice" aria-hidden>
+  <svg viewBox="0 0 320 200" preserveAspectRatio={keepSide(kind, opts)} aria-hidden>
     {kind === 'call' ? (
       <Call label={opts.label} names={opts.names} />
     ) : (

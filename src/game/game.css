@@ -212,7 +212,13 @@
 
 /* A letterbox view of the company's building, above the interview room */
 .place-panel {
-  height: clamp(84px, 19vw, 168px);
+  height: clamp(100px, 19vw, 168px);
+}
+@media (max-width: 640px) {
+  /* Room for the building's sign as well as the captions. */
+  .arrival-panel {
+    aspect-ratio: 1 / 1 !important;
+  }
 }
 .place-panel > img {
   position: absolute;

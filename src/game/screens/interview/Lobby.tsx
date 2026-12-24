@@ -25,6 +25,9 @@ export const Lobby: React.FC<{ session: InterviewSession; actions: GameActions }
   const items = useMemo<StripItem[]>(() => {
     const seed = seedOf(session.mailId);
     const rival = RIVALS[seed % RIVALS.length];
+    // The captions and Sachin go wherever the company's sign isn't.
+    const { where, sign } = placeOf(c.id);
+    const at = sign[1] > 50 ? undefined : 'bottom';
     return [
       {
         key: 'arrival',
@@ -33,12 +36,13 @@ export const Lobby: React.FC<{ session: InterviewSession; actions: GameActions }
             {...p}
             scene="street"
             opts={{ company: c.id }}
+            className="arrival-panel"
             rain
             ratio="16 / 9"
-            actors={[{ look: SACHIN_LOOK, side: 'left', back: true, size: 0.7 }]}
+            actors={[{ look: SACHIN_LOOK, side: sign[0] < 48 ? 'right' : 'left', back: true, size: 0.7 }]}
             lettering={[
-              { kind: 'caption', text: `${placeOf(c.id).where}. Interview day. The monsoon had turned the morning into night.`, at: 'bottom' },
-              { kind: 'caption', text: ARRIVAL[c.kind], at: 'bottom' },
+              { kind: 'caption', text: `${where}. Interview day. The monsoon had turned the morning into night.`, at },
+              { kind: 'caption', text: ARRIVAL[c.kind], at },
             ]}
           />
         ),

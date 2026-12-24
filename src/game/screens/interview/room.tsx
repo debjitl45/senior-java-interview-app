@@ -84,15 +84,18 @@ export const NerveVignette: React.FC<{ nerves: number; hits?: number }> = ({ ner
 const cropTo = (sign: number): number => Math.round(Math.min(100, Math.max(0, (sign - 12.5) / 0.7)));
 
 /** A thin establishing panel: the company's own building, over every round of its interview. */
-const PlacePanel: React.FC<{ company: Company; round: string }> = ({ company, round }) => (
-  <div className="panel place-panel">
-    <img src={scenePhoto('street', { company: company.id })} alt={`${company.name}’s office building`} style={{ objectPosition: `50% ${cropTo(placeOf(company.id).sign)}%` }} draggable={false} />
-    <div className="panel-print" aria-hidden />
-    <div className="caption caption-dark place-caption">
-      <strong>{company.name}</strong>, {placeOf(company.id).where}. {round}.
+const PlacePanel: React.FC<{ company: Company; round: string }> = ({ company, round }) => {
+  const { where, sign } = placeOf(company.id);
+  return (
+    <div className="panel place-panel">
+      <img src={scenePhoto('street', { company: company.id })} alt={`${company.name}’s office building`} style={{ objectPosition: `50% ${cropTo(sign[1])}%` }} draggable={false} />
+      <div className="panel-print" aria-hidden />
+      <div className="caption caption-dark place-caption" style={sign[1] > 65 ? { top: 6, bottom: 'auto' } : undefined}>
+        <strong>{company.name}</strong>, {where}.<span className="hidden sm:inline"> {round}.</span>
+      </div>
     </div>
-  </div>
-);
+  );
+};
 
 interface InterviewPanelProps {
   company: Company;
