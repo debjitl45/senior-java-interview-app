@@ -212,7 +212,7 @@
 
 /* A letterbox view of the company's building, above the interview room */
 .place-panel {
-  height: clamp(64px, 15vw, 118px);
+  height: clamp(84px, 19vw, 168px);
 }
 .place-panel > img {
   position: absolute;
