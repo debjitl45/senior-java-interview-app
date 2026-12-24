@@ -105,7 +105,7 @@ const SetLettering: React.FC<{ kind: SceneKind; opts: SceneOpts }> = ({ kind, op
   switch (kind) {
     case 'conference':
       return (
-        <text x="30" y="62" fontSize="8.5" fill="#1f3b6b" fontFamily={MONO} fontWeight="700" opacity="0.85">
+        <text x="18" y="60" fontSize="7.6" fill="#0f1d3d" fontFamily={MONO} fontWeight="700" opacity="0.92">
           {label}
         </text>
       );
@@ -117,7 +117,7 @@ const SetLettering: React.FC<{ kind: SceneKind; opts: SceneOpts }> = ({ kind, op
       );
     case 'cabin':
       return (
-        <g>
+        <g transform="translate(43 26) rotate(-6.5 160 145)">
           <rect x="128" y="139" width="64" height="12" rx="1" fill="#15120d" stroke="#a98f55" strokeWidth="0.8" />
           <text x="160" y="147.6" fontSize="6.6" textAnchor="middle" fill="#d9c48d" fontFamily="Georgia, serif" fontWeight="700" letterSpacing="0.6">
             {label}
