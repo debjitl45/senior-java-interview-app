@@ -37,7 +37,7 @@ export const Lobby: React.FC<{ session: InterviewSession; actions: GameActions }
             ratio="16 / 9"
             actors={[{ look: SACHIN_LOOK, side: 'left', back: true, size: 0.7 }]}
             lettering={[
-              { kind: 'caption', text: `${placeOf(c.id).where}. Interview day. The monsoon had turned the morning into night.` },
+              { kind: 'caption', text: `${placeOf(c.id).where}. Interview day. The monsoon had turned the morning into night.`, at: 'bottom' },
               { kind: 'caption', text: ARRIVAL[c.kind], at: 'bottom' },
             ]}
           />

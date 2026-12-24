@@ -142,7 +142,7 @@ const SetLettering: React.FC<{ kind: SceneKind; opts: SceneOpts }> = ({ kind, op
 
 /** Rooms with more than one photo, and which of them suit office hours or a late night. */
 const ROOMS: Partial<Record<SceneKind, { day: number[]; late: number[] }>> = {
-  office: { day: [1, 3, 4, 5], late: [2, 6] },
+  office: { day: [1, 3, 4, 5], late: [2] },
   desk: { day: [1, 2], late: [1, 2] },
   conference: { day: [1, 2], late: [2] },
   pantry: { day: [1], late: [2] },

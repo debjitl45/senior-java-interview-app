@@ -6,8 +6,12 @@ import { noirAsset } from '../../game/comic/Bust';
 /** HITEC City at night with Infinite Loop's sign on the tower, and Sachin looking up at it. */
 export const CampaignArt = memo(() => (
   <svg viewBox="0 0 1280 800" preserveAspectRatio="xMidYMid slice" className="h-full w-full" aria-hidden>
-    <image href={noirAsset('places/outside-4.webp')} width="1280" height="800" />
-    <image href={noirAsset('people/sachin.back.webp')} x="700" y="330" width="420" height="490" />
+    {/* The tower stands clear of the menu, so its facade carries on, mirrored, underneath. */}
+    <image href={noirAsset('places/outside-4.webp')} x="430" width="1280" height="800" transform="translate(860 0) scale(-1 1)" />
+    {/* Night over the mirrored sign. */}
+    <rect x="-120" y="-20" width="370" height="185" fill="#0c0f17" style={{ filter: 'blur(12px)' }} />
+    <image href={noirAsset('places/outside-4.webp')} x="430" width="1280" height="800" />
+    <image href={noirAsset('people/sachin.back.webp')} x="590" y="470" width="300" height="350" />
   </svg>
 ));
 CampaignArt.displayName = 'CampaignArt';
