@@ -100,7 +100,7 @@ const MONO = "'Courier Prime', 'Courier New', monospace";
 
 const SetLettering: React.FC<{ kind: SceneKind; opts: SceneOpts }> = ({ kind, opts }) => {
   const { label, company } = opts;
-  if (kind === 'reception' && company) return <image href={noirAsset(`signs/${company}.webp`)} x="80" y="34" width="160" height="50" />;
+  if (kind === 'reception' && company) return <image href={noirAsset(`signs/${company}.webp`)} x="36" y="36" width="160" height="50" />;
   if (!label) return null;
   switch (kind) {
     case 'conference':
