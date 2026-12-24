@@ -215,8 +215,9 @@
   height: clamp(100px, 19vw, 168px);
 }
 @media (max-width: 640px) {
-  /* Room for the building's sign as well as the captions. */
-  .arrival-panel {
+  /* Room for the building's sign, or somebody's face, as well as the captions. */
+  .arrival-panel,
+  .panel-crowded {
     aspect-ratio: 1 / 1 !important;
   }
 }

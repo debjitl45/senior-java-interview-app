@@ -132,9 +132,11 @@ export const Panel: React.FC<PanelProps> = ({ scene, opts, actors = [], letterin
   const tile = actors.find((a) => a.side === 'tile');
   // On a call, whoever speaks sits to the left of the tile, out from under their balloon.
   const speaking = lettering.some((l) => l.kind === 'balloon');
+  // On a phone, a caption across the top of a wide panel would cover the face below it.
+  const crowded = top.some(({ l }) => l.kind === 'caption' && l.text.length > 28) && actors.some((a) => !a.back && a.side !== 'tile');
 
   return (
-    <div className={`panel flex flex-col ${className}`} style={{ aspectRatio: ratio }}>
+    <div className={`panel flex flex-col ${crowded ? 'panel-crowded' : ''} ${className}`} style={{ aspectRatio: ratio }}>
       <div className="panel-art">
         <SceneArt kind={scene} opts={opts} />
       </div>
