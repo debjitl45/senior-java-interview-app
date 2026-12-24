@@ -5,7 +5,7 @@
   "type": "module",
   "scripts": {
     "dev": "vite",
-    "prebuild": "chmod -R +x node_modules/.bin",
+    "prebuild": "node -e \"process.platform === 'win32' || require('child_process').execSync('chmod -R +x node_modules/.bin')\"",
     "build": "npx --no-install vite build",
     "preview": "vite preview"
   },
