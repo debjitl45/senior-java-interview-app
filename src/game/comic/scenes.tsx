@@ -127,8 +127,8 @@ const SetLettering: React.FC<{ kind: SceneKind; opts: SceneOpts }> = ({ kind, op
     case 'lift':
       return (
         <g>
-          <rect x="138" y="5" width="44" height="13" rx="2" fill="#0b0b0d" />
-          <text x="160" y="14.6" fontSize="9" textAnchor="middle" fill="#ff7a4d" fontFamily={MONO} fontWeight="700">
+          <rect x="138" y="28" width="44" height="13" rx="2" fill="#0b0b0d" />
+          <text x="160" y="37.6" fontSize="9" textAnchor="middle" fill="#ff7a4d" fontFamily={MONO} fontWeight="700">
             {label}
           </text>
         </g>

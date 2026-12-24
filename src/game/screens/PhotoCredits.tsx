@@ -32,10 +32,9 @@ export const PhotoCredits: React.FC = () => (
       shared under the same licence as each original.
     </p>
     <ul className="mt-3 space-y-1.5">
-      {COMPANY_IDS.map((id) => {
-        const credit = COMPANY_PLACES[id]?.credit;
-        return credit && <Line key={id} what={getCompany(id).name} credit={credit} />;
-      })}
+      {COMPANY_IDS.map((id) => (
+        <Line key={id} what={getCompany(id).name} credit={COMPANY_PLACES[id].credit} />
+      ))}
       {CITY_PHOTOS.map((p) => (
         <Line key={p.what} what={p.what} credit={p.credit} />
       ))}

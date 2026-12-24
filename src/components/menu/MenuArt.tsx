@@ -1,122 +1,15 @@
-import React, { memo } from 'react';
+import { memo } from 'react';
+import { noirAsset } from '../../game/comic/Bust';
 
-/**
- * Full-bleed backdrops for the main menu, drawn in SVG so they stay crisp at
- * any size and ship inside the single-file build.
- */
+/** Full-bleed backdrops for the main menu: a photograph for the story, a drawing for training. */
 
-const rng = (seed: number) => () => {
-  seed = (seed * 1664525 + 1013904223) >>> 0;
-  return seed / 2 ** 32;
-};
-
-const Towers: React.FC<{ seed: number; base: number; minH: number; maxH: number; fill: string; lit: number; warm?: boolean }> = ({ seed, base, minH, maxH, fill, lit, warm }) => {
-  const r = rng(seed);
-  const out: React.ReactNode[] = [];
-  for (let x = -20, i = 0; x < 1620; i++) {
-    const w = 40 + r() * 90;
-    const h = minH + r() * (maxH - minH);
-    out.push(<rect key={`b${i}`} x={x} y={base - h} width={w} height={h} fill={fill} />);
-    const cols = Math.floor((w - 10) / 12);
-    const rows = Math.floor((h - 16) / 14);
-    for (let k = 0; k < cols * rows; k++) {
-      if (r() > lit) continue;
-      out.push(
-        <rect
-          key={`w${i}-${k}`}
-          x={x + 6 + (k % cols) * 12}
-          y={base - h + 10 + Math.floor(k / cols) * 14}
-          width="5"
-          height="4"
-          fill={warm && r() > 0.3 ? '#ffc870' : '#a9d4ff'}
-          opacity={0.35 + r() * 0.5}
-        />,
-      );
-    }
-    x += w + 4 + r() * 10;
-  }
-  return <g>{out}</g>;
-};
-
-export const CampaignArt = memo(() => {
-  const r = rng(42);
-  return (
-    <svg viewBox="0 0 1600 900" preserveAspectRatio="xMidYMid slice" className="h-full w-full" aria-hidden>
-      <defs>
-        <linearGradient id="mm-sky" x1="0" x2="0" y1="0" y2="1">
-          <stop offset="0" stopColor="#04060c" />
-          <stop offset="0.55" stopColor="#0d1626" />
-          <stop offset="0.85" stopColor="#2a2131" />
-          <stop offset="1" stopColor="#3b2a2a" />
-        </linearGradient>
-        <radialGradient id="mm-moon">
-          <stop offset="0" stopColor="#f2e8cf" stopOpacity="0.55" />
-          <stop offset="1" stopColor="#f2e8cf" stopOpacity="0" />
-        </radialGradient>
-        <radialGradient id="mm-neon">
-          <stop offset="0" stopColor="#ffb347" stopOpacity="0.55" />
-          <stop offset="1" stopColor="#ffb347" stopOpacity="0" />
-        </radialGradient>
-        <linearGradient id="mm-lamp" x1="0" x2="0" y1="0" y2="1">
-          <stop offset="0" stopColor="#ffd9a0" stopOpacity="0.55" />
-          <stop offset="1" stopColor="#ffd9a0" stopOpacity="0" />
-        </linearGradient>
-        <linearGradient id="mm-fog" x1="0" x2="0" y1="0" y2="1">
-          <stop offset="0" stopColor="#8a96b0" stopOpacity="0" />
-          <stop offset="1" stopColor="#8a96b0" stopOpacity="0.16" />
-        </linearGradient>
-      </defs>
-      <rect width="1600" height="900" fill="url(#mm-sky)" />
-      <circle cx="1240" cy="150" r="46" fill="#ece2c8" opacity="0.8" />
-      <circle cx="1240" cy="150" r="160" fill="url(#mm-moon)" />
-      <Towers seed={3} base={700} minH={120} maxH={330} fill="#0a1120" lit={0.12} />
-      <rect y="560" width="1600" height="160" fill="url(#mm-fog)" />
-      <Towers seed={9} base={760} minH={160} maxH={420} fill="#070b14" lit={0.16} warm />
-
-      {/* The Infinite Loop tower, lights still on at midnight */}
-      <rect x="610" y="150" width="250" height="620" fill="#0b111c" />
-      {Array.from({ length: 16 * 38 }, (_, k) => {
-        const col = k % 16;
-        const row = Math.floor(k / 16);
-        const on = r() < (row > 20 && row < 26 ? 0.75 : 0.22);
-        return on ? <rect key={k} x={622 + col * 14.6} y={200 + row * 15} width="9" height="7" fill={r() > 0.25 ? '#ffd38a' : '#bfe0ff'} opacity={0.45 + r() * 0.45} /> : null;
-      })}
-      <ellipse cx="735" cy="170" rx="210" ry="70" fill="url(#mm-neon)" />
-      <rect x="640" y="152" width="190" height="34" fill="#0a0d13" stroke="#ffb347" strokeWidth="2" />
-      <text x="735" y="176" textAnchor="middle" fontFamily="'Barlow Condensed', 'Arial Narrow', sans-serif" fontWeight="800" fontSize="24" letterSpacing="5" fill="#ffc46b">
-        INFINITE LOOP
-      </text>
-
-      {/* Street, wet with rain */}
-      <rect y="770" width="1600" height="130" fill="#05070a" />
-      {[700, 735, 770, 1180, 1215].map((x, i) => (
-        <rect key={x} x={x} y="775" width="5" height={50 + (i % 3) * 30} fill={i < 3 ? '#ffb347' : '#ffd9a0'} opacity="0.12" />
-      ))}
-      <rect x="1196" y="430" width="8" height="345" fill="#0b0b0c" />
-      <path d="M1176 430 L1224 430 L1214 414 L1186 414 Z" fill="#1d1b16" />
-      <polygon points="1178,430 1222,430 1330,775 1070,775" fill="url(#mm-lamp)" />
-      <ellipse cx="1200" cy="776" rx="150" ry="10" fill="#ffd9a0" opacity="0.12" />
-
-      {/* A lone figure with a backpack, looking up */}
-      <g fill="#020203">
-        <ellipse cx="1262" cy="633" rx="15" ry="18" />
-        <path d="M1236 778 L1240 700 C1240 670 1248 655 1262 652 C1277 655 1286 670 1286 700 L1290 778 L1274 778 L1268 718 L1258 718 L1252 778 Z" />
-        <path d="M1280 664 C1296 666 1302 684 1300 712 L1284 712 Z" />
-      </g>
-      <path d="M1247 625 C1250 614 1258 610 1266 611" stroke="#ffd9a0" strokeOpacity="0.5" strokeWidth="2" fill="none" />
-
-      {/* An auto-rickshaw waiting for a fare */}
-      <g transform="translate(250 700)">
-        <path d="M0 76 L4 30 C8 14 24 6 44 6 L104 6 C120 6 128 18 132 34 L136 76 Z" fill="#090b08" />
-        <rect x="16" y="14" width="44" height="26" fill="#1a2219" opacity="0.8" />
-        <circle cx="20" cy="78" r="11" fill="#020202" />
-        <circle cx="118" cy="78" r="11" fill="#020202" />
-        <circle cx="136" cy="56" r="5" fill="#fff4c2" opacity="0.9" />
-        <ellipse cx="180" cy="62" rx="60" ry="14" fill="#fff4c2" opacity="0.08" />
-      </g>
-    </svg>
-  );
-});
+/** HITEC City at night with Infinite Loop's sign on the tower, and Sachin looking up at it. */
+export const CampaignArt = memo(() => (
+  <svg viewBox="0 0 1280 800" preserveAspectRatio="xMidYMid slice" className="h-full w-full" aria-hidden>
+    <image href={noirAsset('places/outside-4.webp')} width="1280" height="800" />
+    <image href={noirAsset('people/sachin.back.webp')} x="700" y="330" width="420" height="490" />
+  </svg>
+));
 CampaignArt.displayName = 'CampaignArt';
 
 export const TrainingArt = memo(() => {
