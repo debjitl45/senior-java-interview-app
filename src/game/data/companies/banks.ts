@@ -8,7 +8,7 @@ export const JPMOREGAIN = defineCompany({
   tagline: 'More gain, less pain. Mostly more gain.',
   accent: 'amber',
   brand: { bg: '#1e293b', fg: '#e2e8f0', glyph: 'JM' },
-  location: 'Mumbai · Office-first (5 days)',
+  location: 'Hyderabad · Office-first (5 days)',
   domain: 'jpmoregain.careers',
   stats: { wlb: 2, toxicity: 3, pay: 4, growth: 4, security: 4 },
   culture: [
@@ -168,7 +168,7 @@ export const WELLSCARGO = defineCompany({
   tagline: 'Moving money like cargo since the stagecoach days.',
   accent: 'rose',
   brand: { bg: '#b91c1c', fg: '#fcd34d', glyph: '\u{1F69A}' },
-  location: 'Hyderabad · Hybrid',
+  location: 'Bengaluru · Hybrid',
   domain: 'wellscargo.careers',
   stats: { wlb: 4, toxicity: 2, pay: 3, growth: 3, security: 4 },
   culture: [

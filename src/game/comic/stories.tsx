@@ -1,8 +1,10 @@
 import React, { useEffect, useRef } from 'react';
 import type { CastId, DecisionRecord, Scenario } from '../types';
 import { CAST } from '../data/cast';
+import { OUTSIDE } from '../data/places';
 import { ChapterCard, ChatPanel, Panel, type Actor, type ChatApp, type ChatMessage, type Lettering, type StripItem } from './Panel';
 import { CAST_LOOKS, SACHIN_LOOK } from './people';
+import { roomNumber, type SceneKind } from './scenes';
 import { chapterTitle, decisionFace, deliveryOf, isLate, partFor, setLabel, outcomeFace, speakerFace, stagingFor, toneFace } from './direction';
 
 /** A static strip item (title cards): holds for a beat while typing, then hands over. */
@@ -45,6 +47,9 @@ const message = (who: CastId, text: string): ChatMessage => ({ who: CAST[who].na
  * A scenario as a comic page
  * ------------------------------------------------------------------ */
 
+/** Stories in the shared parts of the office open on the city outside. */
+const OPENS_OUTSIDE: SceneKind[] = ['office', 'conference', 'stage', 'cafeteria'];
+
 export const scenarioStrip = (s: Scenario, chapter: number, week: number): StripItem[] => {
   const staging = stagingFor(s.location);
   const opts = { label: setLabel(s.location, staging.scene), seed: s.id, late: isLate(s.location) };
@@ -60,6 +65,13 @@ export const scenarioStrip = (s: Scenario, chapter: number, week: number): Strip
       ),
     },
   ];
+
+  if (OPENS_OUTSIDE.includes(staging.scene) && s.category !== 'posh') {
+    items.push({
+      key: 'outside',
+      render: (p) => <Panel {...p} scene="outside" opts={opts} ratio="21 / 7" lettering={[{ kind: 'caption', text: OUTSIDE[roomNumber('outside', opts) - 1].line, at: 'bottom', dark: true }]} />,
+    });
+  }
 
   // Establishing shot: the room, or Sachin lit by whatever screen it's happening on.
   const establishing: Actor[] =

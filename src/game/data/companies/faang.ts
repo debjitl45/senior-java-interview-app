@@ -8,7 +8,7 @@ export const GOOGLY = defineCompany({
   tagline: 'Organizing the world’s information. And your calendar. And your free lunch.',
   accent: 'sky',
   brand: { bg: '#ffffff', fg: '#4285f4', glyph: 'G' },
-  location: 'Bengaluru · Hybrid (3 days office)',
+  location: 'Pune · Hybrid (3 days office)',
   domain: 'googly.careers',
   stats: { wlb: 4, toxicity: 2, pay: 5, growth: 4, security: 3 },
   culture: [
@@ -104,7 +104,7 @@ export const AMAZIN = defineCompany({
   tagline: 'Earth’s most customer-obsessed company. Also metric-obsessed.',
   accent: 'orange',
   brand: { bg: '#111827', fg: '#ff9900', glyph: 'a' },
-  location: 'Bengaluru · Office-first',
+  location: 'Hyderabad · Office-first',
   domain: 'amazin.jobs',
   stats: { wlb: 2, toxicity: 3, pay: 5, growth: 5, security: 3 },
   culture: [

@@ -26,6 +26,7 @@ export type SceneKind =
   | 'party'
   | 'city'
   | 'street'
+  | 'outside'
   | 'reception'
   | 'waiting'
   | 'interview'
@@ -141,19 +142,24 @@ const SetLettering: React.FC<{ kind: SceneKind; opts: SceneOpts }> = ({ kind, op
 
 /** Rooms with more than one photo, and which of them suit office hours or a late night. */
 const ROOMS: Partial<Record<SceneKind, { day: number[]; late: number[] }>> = {
-  office: { day: [1, 3, 4, 5], late: [2] },
+  office: { day: [1, 3, 4, 5], late: [2, 6] },
   desk: { day: [1, 2], late: [1, 2] },
   conference: { day: [1, 2], late: [2] },
   pantry: { day: [1], late: [2] },
+  // In step with OUTSIDE in data/places.ts.
+  outside: { day: [1, 2, 3], late: [4, 5, 6] },
+};
+
+/** Which of a scene's photos to use, counting from 1. */
+export const roomNumber = (kind: SceneKind, opts: SceneOpts = {}): number => {
+  const pool = ROOMS[kind]?.[opts.late ? 'late' : 'day'] ?? [1];
+  return pool[hash(opts.seed ?? '') % pool.length];
 };
 
 /** Where the photo for a scene lives. A street scene with a company is that company's own building. */
 export const scenePhoto = (kind: Exclude<SceneKind, 'call'>, opts: SceneOpts = {}): string => {
   if (kind === 'street' && opts.company) return noirAsset(`companies/${opts.company}.webp`);
-  const room = ROOMS[kind];
-  if (!room) return noirAsset(`places/${kind}.webp`);
-  const pool = opts.late ? room.late : room.day;
-  return noirAsset(`places/${kind}-${pool[hash(opts.seed ?? '') % pool.length]}.webp`);
+  return noirAsset(ROOMS[kind] ? `places/${kind}-${roomNumber(kind, opts)}.webp` : `places/${kind}.webp`);
 };
 
 export const SceneArt = memo<{ kind: SceneKind; opts?: SceneOpts }>(({ kind, opts = {} }) => (

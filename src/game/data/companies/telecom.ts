@@ -8,7 +8,7 @@ export const AIRTELL = defineCompany({
   tagline: 'The smartphone network. Smartest after the third restart.',
   accent: 'rose',
   brand: { bg: '#dc2626', fg: '#ffffff', glyph: 'A' },
-  location: 'Gurugram · Hybrid',
+  location: 'Bengaluru · Hybrid',
   domain: 'airtell.careers',
   stats: { wlb: 3, toxicity: 3, pay: 3, growth: 3, security: 4 },
   culture: [
