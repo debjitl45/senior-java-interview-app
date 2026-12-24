@@ -9,7 +9,7 @@ export const COMMS: Scenario[] = [
     location: 'Production alerts · Wednesday, 2:14 PM',
     briefing: 'The platform team renamed a field in their API — userId became user_id — without telling anyone. Sachin’s checkout service is throwing errors for every order.',
     dialogue: [
-      { who: 'karthik', line: 'Oh, we cleaned up the naming in our API this morning. It was in our release notes?' },
+      { who: 'karthik', line: 'Oh, we cleaned up the naming in our API this morning. It was in our release notes?', face: 'smirk' },
       { who: 'rakesh', line: 'Sachin, orders are failing. What’s the plan?', aside: true },
     ],
     prompt: 'Orders are failing right now. What does Sachin do?',
@@ -29,7 +29,7 @@ export const COMMS: Scenario[] = [
     location: 'Monthly demo day · Auditorium',
     briefing: 'Sachin’s team demos a new notification service. Ten minutes later, the mobile team demos... a new notification service. Same features. Same name, almost.',
     dialogue: [
-      { who: 'meera', line: 'Interesting. So we built the same thing twice. Who would like to explain?' },
+      { who: 'meera', line: 'Interesting. So we built the same thing twice. Who would like to explain?', face: 'disappointed' },
       { who: 'rohit', line: '(whispering) Ours is obviously better. Let’s fight.', aside: true },
     ],
     prompt: 'The room goes quiet. Sachin raises his hand.',
@@ -68,7 +68,7 @@ export const COMMS: Scenario[] = [
     location: 'Sprint review · Thursday',
     briefing: 'The client asked for “export reports as PDF”. After passing through four people, it reached Sachin as “build an in-app PDF editor”. He has spent a week building a PDF editor.',
     dialogue: [
-      { who: 'shreya', line: 'Wait... why is there a PDF editor? The client just wanted a download button.' },
+      { who: 'shreya', line: 'Wait... why is there a PDF editor? The client just wanted a download button.', face: 'surprised' },
     ],
     prompt: 'A week of work just evaporated. What now?',
     choices: [

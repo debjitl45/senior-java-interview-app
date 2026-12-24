@@ -73,7 +73,7 @@ export const POSH: Scenario[] = [
     location: 'Internal Committee meeting room · Confidential',
     briefing: 'The Internal Committee is investigating Neha’s complaint and has asked Sachin for a statement: he saw the Sales manager corner her at the team offsite. Before the meeting, Rakesh stops by his desk.',
     dialogue: [
-      { who: 'rakesh', line: 'Sachin... that Sales guy is close to the VP. Don’t get dragged into all this. Just say you don’t remember much.' },
+      { who: 'rakesh', line: 'Sachin... that Sales guy is close to the VP. Don’t get dragged into all this. Just say you don’t remember much.', face: 'worried' },
     ],
     prompt: 'The committee is waiting. What does Sachin do?',
     choices: [

@@ -52,7 +52,7 @@ export const WFO: Scenario[] = [
     location: 'Floor 4 · 10:30 AM · 3 people in a room for 120',
     briefing: 'Sachin spent 75 minutes in traffic. His whole team is “WFH today”. He spends the day in a phone booth, on video calls with people sitting at home.',
     dialogue: [
-      { who: 'ananya', line: '(on video) Oh, you went in today? We all thought it was Wednesday-Thursday-Friday.' },
+      { who: 'ananya', line: '(on video) Oh, you went in today? We all thought it was Wednesday-Thursday-Friday.', face: 'surprised' },
     ],
     prompt: 'Sachin is alone in a 120-seat office. What now?',
     choices: [
@@ -72,7 +72,7 @@ export const WFO: Scenario[] = [
     location: 'Phone call from home · 7:40 AM',
     briefing: 'Sachin’s father had surgery back home and needs someone around for two months. The office policy lists no exceptions. Sachin has eight days of leave left.',
     dialogue: [
-      { who: 'rakesh', line: 'Sorry to hear about your father, Sachin. But you know the policy... three days a week.' },
+      { who: 'rakesh', line: 'Sorry to hear about your father, Sachin. But you know the policy... three days a week.', face: 'disappointed' },
     ],
     prompt: 'Family or policy — or both?',
     choices: [

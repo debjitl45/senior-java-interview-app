@@ -48,7 +48,7 @@ export const CONFLICT: Scenario[] = [
     location: 'Team board · Sprint 14, day 8',
     briefing: 'Sachin and Vikram share the notifications module. Vikram hasn’t pushed a commit in two weeks. The demo is Monday.',
     dialogue: [
-      { who: 'vikram', line: 'Bro, I’m on it, just some... stuff going on. Will push by tonight.' },
+      { who: 'vikram', line: 'Bro, I’m on it, just some... stuff going on. Will push by tonight.', face: 'worried' },
       { who: 'rakesh', line: 'Sachin, the notifications demo is on track, right?', aside: true },
     ],
     prompt: 'It’s Thursday. What does Sachin do?',
@@ -70,7 +70,7 @@ export const CONFLICT: Scenario[] = [
     briefing: 'Ananya wants to split the order service into microservices. Rohit wants to keep the monolith. The team vote is tied 3–3. Sachin hasn’t voted.',
     dialogue: [
       { who: 'ananya', line: 'Every deploy is a two-hour ritual. Microservices let teams ship independently.' },
-      { who: 'rohit', line: 'We are eight engineers. Microservices will turn every bug into a distributed bug.' },
+      { who: 'rohit', line: 'We are eight engineers. Microservices will turn every bug into a distributed bug.', face: 'frown' },
       { who: 'rakesh', line: 'Sachin, you’re the tie-breaker. What do you think?' },
     ],
     prompt: 'Everyone turns to Sachin.',
@@ -91,7 +91,7 @@ export const CONFLICT: Scenario[] = [
     briefing: 'Tanmay, the intern, ran a cleanup script against the staging database. Everything is gone. Rohit is drafting a message for the whole team channel.',
     dialogue: [
       { who: 'tanmay', line: 'Bhaiya... I think I deleted staging. I’m so sorry. I thought I was on my local database.' },
-      { who: 'rohit', line: 'Let’s make an example of this. Interns shouldn’t touch anything.' },
+      { who: 'rohit', line: 'Let’s make an example of this. Interns shouldn’t touch anything.', face: 'frown' },
     ],
     prompt: 'Tanmay looks like he might faint. What does Sachin do?',
     choices: [

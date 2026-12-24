@@ -5,10 +5,10 @@ import React from 'react';
  * photorealistic but fictional: nobody here is a real person (see docs/noir-photos.md).
  */
 
-export type Expression = 'neutral' | 'smile' | 'smirk' | 'frown' | 'angry' | 'worried' | 'regret' | 'surprised' | 'talk' | 'cold' | 'panic';
+export type Expression = 'neutral' | 'smile' | 'smirk' | 'frown' | 'angry' | 'worried' | 'disappointed' | 'surprised' | 'talk' | 'cold' | 'panic';
 
-/** The photographs a person can have. "stern" covers both a frown and anger; "regret" is an interviewer who wants the hour back. */
-export type Shot = 'neutral' | 'cold' | 'stern' | 'smile' | 'smirk' | 'talk' | 'worried' | 'regret' | 'surprised' | 'panic' | 'sweat';
+/** The photographs a person can have. "stern" covers both a frown and anger. */
+export type Shot = 'neutral' | 'cold' | 'stern' | 'smile' | 'smirk' | 'talk' | 'worried' | 'disappointed' | 'surprised' | 'panic' | 'sweat';
 
 export interface Look {
   /** File name stem under public/noir/people. */
@@ -19,16 +19,16 @@ export interface Look {
 /** The best photograph for each expression, closest first. Everyone has at least one of these. */
 const CLOSEST: Record<Expression, Shot[]> = {
   neutral: ['neutral', 'cold', 'smile', 'smirk'],
-  cold: ['cold', 'neutral', 'stern', 'smirk'],
-  frown: ['stern', 'cold', 'neutral', 'smirk'],
-  angry: ['stern', 'cold', 'neutral', 'smirk'],
+  cold: ['cold', 'neutral', 'disappointed', 'smirk'],
+  frown: ['stern', 'disappointed', 'cold', 'smirk'],
+  angry: ['stern', 'disappointed', 'cold', 'smirk'],
   smile: ['smile', 'smirk', 'neutral', 'cold'],
   smirk: ['smirk', 'smile', 'neutral', 'cold'],
   talk: ['talk', 'neutral', 'cold', 'smile', 'smirk'],
-  worried: ['worried', 'neutral', 'cold', 'smirk'],
-  regret: ['regret', 'worried', 'neutral', 'cold', 'smirk'],
-  surprised: ['surprised', 'worried', 'talk', 'neutral', 'cold', 'smirk'],
-  panic: ['panic', 'sweat', 'worried', 'neutral', 'cold', 'smirk'],
+  worried: ['worried', 'disappointed', 'neutral', 'cold', 'smirk'],
+  disappointed: ['disappointed', 'worried', 'cold', 'smirk'],
+  surprised: ['surprised', 'worried', 'talk', 'smile', 'cold', 'smirk'],
+  panic: ['panic', 'sweat', 'worried', 'disappointed', 'cold', 'smirk'],
 };
 
 export const shotFor = (look: Look, expression: Expression, sweat = false): Shot => {

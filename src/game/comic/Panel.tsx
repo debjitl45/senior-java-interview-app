@@ -184,6 +184,7 @@ interface ChatPanelProps extends Pacing {
   subtitle?: string;
   messages: ChatMessage[];
   backdrop?: SceneKind;
+  opts?: SceneOpts;
   caption?: string;
   ratio?: string;
   className?: string;
@@ -204,7 +205,7 @@ const TypingDots: React.FC = () => (
   </span>
 );
 
-export const ChatPanel: React.FC<ChatPanelProps> = ({ app, title, subtitle, messages, backdrop = 'office', caption, ratio = '16 / 10', className = '', typing = false, onDone }) => {
+export const ChatPanel: React.FC<ChatPanelProps> = ({ app, title, subtitle, messages, backdrop = 'desk', opts, caption, ratio = '16 / 10', className = '', typing = false, onDone }) => {
   // Each message shows a short "typing…" beat before it lands, like the real thing.
   const [shown, setShown] = useState(typing ? 0 : messages.length);
   const [dots, setDots] = useState(typing && messages.length > 0);
@@ -360,7 +361,7 @@ export const ChatPanel: React.FC<ChatPanelProps> = ({ app, title, subtitle, mess
   return (
     <div className={`panel flex flex-col ${className}`} style={{ aspectRatio: ratio }}>
       <div className="panel-art" style={{ filter: 'saturate(0.4) brightness(0.45) blur(1.5px)' }}>
-        <SceneArt kind={backdrop} />
+        <SceneArt kind={backdrop} opts={opts} />
       </div>
       <div className="relative z-[3] flex flex-1 flex-col gap-2 p-2.5">
         {caption && <div className="caption relative self-start">{caption}</div>}

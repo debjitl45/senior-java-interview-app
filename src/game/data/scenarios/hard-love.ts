@@ -11,8 +11,8 @@ export const HARD_LOVE: Scenario[] = [
     location: 'Terrace · 9:15 PM',
     briefing: '{her} has read the same email four times. She waits until the chai is finished before she turns the phone around.',
     dialogue: [
-      { who: 'match', line: 'It’s a two-year position. In Singapore. I haven’t told anyone else yet.' },
-      { who: 'match', line: 'What do you think? Really.' },
+      { who: 'match', line: 'It’s a two-year position. In Singapore. I haven’t told anyone else yet.', face: 'disappointed' },
+      { who: 'match', line: 'What do you think? Really.', face: 'disappointed' },
     ],
     prompt: 'She’s watching his face, not listening to his words. What does Sachin say?',
     choices: [
@@ -58,8 +58,8 @@ export const HARD_LOVE: Scenario[] = [
     location: 'Rooftop restaurant · 8:50 PM',
     briefing: 'Sachin’s phone lights up on the table: “Still thinking about yesterday \u{1F60A}”. It’s from Priya. Yesterday was an interview. He hadn’t mentioned Priya, or the interview.',
     dialogue: [
-      { who: 'match', line: 'Who’s Priya?' },
-      { who: 'match', line: 'And what happened yesterday?' },
+      { who: 'match', line: 'Who’s Priya?', face: 'disappointed' },
+      { who: 'match', line: 'And what happened yesterday?', face: 'disappointed' },
     ],
     prompt: 'It’s innocent. It doesn’t look innocent. What does Sachin say?',
     choices: [
@@ -105,8 +105,8 @@ export const HARD_LOVE: Scenario[] = [
     location: 'Home · Thursday, 10:40 PM',
     briefing: 'Sachin has solved three problems, answered two recruiters and eaten standing up. {her} has been on the sofa since nine.',
     dialogue: [
-      { who: 'match', line: 'I’ve been here for almost two hours. I’ve had about ten minutes of you.' },
-      { who: 'match', line: 'I had a horrible day, by the way. You didn’t ask.' },
+      { who: 'match', line: 'I’ve been here for almost two hours. I’ve had about ten minutes of you.', face: 'disappointed' },
+      { who: 'match', line: 'I had a horrible day, by the way. You didn’t ask.', face: 'disappointed' },
     ],
     prompt: 'The laptop is still open. What does Sachin say?',
     choices: [

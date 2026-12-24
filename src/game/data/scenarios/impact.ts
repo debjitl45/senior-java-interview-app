@@ -9,7 +9,7 @@ export const IMPACT: Scenario[] = [
     location: 'Rakesh’s desk · Monday, 10:00 AM',
     briefing: 'Every week, the VP wants a status review. Every week, Rakesh wants a 40-slide deck. Every week, it eats Sachin’s entire Friday.',
     dialogue: [
-      { who: 'rakesh', line: 'Great deck last week, Sachin. Same again this Friday? Maybe add a few more charts. The VP loves charts.' },
+      { who: 'rakesh', line: 'Great deck last week, Sachin. Same again this Friday? Maybe add a few more charts. The VP loves charts.', face: 'smile' },
     ],
     prompt: 'Another Friday about to disappear into PowerPoint. What does Sachin say?',
     choices: [
@@ -48,7 +48,7 @@ export const IMPACT: Scenario[] = [
     location: 'Meera’s cabin · Tuesday, 4:30 PM',
     briefing: 'Meera is staffing the new payments revamp: visible, risky, hard. Sachin is comfortable on the legacy reporting module he knows inside out.',
     dialogue: [
-      { who: 'meera', line: 'I need someone to lead the payments revamp backend. High visibility, real deadlines. Interested?' },
+      { who: 'meera', line: 'I need someone to lead the payments revamp backend. High visibility, real deadlines. Interested?', face: 'talk' },
       { who: 'rohit', line: '(walking past) Meera, I’d love to take that if Sachin’s busy.', aside: true },
     ],
     prompt: 'Big project or safe harbour?',
@@ -86,7 +86,7 @@ export const IMPACT: Scenario[] = [
     location: 'Company hackathon announcement · Wednesday',
     briefing: 'The annual hackathon is this weekend. The winning team presents to the CEO. Sachin is tired, but he does have an idea.',
     dialogue: [
-      { who: 'ananya', line: 'Want to team up? I was thinking we automate on-call runbooks. Every engineer here hates them.' },
+      { who: 'ananya', line: 'Want to team up? I was thinking we automate on-call runbooks. Every engineer here hates them.', face: 'smile' },
       { who: 'rohit', line: 'Join my team! We’re building a metaverse HR portal with blockchain.', aside: true },
     ],
     prompt: 'What’s Sachin’s weekend plan?',
@@ -106,7 +106,7 @@ export const IMPACT: Scenario[] = [
     location: 'HR announcement · Floor 4 pantry',
     briefing: 'Pooja is looking for a volunteer to organise the Diwali party: venue, quiz, decorations, gift budget. Somehow, everyone has gone very quiet.',
     dialogue: [
-      { who: 'pooja', line: 'Sachin, you’re so energetic! You’ll organise the Diwali party, na? Venue, quiz, decorations, gifts. Easy!' },
+      { who: 'pooja', line: 'Sachin, you’re so energetic! You’ll organise the Diwali party, na? Venue, quiz, decorations, gifts. Easy!', face: 'smile' },
     ],
     prompt: 'The release is in two weeks. What does Sachin say?',
     choices: [

@@ -65,7 +65,7 @@ export const LoveLife: React.FC<Props> = ({ game, onDate, onApp, onFirstDate, on
     body = (
       <div className="card card-accent p-3.5" data-accent="rose">
         <div className="flex items-center gap-3">
-          <Avatar look={CAST_LOOKS[her.id]} size={52} round expression={game.stats.romance >= 25 ? 'smile' : 'neutral'} />
+          <Avatar look={CAST_LOOKS[her.id]} size={52} round expression={game.stats.romance >= 25 ? 'smile' : 'disappointed'} />
           <div className="min-w-0 flex-1">
             <div className="text-[14px] font-bold text-white">{her.name}</div>
             <div className="text-[11.5px] text-[var(--muted)]">{her.role}</div>

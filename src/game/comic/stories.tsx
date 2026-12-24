@@ -3,7 +3,7 @@ import type { CastId, DecisionRecord, Scenario } from '../types';
 import { CAST } from '../data/cast';
 import { ChapterCard, ChatPanel, Panel, type Actor, type ChatApp, type ChatMessage, type Lettering, type StripItem } from './Panel';
 import { CAST_LOOKS, SACHIN_LOOK } from './people';
-import { chapterTitle, decisionFace, deliveryOf, partFor, setLabel, speakerFace, stagingFor, toneFace, verdictFace } from './direction';
+import { chapterTitle, decisionFace, deliveryOf, isLate, partFor, setLabel, outcomeFace, speakerFace, stagingFor, toneFace } from './direction';
 
 /** A static strip item (title cards): holds for a beat while typing, then hands over. */
 export const Hold: React.FC<{ typing: boolean; onDone: () => void; ms?: number; children: React.ReactNode }> = ({ typing, onDone, ms = 900, children }) => {
@@ -47,7 +47,7 @@ const message = (who: CastId, text: string): ChatMessage => ({ who: CAST[who].na
 
 export const scenarioStrip = (s: Scenario, chapter: number, week: number): StripItem[] => {
   const staging = stagingFor(s.location);
-  const opts = { label: setLabel(s.location, staging.scene) };
+  const opts = { label: setLabel(s.location, staging.scene), seed: s.id, late: isLate(s.location) };
   const onScreen = staging.chat === 'whatsapp' || staging.chat === 'slack';
   const cast = [...new Set(s.dialogue.map((d) => d.who))];
   const items: StripItem[] = [
@@ -86,7 +86,7 @@ export const scenarioStrip = (s: Scenario, chapter: number, week: number): Strip
     const app = staging.chat!;
     items.push({
       key: 'chat',
-      render: (p) => <ChatPanel {...p} app={app} title={chatTitle(s, app)} messages={s.dialogue.map((d) => message(d.who, deliveryOf(d.line).text))} backdrop={staging.scene} ratio="16 / 9" />,
+      render: (p) => <ChatPanel {...p} app={app} title={chatTitle(s, app)} messages={s.dialogue.map((d) => message(d.who, deliveryOf(d.line).text))} backdrop={staging.scene} opts={opts} ratio="16 / 9" />,
     });
   } else {
     s.dialogue.forEach((d, i) => {
@@ -94,7 +94,7 @@ export const scenarioStrip = (s: Scenario, chapter: number, week: number): Strip
       const n = s.dialogue.length;
       const span: StripItem['span'] = n === 1 || (n % 2 === 1 && i === n - 1) ? 'full' : 'half';
       const ratio = span === 'full' ? '16 / 8' : '4 / 3';
-      const face = speakerFace(d.who, line.text, d.aside);
+      const face = d.face ?? speakerFace(d.who, line.text, d.aside);
       const extra: Lettering[] = line.direction ? [{ kind: 'caption', text: `(${line.direction})`, at: 'bottom' }] : [];
 
       if (line.app) {
@@ -104,7 +104,7 @@ export const scenarioStrip = (s: Scenario, chapter: number, week: number): Strip
         items.push({
           key: `line${i}`,
           span,
-          render: (p) => <ChatPanel {...p} app={app} title={title} messages={[message(d.who, line.text)]} backdrop={staging.scene} ratio={ratio} />,
+          render: (p) => <ChatPanel {...p} app={app} title={title} messages={[message(d.who, line.text)]} backdrop={staging.scene} opts={opts} ratio={ratio} />,
         });
         return;
       }
@@ -172,6 +172,7 @@ export const scenarioStrip = (s: Scenario, chapter: number, week: number): Strip
 export const debriefStrip = (s: Scenario, entry: DecisionRecord): StripItem[] => {
   const staging = stagingFor(s.location);
   const scene = staging.scene === 'call' ? 'office' : staging.scene;
+  const opts = { seed: s.id, late: isLate(s.location) };
   const choice = s.choices.find((c) => c.id === entry.choiceId) ?? null;
   const main = s.dialogue[0]?.who ?? 'rakesh';
   // “Deal.” Then tell Rakesh. — the spoken part goes in the balloon, the rest under it.
@@ -190,6 +191,7 @@ export const debriefStrip = (s: Scenario, entry: DecisionRecord): StripItem[] =>
         <Panel
           {...p}
           scene={scene}
+          opts={opts}
           ratio="4 / 3"
           actors={[{ look: SACHIN_LOOK, expression: choice ? toneFace[choice.tone] : 'cold', side: 'left', size: 0.88 }]}
           lettering={move}
@@ -203,8 +205,9 @@ export const debriefStrip = (s: Scenario, entry: DecisionRecord): StripItem[] =>
         <Panel
           {...p}
           scene={scene}
+          opts={opts}
           ratio="4 / 3"
-          actors={[{ look: CAST_LOOKS[main], expression: verdictFace[entry.verdict], side: 'right', size: 0.88 }]}
+          actors={[{ look: CAST_LOOKS[main], expression: outcomeFace(main, entry.verdict), side: 'right', size: 0.88 }]}
           lettering={[{ kind: 'caption', text: choice ? choice.outcome : s.timeout.outcome, at: 'bottom' }]}
         />
       ),

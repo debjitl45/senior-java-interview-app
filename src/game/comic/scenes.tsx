@@ -1,7 +1,7 @@
 import React, { memo } from 'react';
 import type { CompanyId } from '../types';
 import { noirAsset, shotFor, type Look } from './Bust';
-import { CAST_LOOKS, SACHIN_LOOK } from './people';
+import { CAST_LOOKS, SACHIN_LOOK, hash } from './people';
 
 /**
  * Photographic backdrops for comic panels, all framed 16:10 and cropped to the panel ("slice").
@@ -11,6 +11,7 @@ import { CAST_LOOKS, SACHIN_LOOK } from './people';
 
 export type SceneKind =
   | 'office'
+  | 'desk'
   | 'conference'
   | 'cabin'
   | 'pantry'
@@ -35,6 +36,10 @@ export interface SceneOpts {
   company?: CompanyId;
   /** Short text: a meeting-room heading, a nameplate or a call title. */
   label?: string;
+  /** Rooms with several photos pick one by this, so a story stays in the same room throughout. */
+  seed?: string;
+  /** After hours: the lights are off and most people have gone home. */
+  late?: boolean;
   /** Names for the side tiles of a video call. */
   names?: string[];
 }
@@ -134,9 +139,22 @@ const SetLettering: React.FC<{ kind: SceneKind; opts: SceneOpts }> = ({ kind, op
 
 /* ------------------------------------------------------------------ */
 
+/** Rooms with more than one photo, and which of them suit office hours or a late night. */
+const ROOMS: Partial<Record<SceneKind, { day: number[]; late: number[] }>> = {
+  office: { day: [1, 3, 4, 5], late: [2] },
+  desk: { day: [1, 2], late: [1, 2] },
+  conference: { day: [1, 2], late: [2] },
+  pantry: { day: [1], late: [2] },
+};
+
 /** Where the photo for a scene lives. A street scene with a company is that company's own building. */
-export const scenePhoto = (kind: Exclude<SceneKind, 'call'>, opts: SceneOpts = {}): string =>
-  noirAsset(kind === 'street' && opts.company ? `companies/${opts.company}.webp` : `places/${kind}.webp`);
+export const scenePhoto = (kind: Exclude<SceneKind, 'call'>, opts: SceneOpts = {}): string => {
+  if (kind === 'street' && opts.company) return noirAsset(`companies/${opts.company}.webp`);
+  const room = ROOMS[kind];
+  if (!room) return noirAsset(`places/${kind}.webp`);
+  const pool = opts.late ? room.late : room.day;
+  return noirAsset(`places/${kind}-${pool[hash(opts.seed ?? '') % pool.length]}.webp`);
+};
 
 export const SceneArt = memo<{ kind: SceneKind; opts?: SceneOpts }>(({ kind, opts = {} }) => (
   <svg viewBox="0 0 320 200" preserveAspectRatio="xMidYMid slice" aria-hidden>

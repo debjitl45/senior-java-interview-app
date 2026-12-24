@@ -16,9 +16,9 @@ export interface Staging {
 // Order matters: the first match wins.
 const PLACES: [RegExp, Staging][] = [
   [/whatsapp/i, { scene: 'home', chat: 'whatsapp' }],
-  [/slack|^#|\bdms?\b|message/i, { scene: 'office', chat: 'slack' }],
-  [/jira|pull request|ticket|team board|alerts/i, { scene: 'office', chat: 'ticket' }],
-  [/inbox|e-?mail|distribution list|newsletter|calendar|outlook|portal|hackathon announcement/i, { scene: 'office', chat: 'email' }],
+  [/slack|^#|\bdms?\b|message/i, { scene: 'desk', chat: 'slack' }],
+  [/jira|pull request|ticket|team board|alerts/i, { scene: 'desk', chat: 'ticket' }],
+  [/inbox|e-?mail|distribution list|newsletter|calendar|outlook|portal|hackathon announcement/i, { scene: 'desk', chat: 'email' }],
   [/auditorium|all-hands|town hall|demo day/i, { scene: 'stage' }],
   [/bridge call|teams call|team call|on the call|video/i, { scene: 'call' }],
   [/cafeteria|café|cafe|canteen/i, { scene: 'cafeteria' }],
@@ -34,6 +34,9 @@ const PLACES: [RegExp, Staging][] = [
 ];
 
 export const stagingFor = (location: string): Staging => PLACES.find(([re]) => re.test(location))?.[1] ?? { scene: 'office' };
+
+/** "War room · Release review, 9:40 PM" and "Release channel · 21:05 IST" are both after hours. */
+export const isLate = (location: string): boolean => /\b(?:8|9|10|11):\d\d PM|\b[1-4]:\d\d AM|\b2[0-3]:\d\d\b/.test(location);
 
 /** Set dressing written into the backdrop: a nameplate, a whiteboard heading or a call title. */
 export const setLabel = (location: string, scene: SceneKind): string | undefined => {
@@ -129,6 +132,7 @@ const TEMPERAMENT: Record<CastId, Expression> = {
 export const speakerFace = (who: CastId, line: string, aside?: boolean): Expression => {
   if (aside) return who === 'rohit' || who === 'vikram' ? 'smirk' : 'talk';
   const rest = TEMPERAMENT[who];
+  if (/\?!|!\?/.test(line)) return 'surprised';
   if (/!/.test(line) && (rest === 'frown' || rest === 'cold')) return 'angry';
   if (/\?\s*$/.test(line) && rest !== 'smirk') return 'talk';
   return rest;
@@ -157,11 +161,11 @@ export const toneFace: Record<Tone, Expression> = {
   Savage: 'smirk',
 };
 
-export const verdictFace: Record<Verdict, Expression> = {
-  best: 'smile',
-  okay: 'neutral',
-  bad: 'angry',
-  timeout: 'cold',
+/** How the other person takes it. The bosses get angry; everyone else is let down. */
+export const outcomeFace = (who: CastId, verdict: Verdict): Expression => {
+  if (verdict === 'best') return 'smile';
+  if (verdict === 'okay') return 'neutral';
+  return who === 'rakesh' || who === 'meera' || who === 'karthik' ? 'angry' : 'disappointed';
 };
 
 /* ------------------------------------------------------------------ *

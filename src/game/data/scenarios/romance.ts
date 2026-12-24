@@ -12,7 +12,7 @@ export const ROMANCE: Scenario[] = [
     location: 'Pantry, floor 4 · 4:10 PM',
     briefing: 'The coffee machine is broken again. Riya from the Data team is negotiating with it. She is losing.',
     dialogue: [
-      { who: 'riya', line: 'It took my coin, my dignity and my afternoon. Do you know how to fix this thing?' },
+      { who: 'riya', line: 'It took my coin, my dignity and my afternoon. Do you know how to fix this thing?', face: 'disappointed' },
     ],
     prompt: 'A small moment. What does Sachin do with it?',
     choices: [
@@ -34,7 +34,7 @@ export const ROMANCE: Scenario[] = [
     briefing: 'The team outing is at a bowling alley, and the Data team is joining. Riya is there. So is Vikram, who is grinning like he knows something.',
     dialogue: [
       { who: 'vikram', line: 'Bro, she’s waving at you. Go! Or should I tell everyone?' },
-      { who: 'riya', line: 'Sachin! We need a fourth player. Fair warning: I’m terrible.', aside: true },
+      { who: 'riya', line: 'Sachin! We need a fourth player. Fair warning: I’m terrible.', face: 'smile', aside: true },
     ],
     prompt: 'How does Sachin play this?',
     choices: [
@@ -78,7 +78,7 @@ export const ROMANCE: Scenario[] = [
     location: 'Reorg announcement · Floor 4',
     briefing: 'In the reorg, Riya’s analytics work may move under Sachin’s sub-team — meaning he would review her work and give input on her rating. Company policy requires disclosing relationships in a reporting line.',
     dialogue: [
-      { who: 'rakesh', line: 'Sachin, I’m thinking Riya joins your pod. She’ll report into you for the analytics features.' },
+      { who: 'rakesh', line: 'Sachin, I’m thinking Riya joins your pod. She’ll report into you for the analytics features.', face: 'neutral' },
     ],
     prompt: 'What does Sachin do?',
     choices: [
@@ -119,7 +119,7 @@ export const ROMANCE: Scenario[] = [
     location: 'Cubbon Park · Sunday evening',
     briefing: 'A long walk, a shared plate of sweet corn, and then Riya goes quiet for a moment.',
     dialogue: [
-      { who: 'riya', line: 'So... where is this going? My parents have started sending me “biodata”. I need to know if we’re serious.' },
+      { who: 'riya', line: 'So... where is this going? My parents have started sending me “biodata”. I need to know if we’re serious.', face: 'disappointed' },
     ],
     prompt: 'This one matters. What does Sachin say?',
     choices: [
@@ -144,7 +144,7 @@ export const ROMANCE: Scenario[] = [
     location: 'Café downstairs · Friday, 6 PM',
     briefing: 'It has fizzled. Fewer messages, cancelled plans. Riya asks to talk. They still share a project.',
     dialogue: [
-      { who: 'riya', line: 'I think we both know this isn’t working. I’d like us to stay friends — and be okay at work.' },
+      { who: 'riya', line: 'I think we both know this isn’t working. I’d like us to stay friends — and be okay at work.', face: 'disappointed' },
     ],
     prompt: 'How does Sachin handle the ending?',
     choices: [

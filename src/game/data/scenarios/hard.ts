@@ -12,7 +12,7 @@ export const HARD: Scenario[] = [
     location: 'HR cabin · Wednesday, 5:40 PM',
     briefing: 'Pooja has asked Sachin for “five minutes, nothing serious”. The door is closed. In three years, a closed door has never been nothing serious.',
     dialogue: [
-      { who: 'pooja', line: 'A recruiter friend sent me your profile. “Updated two hours ago.” I’m not angry, Sachin.' },
+      { who: 'pooja', line: 'A recruiter friend sent me your profile. “Updated two hours ago.” I’m not angry, Sachin.', face: 'disappointed' },
       { who: 'pooja', line: 'I just need to know if I should plan for a replacement. Are you leaving?' },
     ],
     prompt: 'She has a notepad open. It has his name on it. What does Sachin say?',
@@ -35,7 +35,7 @@ export const HARD: Scenario[] = [
     location: 'HR cabin · Monday, 11:15 AM',
     briefing: 'An “anonymous” salary sheet has been going around. Forty rows. Rohit earns 40% more than Sachin for the same title. Pooja has printed it.',
     dialogue: [
-      { who: 'pooja', line: 'This is confidential data, and row 14 is clearly you. Who started this sheet?' },
+      { who: 'pooja', line: 'This is confidential data, and row 14 is clearly you. Who started this sheet?', face: 'frown' },
       { who: 'pooja', line: 'If you help me close it quickly, I’ll remember that at appraisal time.' },
     ],
     prompt: 'Vikram started it. Everyone knows. What does Sachin say?',
@@ -81,7 +81,7 @@ export const HARD: Scenario[] = [
     briefing: 'The doctor used the word “burnout” and wrote two weeks of rest on the certificate. The release is in nine days. Pooja has read both dates.',
     dialogue: [
       { who: 'pooja', line: 'Of course, health comes first. Always.' },
-      { who: 'pooja', line: 'I was only wondering if you could take it as work from home? Just until the release.' },
+      { who: 'pooja', line: 'I was only wondering if you could take it as work from home? Just until the release.', face: 'worried' },
     ],
     prompt: 'His left eye has been twitching since Tuesday. What does Sachin say?',
     choices: [
@@ -103,7 +103,7 @@ export const HARD: Scenario[] = [
     location: 'Teams call · Client review, 9:30 PM',
     briefing: 'The team’s estimate was ten weeks. Rakesh has just told the client six. Then he unmuted Sachin.',
     dialogue: [
-      { who: 'rakesh', line: 'And here’s Sachin, who’s building it. Sachin, tell them. Six weeks is doable, right?' },
+      { who: 'rakesh', line: 'And here’s Sachin, who’s building it. Sachin, tell them. Six weeks is doable, right?', face: 'smile' },
       { who: 'sam', line: 'If engineering is confident, we’ll announce the date tomorrow morning.' },
     ],
     prompt: 'Eleven people are waiting on mute. What does Sachin say?',
@@ -126,7 +126,7 @@ export const HARD: Scenario[] = [
     briefing: 'One person on the team has to be rated “Needs Improvement”. It’s how the curve works. Rakesh has chosen Rohit, and he needs paperwork.',
     dialogue: [
       { who: 'rakesh', line: 'You’ve worked with Rohit. Just write what you’ve seen. Credit issues, quality, whatever.' },
-      { who: 'rakesh', line: 'It’s confidential. And it would be good for you if this goes smoothly.' },
+      { who: 'rakesh', line: 'It’s confidential. And it would be good for you if this goes smoothly.', face: 'smirk' },
     ],
     prompt: 'Rohit did steal the caching layer. What does Sachin do?',
     choices: [
@@ -147,7 +147,7 @@ export const HARD: Scenario[] = [
     location: 'Rakesh’s cabin · Thursday, 7:50 PM',
     briefing: 'Last month’s outage was Sachin’s bug. Rakesh told Meera it was “a vendor issue”. Tonight he has a release with four failed security checks, and it needs a second signature.',
     dialogue: [
-      { who: 'rakesh', line: 'I covered for you, remember? I didn’t even make you write the RCA.' },
+      { who: 'rakesh', line: 'I covered for you, remember? I didn’t even make you write the RCA.', face: 'smirk' },
       { who: 'rakesh', line: 'Just approve this one. We’ll fix the findings next sprint.' },
     ],
     prompt: 'The approval button is green. What does Sachin do?',
@@ -169,8 +169,8 @@ export const HARD: Scenario[] = [
     location: 'Phone call · Sunday, 8:20 PM',
     briefing: 'Rakesh never calls on Sundays without a client on the line. Tonight he’s whispering, and there’s no client.',
     dialogue: [
-      { who: 'rakesh', line: 'I’m leaving. New company, my own team. I want you there, at one and a half times the salary.' },
-      { who: 'rakesh', line: 'Not a word to Meera. If she asks, you know nothing. Promise me.' },
+      { who: 'rakesh', line: 'I’m leaving. New company, my own team. I want you there, at one and a half times the salary.', face: 'smirk' },
+      { who: 'rakesh', line: 'Not a word to Meera. If she asks, you know nothing. Promise me.', face: 'worried' },
     ],
     prompt: 'One and a half times. What does Sachin say?',
     choices: [
@@ -192,7 +192,7 @@ export const HARD: Scenario[] = [
     location: 'Client conference room · 11:20 AM',
     briefing: 'Ananya taught Sachin half of what he knows. She’s presenting her design to the client’s architects. On slide nine, two services write to the same row.',
     dialogue: [
-      { who: 'ananya', line: '...so both services update the balance directly, which keeps the flow very simple.' },
+      { who: 'ananya', line: '...so both services update the balance directly, which keeps the flow very simple.', face: 'smile' },
       { who: 'sam', line: '(on video) Looks clean. Any concerns from the team before we approve it?' },
     ],
     prompt: 'Under load, it’ll charge people twice. What does Sachin do?',
@@ -236,7 +236,7 @@ export const HARD: Scenario[] = [
     location: 'Meera’s cabin · Wednesday, 9:10 AM',
     briefing: 'Last night, Ananya told Sachin that she’s resigning on Friday. She told only him. This morning, Meera asked him to sit down.',
     dialogue: [
-      { who: 'meera', line: 'Ananya seems different lately. You’re close to her.' },
+      { who: 'meera', line: 'Ananya seems different lately. You’re close to her.', face: 'worried' },
       { who: 'meera', line: 'Is there anything I should know?' },
     ],
     prompt: 'She’s asking directly. What does Sachin say?',
@@ -281,7 +281,7 @@ export const HARD: Scenario[] = [
     briefing: 'Vikram wants a referral. His CV says that he led the payments migration. Sachin was on that project. Vikram joined for the last two weeks, and brought snacks.',
     dialogue: [
       { who: 'vikram', line: 'Bro, everybody rounds up. Just refer me, and if they call, say I led it.' },
-      { who: 'vikram', line: 'I’d do it for you. You know I would.' },
+      { who: 'vikram', line: 'I’d do it for you. You know I would.', face: 'disappointed' },
     ],
     prompt: 'He would. What does Sachin do?',
     choices: [

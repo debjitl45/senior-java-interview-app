@@ -28,7 +28,7 @@ export const CAREER: Scenario[] = [
     location: 'Meera’s cabin · Thursday',
     briefing: 'The UK client wants someone onsite in London for six months. The allowance is generous. Sachin is also in the middle of a job hunt.',
     dialogue: [
-      { who: 'meera', line: 'They asked for you by name, Sachin. Six months in London. Think about it and tell me by Monday.' },
+      { who: 'meera', line: 'They asked for you by name, Sachin. Six months in London. Think about it and tell me by Monday.', face: 'smile' },
     ],
     prompt: 'What does Sachin do with the onsite offer?',
     choices: [

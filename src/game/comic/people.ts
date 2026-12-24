@@ -3,9 +3,9 @@ import type { Look, Shot } from './Bust';
 
 /* Which photographs exist for each group: <name>.<shot>.webp in public/noir/people. */
 const PLAYER: Shot[] = ['neutral', 'cold', 'stern', 'smile', 'smirk', 'talk', 'worried', 'surprised', 'panic', 'sweat'];
-const COLLEAGUE: Shot[] = ['neutral', 'stern', 'smile', 'talk', 'worried'];
-const DATE: Shot[] = ['smile', 'neutral', 'stern'];
-const PANEL: Shot[] = ['cold', 'smirk', 'stern', 'smile', 'regret'];
+const COLLEAGUE: Shot[] = ['neutral', 'smile', 'smirk', 'stern', 'talk', 'worried', 'disappointed', 'surprised'];
+const DATE: Shot[] = ['smile', 'disappointed'];
+const PANEL: Shot[] = ['cold', 'smile', 'smirk', 'talk', 'disappointed', 'stern'];
 
 /** Sachin's face stays the same in every panel, so players recognise him at a glance. */
 export const SACHIN_LOOK: Look = { photo: 'sachin', shots: PLAYER };
@@ -39,7 +39,7 @@ export const personaLook = (p: Persona): Look => ({ photo: photoStem(p.name), sh
  * Strangers in waiting rooms, and the director who sits in
  * ------------------------------------------------------------------ */
 
-const hash = (s: string): number => {
+export const hash = (s: string): number => {
   let h = 2166136261;
   for (let i = 0; i < s.length; i++) h = Math.imul(h ^ s.charCodeAt(i), 16777619);
   return h >>> 0;

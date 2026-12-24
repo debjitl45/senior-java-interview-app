@@ -7,6 +7,7 @@
  * stats. The game is self-contained and never touches study progress.
  */
 import type { AccentKey } from '../data/types';
+import type { Expression } from './comic/Bust';
 
 /* ------------------------------------------------------------------ *
  * Companies
@@ -381,7 +382,8 @@ export interface Scenario {
   codename: string;
   location: string;
   briefing: string;
-  dialogue: { who: CastId; line: string; aside?: boolean }[];
+  /** `face` overrides the speaker's usual expression when the line needs another one. */
+  dialogue: { who: CastId; line: string; aside?: boolean; face?: Expression }[];
   prompt: string;
   choices: ScenarioChoice[];
   timeout: { outcome: string; lesson: string; effects: StatEffects; setFlags?: string[] };

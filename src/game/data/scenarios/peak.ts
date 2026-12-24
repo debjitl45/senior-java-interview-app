@@ -13,7 +13,7 @@ export const PEAK: Scenario[] = [
     briefing: 'There’s a queue at Sachin’s desk. It has its own Slack channel. He knows everything, so nobody else has to, and he hasn’t learned anything new in a month.',
     dialogue: [
       { who: 'rakesh', line: 'This one is only for you. And this one. Also, Platform is asking if they can borrow you.' },
-      { who: 'tanmay', line: 'Bhaiya, we just say “ask Sachin” now. It’s faster.' },
+      { who: 'tanmay', line: 'Bhaiya, we just say “ask Sachin” now. It’s faster.', face: 'smile' },
     ],
     prompt: 'Being the best has become a full-time job. What does Sachin say?',
     choices: [
@@ -33,7 +33,7 @@ export const PEAK: Scenario[] = [
     location: 'Meera’s cabin · Monday, 10:00 AM',
     briefing: 'Leadership has picked a stack for the payments rewrite. Sachin has never used it. Leadership has also picked Sachin, because “he’s the best we have”.',
     dialogue: [
-      { who: 'meera', line: 'You’re our strongest engineer. Present the migration plan to the board on Thursday.' },
+      { who: 'meera', line: 'You’re our strongest engineer. Present the migration plan to the board on Thursday.', face: 'smile' },
       { who: 'meera', line: 'They’ll want confidence, Sachin.' },
     ],
     prompt: 'He’s read one blog post about it, and that was on a train. What does he say?',
@@ -54,7 +54,7 @@ export const PEAK: Scenario[] = [
     location: 'Teams call · Client escalation, 8:00 PM',
     briefing: 'Whenever a client is angry, somebody says “send Sachin”. This time, two days of their data are gone. Rakesh has told them that it’s “a small sync delay”.',
     dialogue: [
-      { who: 'rakesh', line: 'They love you. Go in, be warm, and don’t mention the word “lost”.' },
+      { who: 'rakesh', line: 'They love you. Go in, be warm, and don’t mention the word “lost”.', face: 'smile' },
       { who: 'sam', line: 'We’re all here. Sachin, what’s going on with our data?' },
     ],
     prompt: 'Charm got him into this call. What does he say?',
@@ -75,7 +75,7 @@ export const PEAK: Scenario[] = [
     location: 'Cafeteria · Wednesday, 1:20 PM',
     briefing: 'Rohit and Karthik have two rival designs. Both have come to lunch with a quote from Sachin. It’s the same quote.',
     dialogue: [
-      { who: 'rohit', line: 'Tell him. You said mine was the better design.' },
+      { who: 'rohit', line: 'Tell him. You said mine was the better design.', face: 'frown' },
       { who: 'karthik', line: 'Funny. That’s what he told me on Monday.' },
     ],
     prompt: 'Two trays, one Sachin. What does he say?',
@@ -96,7 +96,7 @@ export const PEAK: Scenario[] = [
     location: 'Team stand-up · 10:00 AM',
     briefing: 'Everyone on the team looks like a passport photo. Sachin slept eight hours and went for a run. That was his mistake: he looks it.',
     dialogue: [
-      { who: 'rakesh', line: 'Look at Sachin! So fresh! You can take the night migration, no? Both nights?' },
+      { who: 'rakesh', line: 'Look at Sachin! So fresh! You can take the night migration, no? Both nights?', face: 'smile' },
       { who: 'vikram', line: '(whispering) Bro. Yawn. Quickly.', aside: true },
     ],
     prompt: 'Being rested has been noticed. What does Sachin say?',
@@ -138,7 +138,7 @@ export const PEAK: Scenario[] = [
     location: 'All-hands · Town hall, 4:00 PM',
     briefing: 'For the first time in years, Sachin is completely at peace. He meditates. He sleeps. Pooja has gone on stage with a slide called “Exciting News!”.',
     dialogue: [
-      { who: 'pooja', line: 'From Monday, we’re moving to our beautiful new campus! It has a lake!' },
+      { who: 'pooja', line: 'From Monday, we’re moving to our beautiful new campus! It has a lake!', face: 'smile' },
       { who: 'vikram', line: '(whispering) Bro. It’s 28 kilometres away. In Bengaluru kilometres.', aside: true },
     ],
     prompt: 'Five days’ notice, two hours each way. What does Sachin do?',
@@ -181,7 +181,7 @@ export const PEAK: Scenario[] = [
     location: 'War room · Release review, 9:40 PM',
     briefing: '“If Sachin has approved it, it’s fine.” People have started to put his name on things to make them pass. Tonight, one of those things is on fire.',
     dialogue: [
-      { who: 'meera', line: 'The client wants to know who approved this release. The form says Sachin.' },
+      { who: 'meera', line: 'The client wants to know who approved this release. The form says Sachin.', face: 'frown' },
       { who: 'rohit', line: '(whispering) I put your name down. It goes faster. Sorry.', aside: true },
     ],
     prompt: 'He’s never seen the release before. What does he say?',
@@ -203,7 +203,7 @@ export const PEAK: Scenario[] = [
     briefing: 'The board trusts exactly one engineer. Meera would like that engineer to tell them that the project ships in March. The project doesn’t ship in March.',
     dialogue: [
       { who: 'meera', line: 'If I say March, they’ll ask for proof. If you say March, they’ll clap.' },
-      { who: 'meera', line: 'I’m not asking you to lie. I’m asking you to be optimistic.' },
+      { who: 'meera', line: 'I’m not asking you to lie. I’m asking you to be optimistic.', face: 'smirk' },
     ],
     prompt: 'The real answer is May. What does Sachin say?',
     choices: [
@@ -244,7 +244,7 @@ export const PEAK: Scenario[] = [
     location: 'Video call · Tuesday, 10:30 PM',
     briefing: 'When you know everyone, you hear everything. Sam has just told Sachin that the Seattle office closes in June. Three of his friends work there. One has just signed a home loan.',
     dialogue: [
-      { who: 'sam', line: 'I shouldn’t have told you. Please don’t say anything. They’ll know it was me.' },
+      { who: 'sam', line: 'I shouldn’t have told you. Please don’t say anything. They’ll know it was me.', face: 'worried' },
       { who: 'karthik', line: '(chat) You talk to the Seattle people, right? Is something going on there?' },
     ],
     prompt: 'It’s going to come out in six weeks. What does Sachin do?',
@@ -266,7 +266,7 @@ export const PEAK: Scenario[] = [
     briefing: 'They’re engaged, and it’s perfect. Then {her} puts the phone on the table as if it were a summons.',
     dialogue: [
       { who: 'match', line: 'My mother has booked the hall. Nine hundred guests. On your release weekend.' },
-      { who: 'match', line: 'She didn’t ask me either. I told her that you’d be thrilled.' },
+      { who: 'match', line: 'She didn’t ask me either. I told her that you’d be thrilled.', face: 'disappointed' },
     ],
     prompt: 'It’s non-refundable. What does Sachin say?',
     choices: [
@@ -287,8 +287,8 @@ export const PEAK: Scenario[] = [
     location: 'Home · Tuesday, 9:30 PM',
     briefing: '{her} was looking for the charger. She found a printed email instead. “We’re pleased to invite you to the final round, Hyderabad.” It’s eight days old.',
     dialogue: [
-      { who: 'match', line: 'Hyderabad?' },
-      { who: 'match', line: 'We’re choosing curtains, Sachin. In Bengaluru.' },
+      { who: 'match', line: 'Hyderabad?', face: 'disappointed' },
+      { who: 'match', line: 'We’re choosing curtains, Sachin. In Bengaluru.', face: 'disappointed' },
     ],
     prompt: 'The charger is still in her other hand. What does he say?',
     choices: [

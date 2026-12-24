@@ -30,6 +30,7 @@ export const OfficeVignette: React.FC<{ game: GameState }> = ({ game }) => {
             subtitle={v.chat === 'email' ? 'Inbox' : undefined}
             messages={[{ who: who.name, look: CAST_LOOKS[v.who], text: v.line, color: who.color }]}
             backdrop={v.scene}
+            opts={{ seed: v.id }}
             caption={v.caption}
             ratio="16 / 7"
           />
@@ -38,12 +39,13 @@ export const OfficeVignette: React.FC<{ game: GameState }> = ({ game }) => {
             key={`${v.id}-${game.week}`}
             typing
             scene={v.scene}
+            opts={{ seed: v.id }}
             ratio="16 / 7"
             actors={
               v.scene === 'call'
-                ? [{ look: CAST_LOOKS[v.who], expression: speakerFace(v.who, v.line), side: 'tile', name: who.name }]
+                ? [{ look: CAST_LOOKS[v.who], expression: v.face ?? speakerFace(v.who, v.line), side: 'tile', name: who.name }]
                 : [
-                    { look: CAST_LOOKS[v.who], expression: speakerFace(v.who, v.line), side: 'right', size: 0.92 },
+                    { look: CAST_LOOKS[v.who], expression: v.face ?? speakerFace(v.who, v.line), side: 'right', size: 0.92 },
                     { look: SACHIN_LOOK, side: 'left', back: true, size: 0.72 },
                   ]
             }

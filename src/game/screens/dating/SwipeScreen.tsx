@@ -134,7 +134,7 @@ const MatchView: React.FC<{
           <Heart className="h-4 w-4" fill="currentColor" />
         </span>
         <span className="rounded-full ring-4 ring-white">
-          <Avatar look={CAST_LOOKS[id]} size={72} round expression={sent === 'bad' ? 'cold' : 'smile'} />
+          <Avatar look={CAST_LOOKS[id]} size={72} round expression={sent === 'bad' ? 'disappointed' : 'smile'} />
         </span>
       </div>
       <h3 className="mt-3 text-center font-serif text-[24px] leading-tight font-bold">{sent === 'bad' ? 'It was a match.' : `You matched with ${name}!`}</h3>

@@ -10,8 +10,8 @@ export const CLASSIC: Scenario[] = [
     briefing:
       'Sachin has taken three “dentist appointments” this month. Each one lined up suspiciously well with an interview. Rakesh has noticed. Rakesh always notices.',
     dialogue: [
-      { who: 'rakesh', line: 'Sachin, quick one. Third dentist visit this month? Your teeth must be in really bad shape.' },
-      { who: 'rakesh', line: 'Also, your LinkedIn photo suddenly got very... professional. Anything you want to tell me?' },
+      { who: 'rakesh', line: 'Sachin, quick one. Third dentist visit this month? Your teeth must be in really bad shape.', face: 'smirk' },
+      { who: 'rakesh', line: 'Also, your LinkedIn photo suddenly got very... professional. Anything you want to tell me?', face: 'smirk' },
       { who: 'vikram', line: '(whispering) Bro. He knows.', aside: true },
     ],
     prompt: 'Rakesh is fishing. How does Sachin respond?',
@@ -53,8 +53,8 @@ export const CLASSIC: Scenario[] = [
     location: 'Town hall · Main conference room · 4:00 PM',
     briefing: 'Sachin spent two weeks building a Redis caching layer that cut API latency by 60%. Today’s town-hall demo is presented by... Rohit.',
     dialogue: [
-      { who: 'rohit', line: '...so I designed this caching layer and latency dropped 60%. Honestly, it took a lot of late nights.' },
-      { who: 'rakesh', line: 'Fantastic work, Rohit! This is exactly the ownership we need. Any questions before we move on?' },
+      { who: 'rohit', line: '...so I designed this caching layer and latency dropped 60%. Honestly, it took a lot of late nights.', face: 'smile' },
+      { who: 'rakesh', line: 'Fantastic work, Rohit! This is exactly the ownership we need. Any questions before we move on?', face: 'smile' },
       { who: 'vikram', line: '(whispering) Bro. Isn’t that literally your code?', aside: true },
     ],
     prompt: 'Rakesh is about to move to the next slide. Sachin has a few seconds.',
@@ -73,7 +73,7 @@ export const CLASSIC: Scenario[] = [
     location: 'War-room bridge call · 11:47 PM',
     briefing: 'Production is down. Orders have been failing for 40 minutes. The bad deploy was Rohit’s — but it touched a config file Sachin wrote last month.',
     dialogue: [
-      { who: 'rakesh', line: 'Folks, the client’s VP has joined the bridge. What happened?' },
+      { who: 'rakesh', line: 'Folks, the client’s VP has joined the bridge. What happened?', face: 'worried' },
       { who: 'rohit', line: 'So... the failure is in the config module. Sachin owns that one, I think?' },
       { who: 'ananya', line: '(on chat) Logs show the 11:05 deploy changed the timeout. Your call, Sachin.', aside: true },
     ],
@@ -93,8 +93,8 @@ export const CLASSIC: Scenario[] = [
     location: 'Meeting room “Synergy” · Appraisal 1:1',
     briefing: 'Sachin shipped the caching layer, mentored the intern and covered six on-call weekends. The appraisal letter says: “Meets Expectations. Hike: 4%.”',
     dialogue: [
-      { who: 'rakesh', line: 'So Sachin, overall a good year. “Meets Expectations” is actually a very good rating.' },
-      { who: 'pooja', line: 'And 4% is in line with the budget this year. The market is tough, you know.' },
+      { who: 'rakesh', line: 'So Sachin, overall a good year. “Meets Expectations” is actually a very good rating.', face: 'smile' },
+      { who: 'pooja', line: 'And 4% is in line with the budget this year. The market is tough, you know.', face: 'smile' },
     ],
     prompt: 'Sachin’s rent just went up 10%. What does he say?',
     choices: [
@@ -114,7 +114,7 @@ export const CLASSIC: Scenario[] = [
     location: 'Cafeteria corner · Skip-level 1:1',
     briefing: 'Meera Bansal, Rakesh’s boss, is meeting every engineer one-on-one. Rumour says Rakesh’s promotion depends on “team feedback”.',
     dialogue: [
-      { who: 'meera', line: 'Sachin, this is a safe space. How’s the team doing? And how is Rakesh as a manager?' },
+      { who: 'meera', line: 'Sachin, this is a safe space. How’s the team doing? And how is Rakesh as a manager?', face: 'smile' },
       { who: 'meera', line: 'Be honest with me. I’m hearing mixed things about late-night calls.' },
     ],
     prompt: 'Sachin has exactly one shot at this.',
@@ -135,8 +135,8 @@ export const CLASSIC: Scenario[] = [
     location: 'HR cabin · “Just a casual chat”',
     briefing: 'Word got out that Sachin has an offer. HR has scheduled a “casual chat”. There is a box of kaju katli on the table. This is not casual.',
     dialogue: [
-      { who: 'pooja', line: 'Sachin, we value you so much. We’re a family here.' },
-      { who: 'rakesh', line: 'Stay with us and I’ll make sure you’re promoted next cycle. Plus a 15% correction. Verbal commitment from my side.' },
+      { who: 'pooja', line: 'Sachin, we value you so much. We’re a family here.', face: 'smile' },
+      { who: 'rakesh', line: 'Stay with us and I’ll make sure you’re promoted next cycle. Plus a 15% correction. Verbal commitment from my side.', face: 'smile' },
     ],
     prompt: 'Kaju katli or career? What does Sachin say?',
     choices: [
@@ -157,7 +157,7 @@ export const CLASSIC: Scenario[] = [
     briefing: 'The client demo is Monday at 9 AM. The new checkout feature has zero tests, and staging has been broken since Wednesday.',
     dialogue: [
       { who: 'rakesh', line: 'We push to production tonight. The client wants to see it live on Monday.' },
-      { who: 'ananya', line: 'Rakesh — no tests, no staging. If it breaks, it breaks on a weekend.' },
+      { who: 'ananya', line: 'Rakesh — no tests, no staging. If it breaks, it breaks on a weekend.', face: 'frown' },
       { who: 'rakesh', line: 'Sachin, you built it. You’re confident, right? Just say yes.' },
     ],
     prompt: 'Production doesn’t care about confidence. What does Sachin say?',

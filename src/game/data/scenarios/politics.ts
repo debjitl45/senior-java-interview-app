@@ -9,7 +9,7 @@ export const POLITICS: Scenario[] = [
     location: 'Rakesh’s cabin · door closed',
     briefing: 'Layoff rumours have been everywhere for a week. Rakesh calls Sachin in, closes the door and lowers his voice.',
     dialogue: [
-      { who: 'rakesh', line: 'This stays between us. Leadership wants a “criticality ranking” of the team. Help me rank everyone — who could we... do without?' },
+      { who: 'rakesh', line: 'This stays between us. Leadership wants a “criticality ranking” of the team. Help me rank everyone — who could we... do without?', face: 'worried' },
     ],
     prompt: 'Sachin is being asked to rank his friends. What does he do?',
     choices: [
@@ -28,7 +28,7 @@ export const POLITICS: Scenario[] = [
     location: 'Sprint planning · Monday',
     briefing: 'For the third time in a row, Rohit gets the high-visibility project. Rakesh and Rohit play cricket every Sunday. Sachin gets the bug backlog.',
     dialogue: [
-      { who: 'rakesh', line: 'Rohit will lead the new partner integration. Sachin, can you take care of the bug backlog? You’re so good at it.' },
+      { who: 'rakesh', line: 'Rohit will lead the new partner integration. Sachin, can you take care of the bug backlog? You’re so good at it.', face: 'smile' },
     ],
     prompt: 'Sachin wants better work. What’s his move?',
     choices: [
@@ -86,7 +86,7 @@ export const POLITICS: Scenario[] = [
     location: 'Rakesh’s cabin · Friday, 5:45 PM',
     briefing: 'Sachin has declined weekend work twice this quarter, and his standing with Rakesh has slipped. Today’s 1:1 is short and cold.',
     dialogue: [
-      { who: 'rakesh', line: 'I’m not happy with your commitment lately. If this continues, I may have to put you on a performance improvement plan.' },
+      { who: 'rakesh', line: 'I’m not happy with your commitment lately. If this continues, I may have to put you on a performance improvement plan.', face: 'disappointed' },
     ],
     prompt: 'The word “PIP” is now on the table. What does Sachin do?',
     choices: [

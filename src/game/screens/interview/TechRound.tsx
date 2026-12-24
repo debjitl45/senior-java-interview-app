@@ -392,7 +392,7 @@ export const TechRound: React.FC<{ session: InterviewSession; actions: GameActio
     let th = sample(choice === null ? THOUGHTS.timeout : ok ? THOUGHTS.right : THOUGHTS.wrong);
     // Pleased when it's right. The first misses make them regret giving up the hour; after that they're plain angry.
     const misses = idx - correct;
-    let face: Expression = choice === null ? 'cold' : ok ? 'smile' : misses < 2 ? 'regret' : 'frown';
+    let face: Expression = choice === null ? 'cold' : ok ? 'smile' : misses < 2 ? 'disappointed' : 'frown';
     if (confident && ok) {
       line = 'Good. Conviction. I like that.';
       th = 'I stood my ground. For once, it worked.';
