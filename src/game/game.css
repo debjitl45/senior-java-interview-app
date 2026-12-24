@@ -185,6 +185,8 @@
 .panel {
   position: relative;
   overflow: hidden;
+  /* Unlike hidden, clip lets a panel with a set shape grow when its lettering needs the room. */
+  overflow: clip;
   background: #0b0d12;
   /* The thin off-white keyline of a printed panel */
   box-shadow: inset 0 0 0 1.5px rgba(236, 228, 210, 0.82);
