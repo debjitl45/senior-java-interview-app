@@ -1,0 +1,272 @@
+[
+{
+"emb": "percy-dubash.disappointed",
+"out": "raw/percy-dubash.disappointed.png",
+"w": 320,
+"h": 320,
+"seed": 524,
+"steps": 8,
+"init": "raw/percy-dubash.crop.png",
+"strength": 0.64
+},
+{
+"emb": "neil-rebello.disappointed",
+"out": "raw/neil-rebello.disappointed.png",
+"w": 320,
+"h": 320,
+"seed": 525,
+"steps": 8,
+"init": "raw/neil-rebello.crop.png",
+"strength": 0.64
+},
+{
+"emb": "revati-bhosale.disappointed",
+"out": "raw/revati-bhosale.disappointed.png",
+"w": 320,
+"h": 320,
+"seed": 526,
+"steps": 8,
+"init": "raw/revati-bhosale.crop.png",
+"strength": 0.64
+},
+{
+"emb": "aniruddha-deo.disappointed",
+"out": "raw/aniruddha-deo.disappointed.png",
+"w": 320,
+"h": 320,
+"seed": 527,
+"steps": 8,
+"init": "raw/aniruddha-deo.crop.png",
+"strength": 0.64
+},
+{
+"emb": "florence-lobo.disappointed",
+"out": "raw/florence-lobo.disappointed.png",
+"w": 320,
+"h": 320,
+"seed": 528,
+"steps": 8,
+"init": "raw/florence-lobo.crop.png",
+"strength": 0.64
+},
+{
+"emb": "tushar-wagle.disappointed",
+"out": "raw/tushar-wagle.disappointed.png",
+"w": 320,
+"h": 320,
+"seed": 529,
+"steps": 8,
+"init": "raw/tushar-wagle.crop.png",
+"strength": 0.64
+},
+{
+"emb": "simran-chawla.disappointed",
+"out": "raw/simran-chawla.disappointed.png",
+"w": 320,
+"h": 320,
+"seed": 530,
+"steps": 8,
+"init": "raw/simran-chawla.crop.png",
+"strength": 0.64
+},
+{
+"emb": "murugan-selvam.disappointed",
+"out": "raw/murugan-selvam.disappointed.png",
+"w": 320,
+"h": 320,
+"seed": 531,
+"steps": 8,
+"init": "raw/murugan-selvam.crop.png",
+"strength": 0.64
+},
+{
+"emb": "basavaraj-hiremath.disappointed",
+"out": "raw/basavaraj-hiremath.disappointed.png",
+"w": 320,
+"h": 320,
+"seed": 532,
+"steps": 8,
+"init": "raw/basavaraj-hiremath.crop.png",
+"strength": 0.64
+},
+{
+"emb": "abhinav-tandon.disappointed",
+"out": "raw/abhinav-tandon.disappointed.png",
+"w": 320,
+"h": 320,
+"seed": 533,
+"steps": 8,
+"init": "raw/abhinav-tandon.crop.png",
+"strength": 0.64
+},
+{
+"emb": "komal-vaghela.disappointed",
+"out": "raw/komal-vaghela.disappointed.png",
+"w": 320,
+"h": 320,
+"seed": 534,
+"steps": 8,
+"init": "raw/komal-vaghela.crop.png",
+"strength": 0.64
+},
+{
+"emb": "manpreet-bedi.stern",
+"out": "raw/manpreet-bedi.stern.png",
+"w": 320,
+"h": 320,
+"seed": 500,
+"steps": 8,
+"init": "raw/manpreet-bedi.crop.png",
+"strength": 0.7
+},
+{
+"emb": "karma-bhutia.stern",
+"out": "raw/karma-bhutia.stern.png",
+"w": 320,
+"h": 320,
+"seed": 501,
+"steps": 8,
+"init": "raw/karma-bhutia.crop.png",
+"strength": 0.7
+},
+{
+"emb": "sebastian-kurian.stern",
+"out": "raw/sebastian-kurian.stern.png",
+"w": 320,
+"h": 320,
+"seed": 502,
+"steps": 8,
+"init": "raw/sebastian-kurian.crop.png",
+"strength": 0.7
+},
+{
+"emb": "ira-wadia.stern",
+"out": "raw/ira-wadia.stern.png",
+"w": 320,
+"h": 320,
+"seed": 503,
+"steps": 8,
+"init": "raw/ira-wadia.crop.png",
+"strength": 0.7
+},
+{
+"emb": "subroto-ghosh.stern",
+"out": "raw/subroto-ghosh.stern.png",
+"w": 320,
+"h": 320,
+"seed": 504,
+"steps": 8,
+"init": "raw/subroto-ghosh.crop.png",
+"strength": 0.7
+},
+{
+"emb": "shalini-nambiar.stern",
+"out": "raw/shalini-nambiar.stern.png",
+"w": 320,
+"h": 320,
+"seed": 505,
+"steps": 8,
+"init": "raw/shalini-nambiar.crop.png",
+"strength": 0.7
+},
+{
+"emb": "vasudha-seshadri.stern",
+"out": "raw/vasudha-seshadri.stern.png",
+"w": 320,
+"h": 320,
+"seed": 506,
+"steps": 8,
+"init": "raw/vasudha-seshadri.crop.png",
+"strength": 0.7
+},
+{
+"emb": "zubin-kapadia.stern",
+"out": "raw/zubin-kapadia.stern.png",
+"w": 320,
+"h": 320,
+"seed": 507,
+"steps": 8,
+"init": "raw/zubin-kapadia.crop.png",
+"strength": 0.7
+},
+{
+"emb": "gayatri-phadke.stern",
+"out": "raw/gayatri-phadke.stern.png",
+"w": 320,
+"h": 320,
+"seed": 508,
+"steps": 8,
+"init": "raw/gayatri-phadke.crop.png",
+"strength": 0.7
+},
+{
+"emb": "shrikant-gokhale.stern",
+"out": "raw/shrikant-gokhale.stern.png",
+"w": 320,
+"h": 320,
+"seed": 509,
+"steps": 8,
+"init": "raw/shrikant-gokhale.crop.png",
+"strength": 0.7
+},
+{
+"emb": "philippa-castellino.stern",
+"out": "raw/philippa-castellino.stern.png",
+"w": 320,
+"h": 320,
+"seed": 510,
+"steps": 8,
+"init": "raw/philippa-castellino.crop.png",
+"strength": 0.7
+},
+{
+"emb": "suresh-gowda.stern",
+"out": "raw/suresh-gowda.stern.png",
+"w": 320,
+"h": 320,
+"seed": 511,
+"steps": 8,
+"init": "raw/suresh-gowda.crop.png",
+"strength": 0.7
+},
+{
+"emb": "jahnavi-hegde.stern",
+"out": "raw/jahnavi-hegde.stern.png",
+"w": 320,
+"h": 320,
+"seed": 512,
+"steps": 8,
+"init": "raw/jahnavi-hegde.crop.png",
+"strength": 0.7
+},
+{
+"emb": "girija-natarajan.stern",
+"out": "raw/girija-natarajan.stern.png",
+"w": 320,
+"h": 320,
+"seed": 513,
+"steps": 8,
+"init": "raw/girija-natarajan.crop.png",
+"strength": 0.7
+},
+{
+"emb": "charlotte-dias.stern",
+"out": "raw/charlotte-dias.stern.png",
+"w": 320,
+"h": 320,
+"seed": 514,
+"steps": 8,
+"init": "raw/charlotte-dias.crop.png",
+"strength": 0.7
+},
+{
+"emb": "jignesh-zaveri.stern",
+"out": "raw/jignesh-zaveri.stern.png",
+"w": 320,
+"h": 320,
+"seed": 515,
+"steps": 8,
+"init": "raw/jignesh-zaveri.crop.png",
+"strength": 0.7
+}
+]

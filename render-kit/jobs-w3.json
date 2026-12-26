@@ -1,0 +1,86 @@
+[
+{
+"emb": "s-cinema",
+"out": "raw/s-cinema.png",
+"w": 960,
+"h": 608,
+"seed": 7,
+"steps": 8
+},
+{
+"emb": "s-movienight",
+"out": "raw/s-movienight.png",
+"w": 960,
+"h": 608,
+"seed": 7,
+"steps": 8
+},
+{
+"emb": "s-expo",
+"out": "raw/s-expo.png",
+"w": 960,
+"h": 608,
+"seed": 7,
+"steps": 8
+},
+{
+"emb": "mehul-trivedi.smile",
+"out": "raw/mehul-trivedi.smile.png",
+"w": 320,
+"h": 320,
+"seed": 536,
+"steps": 8,
+"init": "raw/mehul-trivedi.crop.png",
+"strength": 0.64
+},
+{
+"emb": "lalita-kamat.smile",
+"out": "raw/lalita-kamat.smile.png",
+"w": 320,
+"h": 320,
+"seed": 537,
+"steps": 8,
+"init": "raw/lalita-kamat.crop.png",
+"strength": 0.64
+},
+{
+"emb": "harish-poojary.smile",
+"out": "raw/harish-poojary.smile.png",
+"w": 320,
+"h": 320,
+"seed": 538,
+"steps": 8,
+"init": "raw/harish-poojary.crop.png",
+"strength": 0.64
+},
+{
+"emb": "om-prakash-dhingra.smile",
+"out": "raw/om-prakash-dhingra.smile.png",
+"w": 320,
+"h": 320,
+"seed": 539,
+"steps": 8,
+"init": "raw/om-prakash-dhingra.crop.png",
+"strength": 0.64
+},
+{
+"emb": "rocky-malhotra.smile",
+"out": "raw/rocky-malhotra.smile.png",
+"w": 320,
+"h": 320,
+"seed": 540,
+"steps": 8,
+"init": "raw/rocky-malhotra.crop.png",
+"strength": 0.64
+},
+{
+"emb": "saraswathi-raman.smile",
+"out": "raw/saraswathi-raman.smile.png",
+"w": 320,
+"h": 320,
+"seed": 541,
+"steps": 8,
+"init": "raw/saraswathi-raman.crop.png",
+"strength": 0.64
+}
+]

@@ -1,0 +1,34 @@
+[
+{
+"emb": "s-engagement",
+"out": "raw/s-engagement.png",
+"w": 960,
+"h": 608,
+"seed": 7,
+"steps": 8
+},
+{
+"emb": "s-wedding",
+"out": "raw/s-wedding.png",
+"w": 960,
+"h": 608,
+"seed": 7,
+"steps": 8
+},
+{
+"emb": "s-pheras",
+"out": "raw/s-pheras.png",
+"w": 960,
+"h": 608,
+"seed": 7,
+"steps": 8
+},
+{
+"emb": "s-emptymandap",
+"out": "raw/s-emptymandap.png",
+"w": 960,
+"h": 608,
+"seed": 7,
+"steps": 8
+}
+]
