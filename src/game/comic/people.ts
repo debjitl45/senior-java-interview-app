@@ -49,7 +49,7 @@ const RECRUITERS = new Set([
 /* People he meets at events. */
 const GUEST: Shot[] = ['cold', 'smile'];
 const GUESTS = new Set([
-  'ganesh-pai', 'mehul-trivedi', 'lalita-kamat', 'harish-poojary', 'om-prakash-dhingra', 'rocky-malhotra', 'saraswathi-raman', 'zeenat-merchant', 'pranav-kulkarni', 'kunal-bajwa',
+  'ganesh-pai', 'mehul-trivedi', 'lalita-kamat', 'harish-poojary', 'om-prakash-dhingra', 'rocky-malhotra', 'saraswathi-raman', 'zeenat-merchant', 'atharva-joglekar', 'kunal-bajwa',
   'yusuf-ansari', 'deepa-nair',
 ]);
 

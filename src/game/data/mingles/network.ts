@@ -195,9 +195,9 @@ export const NETWORK_MINGLES: Mingle[] = [
     tip: 'Say yes to the ten-minute talk. A small true story beats a big introduction.',
   },
   {
-    id: 'mg-pranav', activity: 'network', emoji: '\u{1F9C3}', title: 'The hackathon kid', place: 'Hackathon · hour 31', scene: 'hackathon',
+    id: 'mg-atharva', activity: 'network', emoji: '\u{1F9C3}', title: 'The hackathon kid', place: 'Hackathon · hour 31', scene: 'hackathon',
     open: 'He was twenty, he’d won eleven of these, and he was eating dry noodles like a biscuit.',
-    guest: { name: 'Pranav Kulkarni', title: 'Second-year student · eleven trophies' },
+    guest: { name: 'Atharva Joglekar', title: 'Second-year student · eleven trophies' },
     rounds: [
       { line: 'Sir, are you a mentor? Or did you also get lost?', options: [
         o(3, '\u{1F604}', '“Lost. But I brought real food. Swap?”', 'Sir. This is a PANEER ROLL. You’re the best mentor here.'),

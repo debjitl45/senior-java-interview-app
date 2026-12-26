@@ -27,7 +27,7 @@ const PLACES: [RegExp, Staging][] = [
   [/rooftop/i, { scene: 'restaurant' }],
   [/terrace/i, { scene: 'terrace' }],
   // Hers, with the good plates out. His own flat is just "Home".
-  [/parents’ home|\{her\}’s home/i, { scene: 'familyhome' }],
+  [/parents’ home|\S’s home/i, { scene: 'familyhome' }],
   [/bedroom|laptop|phone call|home/i, { scene: 'home' }],
   [/bowling/i, { scene: 'bowling' }],
   [/offsite|lawn|outing/i, { scene: 'party' }],
