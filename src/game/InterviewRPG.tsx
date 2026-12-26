@@ -17,6 +17,7 @@ import { ReactionScreen } from './screens/ReactionScreen';
 import { WeekendScreen } from './screens/WeekendScreen';
 import { EndingScreen } from './screens/EndingScreen';
 import { LevelUpModal } from './screens/LevelUpModal';
+import { StoryScreen } from './screens/stories/StoryScreen';
 
 /* ------------------------------------------------------------------ *
  * HUD
@@ -175,7 +176,7 @@ export const InterviewRPG: React.FC<{ onExit: () => void }> = ({ onExit }) => {
   const [toast, setToast] = useState<{ id: number; text: string; tone: NonNullable<ActionResult['tone']> } | null>(null);
   const notify = useCallback((text: string, tone: ActionResult['tone'] = 'neutral') => setToast({ id: Date.now(), text, tone }), []);
 
-  const { game, savedAt, saveNow, newGame, deleteSave, actions } = useGame(notify);
+  const { game, savedAt, saveNow, newGame, deleteSave, actions, story, closeStory } = useGame(notify);
   const [onTitle, setOnTitle] = useState(true);
   const [confirm, setConfirm] = useState<ConfirmOptions | null>(null);
   const scroller = useRef<HTMLDivElement>(null);
@@ -272,7 +273,7 @@ export const InterviewRPG: React.FC<{ onExit: () => void }> = ({ onExit }) => {
     }
   };
 
-  const levelUp = !showTitle && !!game && game.phase === 'hub' && game.perkChoices.length > 0;
+  const levelUp = !showTitle && !!game && game.phase === 'hub' && !story && game.perkChoices.length > 0;
   // Phones show the hub's bottom bar, so toasts sit above it there.
   const toastBottom = !showTitle && game?.phase === 'hub' ? 'bottom-24 lg:bottom-6' : 'bottom-6';
 
@@ -303,6 +304,8 @@ export const InterviewRPG: React.FC<{ onExit: () => void }> = ({ onExit }) => {
           )}
         </motion.div>
       </div>
+
+      {story && !showTitle && <StoryScreen key={story.id} cue={story} actions={actions} onClose={closeStory} />}
 
       {levelUp && game && <LevelUpModal game={game} onPick={actions.pickPerk} />}
 

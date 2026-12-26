@@ -18,6 +18,7 @@ import { JournalTab } from './hub/JournalTab';
 import { PlanPicker } from './hub/PlanPicker';
 import { SwipeScreen } from './dating/SwipeScreen';
 import { MissionScreen } from './missions/MissionScreen';
+import { PlayScreen } from './play/PlayScreen';
 
 type Tab = 'home' | 'inbox' | 'jobs' | 'journal';
 
@@ -38,6 +39,7 @@ export const HubScreen: React.FC<Props> = ({ game, actions, askConfirm }) => {
   const [tab, setTab] = useState<Tab>('home');
   const [openMail, setOpenMail] = useState<string | null>(null);
   const [mission, setMission] = useState<Mission | null>(null);
+  const [playing, setPlaying] = useState<string | null>(null);
   const [planning, setPlanning] = useState<ActivityId | null>(null);
   const [app, setApp] = useState<{ match: CastId | null } | null>(null);
   const [firstDate, setFirstDate] = useState<CastId | null>(null);
@@ -46,7 +48,7 @@ export const HubScreen: React.FC<Props> = ({ game, actions, askConfirm }) => {
 
   /**
    * Puzzle activities open a mission and priced ones (date night) a plan picker.
-   * Resting is instant, and so is being too broke for every plan.
+   * Resting has no puzzle and no picker, and neither has being too broke for every plan.
    */
   const runActivity = (id: ActivityId) => {
     if (game.ap < 1) return;
@@ -193,7 +195,7 @@ export const HubScreen: React.FC<Props> = ({ game, actions, askConfirm }) => {
         </nav>
 
         <div key={tab} className="fade-in">
-          {tab === 'home' && <HomeTab game={game} actions={actions} onActivity={runActivity} onDatingApp={openDatingApp} onFirstDate={askOut} onBreakUp={askBreakUp} onOpenMail={openInbox} onJobs={() => setTab('jobs')} />}
+          {tab === 'home' && <HomeTab game={game} actions={actions} onActivity={runActivity} onDatingApp={openDatingApp} onFirstDate={askOut} onBreakUp={askBreakUp} onOpenMail={openInbox} onJobs={() => setTab('jobs')} onPlay={setPlaying} />}
           {tab === 'inbox' && <InboxTab game={game} actions={actions} openId={openMail} setOpenId={setOpenMail} askConfirm={askConfirm} />}
           {tab === 'jobs' && <JobsTab game={game} actions={actions} />}
           {tab === 'journal' && <JournalTab game={game} />}
@@ -213,6 +215,8 @@ export const HubScreen: React.FC<Props> = ({ game, actions, askConfirm }) => {
           }}
         />
       )}
+
+      {playing && <PlayScreen id={playing} game={game} actions={actions} askConfirm={askConfirm} onClose={() => setPlaying(null)} />}
 
       {app && <SwipeScreen game={game} actions={actions} startWith={app.match} onDate={askOut} onClose={() => setApp(null)} />}
 

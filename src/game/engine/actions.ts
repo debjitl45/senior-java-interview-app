@@ -14,11 +14,14 @@ import type {
   PerkId,
   StatEffects,
   StatKey,
+  StoryCue,
   Tier,
   Verdict,
 } from '../types';
+import type { StoryPool } from '../data/stories';
 import { FACTS } from '../data/facts';
 import { ACTIVITIES, BACKGROUNDS } from '../data/progression';
+import type { Stars } from '../data/missions';
 import { getOpportunity } from '../data/opportunities';
 import { FLAVOR_MAILS } from '../data/mails';
 import { getCompany } from '../data/companies';
@@ -41,14 +44,18 @@ import {
   offerPackage,
   remainingLifelines,
 } from './interview';
-import { askPartner, leaveApp, partnerBlocked, seeingMatch } from './dating';
+import { askPartner, leaveApp, partnerBlocked, partnerId, seeingMatch } from './dating';
 import { advanceWeek, pickScenario, rollOpportunities } from './week';
+import { withStory } from './stories';
+import { playedSeen } from './play';
 import { checkEnding, noticeEnding } from './endings';
 
 export interface ActionResult {
   g: GameState;
   note?: string;
   tone?: 'good' | 'bad' | 'neutral';
+  /** A comic that tells this result; it is shown instead of the note. */
+  story?: StoryCue;
 }
 
 const same = (g: GameState): ActionResult => ({ g });
@@ -130,43 +137,57 @@ export const doActivity = (g: GameState, id: ActivityId, rng: Rng, planId?: stri
   const no = id === 'date' && plan && askPartner(g, plan, rng);
   if (no) return no;
   const { stats, applied } = applyEffects(g, plan ? withCost(plan.effects, plan.cost) : activityEffects(g, id));
-  const next = gainXp({ ...g, stats, ap: g.ap - 1, activities: [...g.activities, id] }, (plan ?? a).xp, rng);
-  return { g: next, note: `${(plan ?? a).emoji} ${(plan ?? a).name}: ${describeEffects(applied) || 'no change'}`, tone: 'good' };
+  const xp = (plan ?? a).xp;
+  const next = gainXp({ ...g, stats, ap: g.ap - 1, activities: [...g.activities, id] }, xp, rng);
+  const res: ActionResult = { g: next, note: `${(plan ?? a).emoji} ${(plan ?? a).name}: ${describeEffects(applied) || 'no change'}`, tone: 'good' };
+  if (id === 'date' && plan) return withStory(res, plan.id === 'rooftop' ? 'rooftop' : 'cafe', rng, { who: partnerId(g), effects: applied, xp });
+  return id === 'recharge' ? withStory(res, 'recharge', rng, { effects: applied, xp }) : res;
 };
 
-export const takeOpportunity = (g: GameState, id: string, rng: Rng): ActionResult => {
+/** For chances with a mini-game: `stars` is how it went, and `played` the questions or rounds that came up. */
+export const takeOpportunity = (g: GameState, id: string, rng: Rng, stars: Stars = 2, played: string[] = []): ActionResult => {
   const o = getOpportunity(id);
   if (!o || !g.opportunities.includes(id) || g.takenOpps.includes(id)) return same(g);
   if (g.ap < o.ap) return { g, note: 'Not enough action points for that one.', tone: 'bad' };
   if (o.cost && !canAfford(g, o.cost)) return { g, note: brokeNote(g, o.title, o.cost, o.spend ?? 'general', rng), tone: 'bad' };
-  const { stats, applied } = applyEffects(g, withCost(o.effects, o.cost));
+  const { stats, applied } = applyEffects(g, withCost(o.rewards?.[stars] ?? o.effects, o.cost));
+  const xp = o.play ? Math.round((o.xp * (stars + 1)) / 3) : o.xp;
   let next: GameState = {
     ...g,
     stats,
     ap: g.ap - o.ap,
     takenOpps: [...g.takenOpps, id],
-    seen: { ...g.seen, opps: g.seen.opps.includes(id) ? g.seen.opps : [...g.seen.opps, id] },
+    seen: { ...g.seen, opps: g.seen.opps.includes(id) ? g.seen.opps : [...g.seen.opps, id], ...(played.length ? playedSeen(g, o.play === 'mock' ? 'mock' : 'games', played) : {}) },
   };
   let note = `${o.emoji} ${o.title}: ${describeEffects(applied) || 'done'}`;
+  // Special outcomes have news of their own, and the comic ends on it.
+  let news: string | undefined;
+  let extra: StatEffects = {};
+  let pool: StoryPool = `opp:${id}`;
   switch (o.special) {
     case 'mock':
+      if (stars < 1) break;
       next = { ...next, buffs: { ...next.buffs, mock: next.buffs.mock + 1 } };
-      note = `${o.emoji} Mock done — your next interview gets an extra Clarify lifeline.`;
+      note = `${note}. Your next interview gets an extra Clarify lifeline.`;
       break;
     case 'referral': {
       const cid = pickInbound(next, rng, ['S', 'A']);
       if (cid) {
         next = { ...next, buffs: { ...next.buffs, referrals: [...next.buffs.referrals, cid] } };
-        note = `\u{1F39F}️ Priya will refer you to ${getCompany(cid).name}. Watch your inbox next week.`;
+        note = news = `\u{1F39F}️ Priya will refer you to ${getCompany(cid).name}. Watch your inbox next week.`;
       }
       break;
     }
     case 'hackathon':
       if (rng() < 0.35) {
-        next = { ...next, stats: applyEffects(next, { money: 25, reputation: 5 }).stats };
-        note = '\u{1F3C6} Your team WON the hackathon! +₹25k and +5 reputation.';
+        const prize = applyEffects(next, { money: 25, reputation: 5 });
+        next = { ...next, stats: prize.stats };
+        extra = prize.applied;
+        note = news = '\u{1F3C6} Your team WON the hackathon! ₹25k in prize money.';
+        pool = `opp:${id}:win`;
       } else {
-        note = '\u{1F3C6} No prize this time — but you learned a ton and met great people.';
+        note = news = '\u{1F3C6} No prize this time — but you learned a ton and met great people.';
+        pool = `opp:${id}:lose`;
       }
       break;
     case 'recruiter': {
@@ -177,12 +198,14 @@ export const takeOpportunity = (g: GameState, id: string, rng: Rng): ActionResul
           mails: [...next.mails, makeMail(next, { week: next.week, kind: 'invite', company: cid, status: 'open', expiresWeek: next.week + INVITE_TTL })],
           companies: withCompany(next, cid, { status: 'invited' }),
         };
-        note = `\u{1F4E8} The call went well — ${getCompany(cid).name} sent an interview invite!`;
+        note = news = `\u{1F4E8} The call went well — ${getCompany(cid).name} sent an interview invite!`;
       }
       break;
     }
   }
-  return { g: gainXp(next, o.xp, rng), note, tone: 'good' };
+  const res: ActionResult = { g: gainXp(next, xp, rng), note, tone: o.play && stars < 1 ? 'neutral' : 'good' };
+  // A mini-game has already told its own story.
+  return o.play ? res : withStory(res, pool, rng, { effects: { ...applied, ...extra }, xp, news });
 };
 
 export const applyTo = (g: GameState, id: CompanyId): ActionResult => {

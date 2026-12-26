@@ -19,6 +19,8 @@ Everyone is fictional. The portraits were generated with Z-Image-Turbo (Apache-2
 
 The office interiors, and the people working in them, were generated the same way. They show no real office and nobody real. Busy rooms have several photos, listed by number under `ROOMS` in `src/game/comic/scenes.tsx`, with separate ones for late nights. A story picks one and keeps it.
 
+The places Sachin goes after work (the café, the bus stop, the gym, the beach and so on) are generated too, and so are the people in them. `together`, `skyline` and `alone` show Sachin and his date only from behind, so they fit whoever he is seeing. The comics that use these places are in `src/game/data/stories`.
+
 ## Buildings and city views
 
 These are real photographs under free licences. Real signs were removed and the parody company's sign was added. Where no free photo of a company's own office exists, the picture shows a tech park in the same city. The `outside-<n>` streets open office stories, and their captions are in `OUTSIDE` in `src/game/data/places.ts`. Author, licence and source for each one are in `src/game/data/places.ts`, and the game shows them under "Photo credits and disclaimer" on the title screen. The licences require that, so update the entry when you replace a photo.

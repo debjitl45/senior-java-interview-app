@@ -1,6 +1,6 @@
 import type { ActivityId } from '../../types';
 
-/** Activities that play as a mission. Recharge and date night stay instant: resting is not a puzzle. */
+/** Activities that play as a mission. Recharge and date night are not puzzles: they show a short comic instead (`data/stories`). */
 export type MissionActivity = Extract<ActivityId, 'grind' | 'impress' | 'network' | 'present'>;
 
 export type Stars = 0 | 1 | 2 | 3;

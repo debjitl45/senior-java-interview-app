@@ -1,7 +1,7 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import type { Stars } from './data/missions';
 import type { OpenerGrade } from './data/dating';
-import type { ActivityId, BackgroundId, CastId, CompanyId, GameState, InterviewSession, LifelineUse, PerkId } from './types';
+import type { ActivityId, BackgroundId, CastId, CompanyId, GameState, InterviewSession, LifelineUse, PerkId, StatEffects, StoryCue } from './types';
 import {
   answerHr,
   answerQuestion,
@@ -13,6 +13,7 @@ import {
   breakUp,
   breathe,
   buyoutNotice,
+  chooseMoment,
   choosePerk,
   completeMission,
   createGame,
@@ -108,6 +109,8 @@ export const useGame = (onNote: (text: string, tone?: ActionResult['tone']) => v
   const [initial] = useState(readSave);
   const [game, setGame] = useState<GameState | null>(initial?.game ?? null);
   const [savedAt, setSavedAt] = useState<number | null>(initial?.savedAt ?? null);
+  /** The comic on screen, if any. Not saved: its result already is. */
+  const [story, setStory] = useState<StoryCue | null>(null);
 
   // Actions read the latest state through a ref so quick successive clicks never use a stale copy.
   const gameRef = useRef(game);
@@ -128,7 +131,7 @@ export const useGame = (onNote: (text: string, tone?: ActionResult['tone']) => v
     setGame(next);
   }, []);
 
-  /** Runs one engine step with fresh randomness and surfaces its note as a toast. */
+  /** Runs one engine step with fresh randomness and shows its comic, or else its note as a toast. */
   const run = useCallback(
     (step: Step): ActionResult | null => {
       const g = gameRef.current;
@@ -136,7 +139,8 @@ export const useGame = (onNote: (text: string, tone?: ActionResult['tone']) => v
       const out = step(g, seeded(newSeed()));
       const res: ActionResult = 'version' in out ? { g: out } : out;
       if (res.g !== g) commit(res.g);
-      if (res.note) noteRef.current(res.note, res.tone);
+      if (res.story) setStory(res.story);
+      else if (res.note) noteRef.current(res.note, res.tone);
       return res;
     },
     [commit],
@@ -173,7 +177,17 @@ export const useGame = (onNote: (text: string, tone?: ActionResult['tone']) => v
       sendOpener: (id: CastId, grade: OpenerGrade) => run((g) => sendOpener(g, id, grade)),
       firstDate: (id: CastId, planId?: string) => run((g, rng) => firstDate(g, id, rng, planId)),
       breakUp: () => run((g, rng) => breakUp(g, rng)),
-      takeOpportunity: (id: string) => run((g, rng) => takeOpportunity(g, id, rng)),
+      takeOpportunity: (id: string, stars?: Stars, played?: string[]) => run((g, rng) => takeOpportunity(g, id, rng, stars, played)),
+      /** Returns what the choice did to the stats. */
+      chooseMoment: (storyId: string, option: number): StatEffects => {
+        let applied: StatEffects = {};
+        run((g) => {
+          const res = chooseMoment(g, storyId, option);
+          applied = res.applied;
+          return res;
+        });
+        return applied;
+      },
       completeMission: (missionId: string, stars: Stars) => run((g, rng) => completeMission(g, missionId, stars, rng)),
       applyTo: (id: CompanyId) => run((g) => applyTo(g, id)),
       pickPerk: (perk: PerkId) => run((g, rng) => choosePerk(g, perk, rng)),
@@ -198,7 +212,9 @@ export const useGame = (onNote: (text: string, tone?: ActionResult['tone']) => v
     [run],
   );
 
-  return { game, savedAt, saveNow, newGame, deleteSave, actions };
+  const closeStory = useCallback(() => setStory(null), []);
+
+  return { game, savedAt, saveNow, newGame, deleteSave, actions, story, closeStory };
 };
 
 export type GameActions = ReturnType<typeof useGame>['actions'];

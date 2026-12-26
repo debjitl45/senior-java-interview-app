@@ -295,6 +295,26 @@ export interface Opportunity {
   once?: boolean;
   requires?: string[];
   weight?: number;
+  /** Opens a mini-game first; the result pays `rewards[stars]` instead of `effects`. */
+  play?: MiniGame;
+  rewards?: [StatEffects, StatEffects, StatEffects, StatEffects];
+}
+
+/** Weekly chances that are played, not collected: a mock interview, a pull request, an afternoon with the intern. */
+export type MiniGame = 'mock' | 'oss' | 'mentor';
+
+/** A photo comic to show for something that has just happened. */
+export interface StoryCue {
+  id: string;
+  /** The date, where there is one. */
+  who?: CastId;
+  /** What was said: a refusal or a goodbye, in the engine's own words. */
+  line?: string;
+  /** What it did to the stats. */
+  effects: StatEffects;
+  xp?: number;
+  /** Extra news for the last page, e.g. an interview invite. */
+  news?: string;
 }
 
 export interface FactCard {
@@ -595,7 +615,10 @@ export interface GameState {
     recaps: WeekRecap[];
     statLog: Stats[];
   };
-  /** missions: played mission ids, oldest first (missing in saves from before missions existed). */
-  seen: { scenarios: string[]; questions: string[]; hr: string[]; opps: string[]; flavor: string[]; missions?: string[] };
+  /**
+   * Oldest first, and missing in saves from before each existed. missions: played mission ids;
+   * stories: comics shown; mock: questions Ananya has asked; games: mini-game rounds played.
+   */
+  seen: { scenarios: string[]; questions: string[]; hr: string[]; opps: string[]; flavor: string[]; missions?: string[]; stories?: string[]; mock?: string[]; games?: string[] };
   startedAt: number;
 }

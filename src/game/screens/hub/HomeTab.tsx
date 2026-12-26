@@ -17,7 +17,7 @@ const TIPS = FACTS.filter((f) => f.kind === 'tip');
 
 const SPECIAL_HINT: Record<string, string> = {
   referral: 'Gets you a referred invite from a top company next week.',
-  mock: 'Your next interview gets an extra Clarify lifeline.',
+  mock: 'One star or more: your next interview gets an extra Clarify lifeline.',
   hackathon: '35% chance to win ₹25k and +5 reputation.',
   recruiter: 'Could turn into an interview invite right away.',
 };
@@ -31,13 +31,15 @@ interface Props {
   onBreakUp: () => void;
   onOpenMail: (id: string) => void;
   onJobs: () => void;
+  /** Opens a weekly chance that is a mini-game. */
+  onPlay: (id: string) => void;
 }
 
 /** How many missions of this kind Sachin hasn't played yet. */
 const freshCount = (game: GameState, id: ActivityId) =>
   isMissionActivity(id) ? missionsFor(id).filter((m) => !(game.seen.missions ?? []).includes(m.id)).length : 0;
 
-export const HomeTab: React.FC<Props> = ({ game, actions, onActivity, onDatingApp, onFirstDate, onBreakUp, onOpenMail, onJobs }) => {
+export const HomeTab: React.FC<Props> = ({ game, actions, onActivity, onDatingApp, onFirstDate, onBreakUp, onOpenMail, onJobs, onPlay }) => {
   const invites = openInvites(game);
   const offers = openOffers(game);
   // Date night lives in the love-life section.
@@ -196,14 +198,17 @@ export const HomeTab: React.FC<Props> = ({ game, actions, onActivity, onDatingAp
                     </div>
                   </div>
                   <div className="flex flex-wrap items-center justify-between gap-2">
-                    <DeltaChips effects={adjustEffects(game, withCost(o.effects, o.cost))} />
+                    <span className="flex flex-wrap items-center gap-1.5">
+                      {o.play && !taken && <span className="text-[11px] font-bold text-[var(--kbc-gold)]">★★★</span>}
+                      <DeltaChips effects={adjustEffects(game, withCost((o.play && o.rewards?.[3]) || o.effects, o.cost))} />
+                    </span>
                     <Btn
                       variant={taken || broke ? 'ghost' : 'gold'}
-                      onClick={() => actions.takeOpportunity(id)}
+                      onClick={() => (o.play && !broke ? onPlay(id) : actions.takeOpportunity(id))}
                       disabled={taken || game.ap < o.ap}
                       className="px-3 py-1.5 text-xs"
                     >
-                      {taken ? 'Done ✓' : broke ? `Needs ${formatMoney(priceOf(game, o.cost))}` : `Grab it${o.ap ? ` · ${o.ap} AP` : o.cost ? '' : ' · free'}`}
+                      {taken ? 'Done ✓' : broke ? `Needs ${formatMoney(priceOf(game, o.cost))}` : `${o.play ? 'Play' : 'Grab it'}${o.ap ? ` · ${o.ap} AP` : o.cost ? '' : ' · free'}`}
                     </Btn>
                   </div>
                 </div>

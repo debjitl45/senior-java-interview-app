@@ -10,6 +10,7 @@ import { Avatar } from '../../comic/Panel';
 import { CAST_LOOKS } from '../../comic/people';
 import { Tappable } from '../../../components/ui';
 import { bioLine, photoLine } from '../dating/SwipeScreen';
+import { BusyMeme } from './BusyMeme';
 
 interface Props {
   game: GameState;
@@ -83,6 +84,7 @@ export const LoveLife: React.FC<Props> = ({ game, onDate, onApp, onFirstDate, on
             {proposalDue(game) ? '💍 Sachin has a question to ask this weekend.' : 'At 100, there’s a question to ask. 💍'}
           </p>
         )}
+        {no && <BusyMeme game={game} />}
         <div className="mt-3 flex flex-wrap items-center justify-between gap-2">
           <span className={`text-[12px] ${dates ? 'text-emerald-200' : 'text-[var(--muted)]'}`}>
             {dates
@@ -125,6 +127,7 @@ export const LoveLife: React.FC<Props> = ({ game, onDate, onApp, onFirstDate, on
         <Btn onClick={() => onApp(null)} disabled={!resume && (noAp || !canSwipe(game))} className="mt-3 w-full py-2.5 text-xs">
           {resume ? `Keep swiping · ${d.likesLeft} like${d.likesLeft === 1 ? '' : 's'} left` : canSwipe(game) ? 'Start swiping · 1 AP' : 'Out of likes · new faces next week'}
         </Btn>
+        {matches.some((m) => saidNo(game, m.id)) && <BusyMeme game={game} />}
         {matches.length > 0 && (
           <ul className="mt-3 space-y-2 border-t border-white/[0.07] pt-3">
             {matches.map((m) => (

@@ -24,6 +24,8 @@ import {
 import { clamp, sample, shuffle, type Rng } from './core';
 import { applyEffects, brokeNote, canAfford, describeEffects, gainXp, romanceActive, withCost } from './stats';
 import { romanceOutcome } from './endings';
+import { withStory } from './stories';
+import type { StoryPool } from '../data/stories';
 import type { ActionResult } from './actions';
 
 export const DECK_SIZE = 6;
@@ -195,11 +197,16 @@ export const moodLabel = (chance: number): string =>
   chance >= 0.75 ? 'She’ll probably say yes' : chance >= 0.5 ? 'Could go either way' : 'Don’t get your hopes up';
 
 /** A no costs a little pride, but no money and no action point. She can be asked again next week. */
-const turnedDown = (g: GameState, id: CastId, lines: string[], rng: Rng): ActionResult => ({
-  g: { ...g, stats: applyEffects(g, { sanity: -2 }).stats, saidNo: [...(g.saidNo ?? []), id] },
-  note: `\u{1F648} ${CAST[id].name}: ${sample(lines, rng)} Sanity −2. Try again next week.`,
-  tone: 'bad',
-});
+const turnedDown = (g: GameState, id: CastId, lines: string[], pool: StoryPool, rng: Rng): ActionResult => {
+  const { stats, applied } = applyEffects(g, { sanity: -2 });
+  const line = sample(lines, rng);
+  const res: ActionResult = {
+    g: { ...g, stats, saidNo: [...(g.saidNo ?? []), id] },
+    note: `\u{1F648} ${CAST[id].name}: ${line} Sanity −2. Try again next week.`,
+    tone: 'bad',
+  };
+  return withStory(res, pool, rng, { who: id, line, effects: applied });
+};
 
 /** Rules that stop a date before she's even asked. */
 const dateBlocked = (g: GameState, id: CastId): ActionResult | null => {
@@ -213,7 +220,7 @@ export const partnerBlocked = (g: GameState): ActionResult | null => dateBlocked
 /** Asks the partner out. Null means she said yes. */
 export const askPartner = (g: GameState, plan: ActivityPlan, rng: Rng): ActionResult | null => {
   if (rng() < yesChance(g, plan)) return null;
-  return turnedDown(g, partnerId(g), datesThisWeek(g) ? NO_AGAIN_LINES : NO_LINES, rng);
+  return datesThisWeek(g) ? turnedDown(g, partnerId(g), NO_AGAIN_LINES, 'no-again', rng) : turnedDown(g, partnerId(g), NO_LINES, 'no', rng);
 };
 
 /** Flags that belong to one relationship, and scenes that every relationship gets a chance at. */
@@ -238,7 +245,9 @@ export const breakUp = (g: GameState, rng: Rng): ActionResult => {
     flags: [...g.flags.filter((f) => !LOVE_FLAGS.includes(f)), 'romance_split', ...(found ? [APP_FLAG] : [])],
   };
   const app = found ? ` Vikram has already sent a link: ${APP_NAME} is installed.` : '';
-  return { g: next, note: `\u{1F494} ${withHer(sample(BREAKUP_LINES, rng), partnerName(g))} ${describeEffects(applied)}.${app}`, tone: 'neutral' };
+  const line = withHer(sample(BREAKUP_LINES, rng), partnerName(g));
+  const res: ActionResult = { g: next, note: `\u{1F494} ${line} ${describeEffects(applied)}.${app}`, tone: 'neutral' };
+  return withStory(res, 'breakup', rng, { who: partnerId(g), line, effects: applied, news: app.trim() || undefined });
 };
 
 /** The first date: she has to agree, it has to be paid for, and it starts the relationship. */
@@ -251,7 +260,7 @@ export const firstDate = (g: GameState, id: CastId, rng: Rng, planId?: string): 
   const plans = ACTIVITIES.date.plans!;
   const plan = plans.find((p) => p.id === planId) ?? plans[0];
   if (!canAfford(g, plan.cost)) return { g, note: brokeNote(g, plan.name, plan.cost, 'date', rng), tone: 'bad' };
-  if (rng() >= firstYesChance(g, m, plan)) return turnedDown(g, id, NO_FIRST_LINES, rng);
+  if (rng() >= firstYesChance(g, m, plan)) return turnedDown(g, id, NO_FIRST_LINES, 'no-first', rng);
   const name = CAST[id].name;
   // A new story: whatever was left from the last one doesn't carry over.
   const clean: GameState = { ...g, stats: { ...g.stats, romance: 0 } };
@@ -265,7 +274,9 @@ export const firstDate = (g: GameState, id: CastId, rng: Rng, planId?: string): 
     seen: { ...g.seen, scenarios: g.seen.scenarios.filter((s) => !MILESTONES.includes(s)) },
     dating: { ...datingOf(g), deck: [], likesLeft: 0, matches: [], partner: id },
   };
-  return { g: gainXp(next, plan.xp + 10, rng), note: `❤️ First date with ${name}: ${describeEffects(applied)}. You two are seeing each other!`, tone: 'good' };
+  const xp = plan.xp + 10;
+  const res: ActionResult = { g: gainXp(next, xp, rng), note: `❤️ First date with ${name}: ${describeEffects(applied)}. You two are seeing each other!`, tone: 'good' };
+  return withStory(res, plan.id === 'rooftop' ? 'first-rooftop' : 'first-cafe', rng, { who: id, effects: applied, xp, news: `❤️ You and ${name} are seeing each other!` });
 };
 
 /** Something started with Riya: the app has done its job (or lost). */

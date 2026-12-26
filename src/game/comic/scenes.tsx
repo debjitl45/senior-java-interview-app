@@ -31,7 +31,26 @@ export type SceneKind =
   | 'reception'
   | 'waiting'
   | 'interview'
-  | 'lift';
+  | 'lift'
+  // Out of the office: dates, days off and bad evenings.
+  | 'cafe'
+  | 'bookshop'
+  | 'foodstreet'
+  | 'gig'
+  | 'comedy'
+  | 'busstop'
+  | 'noodles'
+  | 'bed'
+  | 'gym'
+  | 'cricket'
+  | 'beach'
+  | 'balcony'
+  | 'tapri'
+  | 'hackathon'
+  // Seen from behind: the two of them, and just him.
+  | 'together'
+  | 'skyline'
+  | 'alone';
 
 export interface SceneOpts {
   /** The company whose building ("street") or lobby ("reception") this is. */

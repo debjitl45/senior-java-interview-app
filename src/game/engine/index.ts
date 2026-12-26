@@ -7,3 +7,5 @@ export * from './endings';
 export * from './actions';
 export * from './missions';
 export * from './dating';
+export * from './stories';
+export * from './play';

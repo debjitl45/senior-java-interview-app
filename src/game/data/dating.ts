@@ -316,7 +316,7 @@ export const NO_LINES = [
   '“Release tonight, sorry!” You, of all people, can’t argue with that.',
   '“Raincheck? I’m already in pyjamas.” It is 6 PM.',
   '“I have a thing.” What thing? “A thing.”',
-  'Seen at 9:14. Reply at 11:52: “omg just saw this”.',
+  '“omg just saw this” It was read at 9:14. It is now 11:52.',
   '“This week is packed.” Her calendar has a meeting with herself.',
 ];
 /** Asked again after a date in the same week. */

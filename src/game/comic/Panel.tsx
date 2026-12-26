@@ -381,13 +381,15 @@ export const ChatPanel: React.FC<ChatPanelProps> = ({ app, title, subtitle, mess
 
 export interface StripItem {
   key: string;
-  span?: 'full' | 'half' | 'third' | 'two-thirds';
+  /** 'pair' is a half that stays a half on phones. */
+  span?: 'full' | 'half' | 'pair' | 'third' | 'two-thirds';
   render: (pace: { typing: boolean; onDone: () => void }) => React.ReactNode;
 }
 
 const SPAN: Record<NonNullable<StripItem['span']>, string> = {
   full: 'col-span-6',
   half: 'col-span-6 sm:col-span-3',
+  pair: 'col-span-3',
   third: 'col-span-6 sm:col-span-2',
   'two-thirds': 'col-span-6 sm:col-span-4',
 };
