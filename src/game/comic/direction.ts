@@ -26,8 +26,11 @@ const PLACES: [RegExp, Staging][] = [
   [/cabin|casual chat|1:1/i, { scene: 'cabin' }],
   [/rooftop/i, { scene: 'restaurant' }],
   [/terrace/i, { scene: 'terrace' }],
+  // Hers, with the good plates out. His own flat is just "Home".
+  [/parents’ home|\S’s home/i, { scene: 'familyhome' }],
   [/bedroom|laptop|phone call|home/i, { scene: 'home' }],
-  [/offsite|lawn|outing|bowling/i, { scene: 'party' }],
+  [/bowling/i, { scene: 'bowling' }],
+  [/offsite|lawn|outing/i, { scene: 'party' }],
   [/hills/i, { scene: 'hills' }],
   [/park/i, { scene: 'park' }],
   [/meeting room|conference|war room|review|planning|committee|stand-up|room for/i, { scene: 'conference' }],

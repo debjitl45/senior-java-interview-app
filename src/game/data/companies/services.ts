@@ -28,6 +28,13 @@ export const TIPRO = defineCompany({
     intro: 'Good morning Sachin. Kindly tell me about yourself... okay, okay, that is sufficient. We will proceed with the technical round as per the template.',
     quirks: ['Very good. Kindly also mention this in your timesheet.', 'Are you ready to relocate anywhere in India? Just asking. Continue.'],
   },
+  barRaiser: {
+    name: 'S. Venkatesh',
+    title: 'Senior Delivery Manager · 22 yrs exp',
+    avatar: '\u{1F468}\u{1F3FD}‍\u{1F9B3}',
+    intro: 'Now I will ask some advanced questions. Kindly answer as per standard practices only.',
+  },
+  hr: { name: 'Priyanka Rao', title: 'HR Executive', avatar: '\u{1F469}\u{1F3FD}‍\u{1F4BC}' },
   ctc: [4.5, 6.5],
   epilogue:
     'Sachin joins Tipro and spends three weeks on the bench finishing a mandatory compliance course. Then he is posted to a banking client in Chennai. Job security: maximum. Excitement: buffering. He studies on weekends, and in 18 months he is ready for the next switch.',
@@ -59,6 +66,13 @@ export const TEACS = defineCompany({
     intro: 'Good morning. Kindly tell me about yourself in two minutes. Not more. Not less. Starting now.',
     quirks: ['Very nice. This question is from the standard template only.', 'Correct. Kindly maintain the same energy in the client call.'],
   },
+  barRaiser: {
+    name: 'Girija Natarajan',
+    title: 'Delivery Head · 29 yrs exp',
+    avatar: '\u{1F469}\u{1F3FD}‍\u{1F3EB}',
+    intro: 'I have interviewed four thousand candidates. Three of them surprised me. Kindly proceed.',
+  },
+  hr: { name: 'Murugan Selvam', title: 'HR Executive · Document verification', avatar: '\u{1F468}\u{1F3FD}‍\u{1F4BC}' },
   ctc: [4.2, 6],
   epilogue:
     'Sachin joins TeaCS with 3,999 other lateral hires. He gets a joining kit, a laminated ID card and a bench seat with great Wi-Fi. Within two months he’s on a stable banking project — and famous for making the best filter coffee on the floor.',
@@ -89,6 +103,13 @@ export const INFOSIS = defineCompany({
     intro: 'Hello Sachin! Relax, we are a learning organisation. Let us start with fundamentals.',
     quirks: ['Nice. This will be useful in your twelve-week training.', 'Correct. You could teach this to freshers.'],
   },
+  barRaiser: {
+    name: 'Anita Deshmukh',
+    title: 'Practice Head · Java',
+    avatar: '\u{1F469}\u{1F3FD}‍\u{1F3EB}',
+    intro: 'Our clients are Fortune 500. Let us see if your answers are Fortune 500.',
+  },
+  hr: { name: 'Basavaraj Hiremath', title: 'HR Executive · Mysuru campus', avatar: '\u{1F468}\u{1F3FD}‍\u{1F4BC}' },
   ctc: [4.5, 6.5],
   epilogue:
     'Sachin joins Infosis and spends his first weeks at a campus bigger than his hometown. The training is excellent, the food courts are endless, and he discovers he enjoys mentoring freshers. Steady, structured, sane.',
@@ -119,6 +140,13 @@ export const ACCENSHURE = defineCompany({
     intro: 'Hi Sachin. Let’s keep this structured: situation, approach, outcome. Ready?',
     quirks: ['Love it. Let’s put that in a 2x2.', 'Great answer — very billable.'],
   },
+  barRaiser: {
+    name: 'Charlotte Dias',
+    title: 'Managing Director · Synergy',
+    avatar: '\u{1F469}\u{1F3FD}‍\u{1F4BC}',
+    intro: 'I’m going to challenge you, align with you, and then circle back. In that order.',
+  },
+  hr: { name: 'Abhinav Tandon', title: 'Talent Fulfilment Lead', avatar: '\u{1F468}\u{1F3FD}‍\u{1F4BC}' },
   ctc: [6, 8.5],
   topics: { java: 3, web: 2, db: 2, process: 2, cloud: 1 },
   epilogue:

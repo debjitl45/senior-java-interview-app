@@ -94,6 +94,7 @@ export const HARD_LOVE: Scenario[] = [
     timeout: { outcome: 'Somebody’s phone rings. Nobody moves. “He’s shy,” says {her}. Her father doesn’t look like he believes in shy.', lesson: 'They’ll forgive most answers. They remember none.', effects: { romance: -9, sanity: -4 } },
     hard: true,
     requires: ['partnered', 'romance_serious'],
+    excludes: ['engaged'],
     weight: 1.8,
     minStats: { romance: 60 },
     minWeek: 8,

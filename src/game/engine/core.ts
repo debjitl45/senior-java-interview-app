@@ -90,7 +90,8 @@ export const round1 = (n: number) => Math.round(n * 10) / 10;
 const MONTHS = ['Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec', 'Jan', 'Feb'];
 
 /** The season starts in July. */
-export const monthOf = (week: number) => MONTHS[Math.min(MONTHS.length - 1, Math.floor((week - 1) / 4.35))];
+export const monthIndex = (week: number) => Math.min(MONTHS.length - 1, Math.floor((week - 1) / 4.35));
+export const monthOf = (week: number) => MONTHS[monthIndex(week)];
 
 const num = (n: number) => (Number.isInteger(n) ? String(n) : n.toFixed(1));
 

@@ -4,10 +4,12 @@ import { getCompany } from '../data/companies';
 import { SEASON_WEEKS } from './core';
 
 export const romanceOutcome = (g: GameState): RomanceOutcome => {
+  if (g.flags.includes('called_off')) return 'calledoff';
   if (g.flags.includes('romance_split')) return 'split';
   if (!g.flags.includes('romance')) return null;
+  if (g.flags.includes('married')) return 'married';
   if (g.stats.romance < 45) return 'split';
-  // Set by the proposal scene, which needs the serious talk and Romance at 100.
+  // Set by the proposal, which needs Romance at 100.
   return g.flags.includes('engaged') ? 'engaged' : 'together';
 };
 

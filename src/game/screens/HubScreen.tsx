@@ -2,11 +2,11 @@ import React, { useState } from 'react';
 import { motion } from 'framer-motion';
 import { BookOpen, Briefcase, Home, Inbox, type LucideIcon } from 'lucide-react';
 import type { ActivityId, CastId, GameState } from '../types';
-import { isMissionActivity, type Mission } from '../data/missions';
-import { ACTIVITIES } from '../data/progression';
+import { isMingle, isMissionActivity, type Playable } from '../data/missions';
+import { ACTIVITIES, FIRST_DATE_PLANS } from '../data/progression';
 import { CAST } from '../data/cast';
 import { getCompany } from '../data/companies';
-import { SEASON_WEEKS, apPerWeek, breakupCost, buyoutCost, canAfford, canSwipe, describeEffects, formatMoney, formatPkg, monthOf, newSeed, partnerId, partnerName, pickMission, saidNo, seeded, seeingMatch, withHer } from '../engine';
+import { HEARTBREAK, HEARTBREAK_WEEKS, SEASON_WEEKS, apPerWeek, breakupCost, buyoutCost, canAfford, canSwipe, describeEffects, engaged, formatMoney, formatPkg, monthOf, newSeed, partnerId, partnerName, pickMission, saidNo, seeded, seeingMatch, withHer } from '../engine';
 import { Btn } from '../kit';
 import type { GameActions } from '../useGame';
 import { Progress, Tappable } from '../../components/ui';
@@ -17,6 +17,7 @@ import { JobsTab } from './hub/JobsTab';
 import { JournalTab } from './hub/JournalTab';
 import { PlanPicker } from './hub/PlanPicker';
 import { SwipeScreen } from './dating/SwipeScreen';
+import { MingleScreen } from './mingles/MingleScreen';
 import { MissionScreen } from './missions/MissionScreen';
 import { PlayScreen } from './play/PlayScreen';
 
@@ -38,7 +39,7 @@ interface Props {
 export const HubScreen: React.FC<Props> = ({ game, actions, askConfirm }) => {
   const [tab, setTab] = useState<Tab>('home');
   const [openMail, setOpenMail] = useState<string | null>(null);
-  const [mission, setMission] = useState<Mission | null>(null);
+  const [mission, setMission] = useState<Playable | null>(null);
   const [playing, setPlaying] = useState<string | null>(null);
   const [planning, setPlanning] = useState<ActivityId | null>(null);
   const [app, setApp] = useState<{ match: CastId | null } | null>(null);
@@ -47,12 +48,13 @@ export const HubScreen: React.FC<Props> = ({ game, actions, askConfirm }) => {
   const pips = Math.max(apPerWeek(game), game.ap);
 
   /**
-   * Puzzle activities open a mission and priced ones (date night) a plan picker.
+   * Activities with something left to play open it, and priced ones (date night) open a plan picker.
    * Resting has no puzzle and no picker, and neither has being too broke for every plan.
    */
   const runActivity = (id: ActivityId) => {
     if (game.ap < 1) return;
-    if (isMissionActivity(id)) setMission(pickMission(game, id, seeded(newSeed())));
+    const play = isMissionActivity(id) ? pickMission(game, id, seeded(newSeed())) : null;
+    if (play) setMission(play);
     else if (ACTIVITIES[id].plans?.some((p) => canAfford(game, p.cost))) setPlanning(id);
     else actions.doActivity(id);
   };
@@ -65,15 +67,24 @@ export const HubScreen: React.FC<Props> = ({ game, actions, askConfirm }) => {
 
   const askOut = (id: CastId) => {
     setApp(null);
-    if (ACTIVITIES.date.plans!.some((p) => canAfford(game, p.cost))) setFirstDate(id);
+    if (FIRST_DATE_PLANS.some((p) => canAfford(game, p.cost))) setFirstDate(id);
     else actions.firstDate(id);
   };
 
   const askBreakUp = () => {
-    const engaged = game.flags.includes('engaged');
+    if (engaged(game)) {
+      askConfirm({
+        title: `Call off the wedding with ${partnerName(game)}?`,
+        body: `This will hurt more than anything else in the game. ${describeEffects(breakupCost(game))}. For the next ${HEARTBREAK_WEEKS} weeks you also have one action point less and lose ${HEARTBREAK.sanity} sanity and ${HEARTBREAK.energy} energy a week. This can’t be undone.`,
+        confirmLabel: 'Call it off',
+        danger: true,
+        onConfirm: () => actions.breakUp(),
+      });
+      return;
+    }
     askConfirm({
       title: `Break up with ${partnerName(game)}?`,
-      body: `${engaged ? 'Two families, one caterer and a lot of phone calls.' : seeingMatch(game) ? 'You’ll be single again, and free to swipe.' : 'You two still share an office, and there’s no second chance with Riya.'} ${describeEffects(breakupCost(game))}. This can’t be undone.`,
+      body: `${seeingMatch(game) ? 'You’ll be single again, and free to swipe.' : 'You two still share an office, and there’s no second chance with Riya.'} ${describeEffects(breakupCost(game))}. This can’t be undone.`,
       confirmLabel: 'Break up',
       danger: true,
       onConfirm: () => actions.breakUp(),
@@ -202,7 +213,20 @@ export const HubScreen: React.FC<Props> = ({ game, actions, askConfirm }) => {
         </div>
       </div>
 
-      {mission && (
+      {mission && isMingle(mission) && (
+        <MingleScreen
+          key={mission.id}
+          mingle={mission}
+          game={game}
+          onLeave={() => setMission(null)}
+          onCollect={(stars) => {
+            actions.completeMission(mission.id, stars);
+            setMission(null);
+          }}
+        />
+      )}
+
+      {mission && !isMingle(mission) && (
         <MissionScreen
           key={mission.id}
           mission={mission}
@@ -222,7 +246,7 @@ export const HubScreen: React.FC<Props> = ({ game, actions, askConfirm }) => {
 
       {firstDate && (
         <PlanPicker
-          activity={{ ...ACTIVITIES.date, name: `First date with ${CAST[firstDate].name}` }}
+          activity={{ ...ACTIVITIES.date, plans: FIRST_DATE_PLANS, name: `First date with ${CAST[firstDate].name}` }}
           game={game}
           onClose={() => setFirstDate(null)}
           onPick={(planId) => {

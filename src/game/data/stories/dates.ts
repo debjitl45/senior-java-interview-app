@@ -24,11 +24,11 @@ export const FIRST_LINES: Partial<Record<CastId, string>> = {
 const CAFE: Story[] = [
   {
     id: 'cafe-walk',
-    pool: 'cafe',
+    pool: 'date:cafe',
     title: 'One by two',
-    place: 'Church Street · 6:40 PM · light rain',
+    place: 'A café by the bookshops · 6:40 PM · light rain',
     beats: [
-      { kind: 'panel', scene: 'cafe', say: [{ cap: 'Church Street. The rain had one job, and it was doing overtime.' }] },
+      { kind: 'panel', scene: 'cafe', say: [{ cap: 'Our usual street. The rain had one job, and it was doing overtime.' }] },
       { kind: 'panel', scene: 'cafe', span: 'half', cast: [{ who: 'her', face: 'smile', side: 'right' }], say: [{ from: 'right', text: 'You’re on time. Who are you, and what did you do with Sachin?' }] },
       { kind: 'panel', scene: 'cafe', span: 'half', cast: [{ who: 'me', face: 'smirk', side: 'left' }], say: [{ from: 'left', text: 'I blocked my calendar. It says “production issue”.' }] },
     ],
@@ -65,9 +65,9 @@ const CAFE: Story[] = [
   },
   {
     id: 'cafe-bookshop',
-    pool: 'cafe',
+    pool: 'date:cafe',
     title: 'Page one',
-    place: 'Off Church Street · 7:15 PM',
+    place: 'A side street · 7:15 PM',
     beats: [
       { kind: 'panel', scene: 'cafe', say: [{ cap: 'Two filter coffees, one brownie. She took the corner piece. I let her. Call it love, or cowardice.' }] },
       { kind: 'panel', scene: 'bookshop', cast: [{ who: 'her', face: 'smile', side: 'right' }], say: [{ cap: 'Then a bookshop with no floor left to stand on.' }, { from: 'right', text: 'Pick one for me. No pressure. Full pressure.' }] },
@@ -98,9 +98,9 @@ const CAFE: Story[] = [
   },
   {
     id: 'cafe-foodstreet',
-    pool: 'cafe',
+    pool: 'date:cafe',
     title: 'Medium spicy',
-    place: 'Food Street, VV Puram · 8:20 PM',
+    place: 'The food street · 8:20 PM',
     beats: [
       { kind: 'panel', scene: 'foodstreet', say: [{ cap: 'The café was full. So we walked, and did what this city does best: ate standing up.' }] },
       { kind: 'panel', scene: 'foodstreet', span: 'half', cast: [{ who: 'me', face: 'smirk', side: 'left' }], say: [{ from: 'left', text: 'How spicy can it be?' }] },
@@ -132,9 +132,9 @@ const CAFE: Story[] = [
   },
   {
     id: 'cafe-rain',
-    pool: 'cafe',
+    pool: 'date:cafe',
     title: 'Zero percent chance',
-    place: 'A bus stop near Ulsoor Lake · 9:05 PM · pouring',
+    place: 'A bus stop by the lake · 9:05 PM · pouring',
     beats: [
       { kind: 'panel', scene: 'cafe', say: [{ cap: 'The weather app said zero percent. The weather app works in sales.' }] },
       {
@@ -174,9 +174,9 @@ const CAFE: Story[] = [
   },
   {
     id: 'cafe-dog',
-    pool: 'cafe',
+    pool: 'date:cafe',
     title: 'Plus one',
-    place: 'Cubbon Park · Sunday morning',
+    place: 'The big park · Sunday morning',
     beats: [
       { kind: 'panel', scene: 'cafe', cast: [{ who: 'me', face: 'smile', side: 'left' }], say: [{ from: 'left', text: 'Two coffees to go, please. We’re walking.' }] },
       { kind: 'panel', scene: 'park', cast: [{ who: 'her', face: 'smile', side: 'right' }], say: [{ from: 'right', text: 'Don’t look now, but that dog has been following us for ten minutes.' }] },
@@ -207,9 +207,9 @@ const CAFE: Story[] = [
   },
   {
     id: 'cafe-song',
-    pool: 'cafe',
+    pool: 'date:cafe',
     title: 'One earphone each',
-    place: 'Indiranagar to somewhere · 10:10 PM',
+    place: 'Somewhere to somewhere else · 10:10 PM',
     beats: [
       { kind: 'panel', scene: 'cafe', cast: [{ who: 'her', face: 'smile', side: 'right' }], say: [{ from: 'right', text: 'They’re putting the chairs on the tables. That’s either romantic or a hint.' }] },
       { kind: 'panel', scene: 'together', ratio: '5 / 4', say: [{ cap: 'We walked the long way. One umbrella, one pair of earphones, and exactly one song’s worth of battery.', bottom: true }] },
@@ -247,9 +247,9 @@ const CAFE: Story[] = [
 const ROOFTOP: Story[] = [
   {
     id: 'roof-candle',
-    pool: 'rooftop',
+    pool: 'date:rooftop',
     title: 'Fourteenth floor',
-    place: 'A rooftop on MG Road · 8:30 PM',
+    place: 'A rooftop, fourteen floors up · 8:30 PM',
     beats: [
       { kind: 'panel', scene: 'restaurant', say: [{ cap: 'Fourteenth floor. The candle probably cost more than my lunch.' }] },
       { kind: 'panel', scene: 'restaurant', span: 'half', cast: [{ who: 'her', face: 'smile', side: 'right' }], say: [{ from: 'right', text: 'You always read the right side of the menu first.' }] },
@@ -281,9 +281,9 @@ const ROOFTOP: Story[] = [
   },
   {
     id: 'roof-gig',
-    pool: 'rooftop',
+    pool: 'date:rooftop',
     title: 'Live at nine',
-    place: 'Rooftop, then a basement in Koramangala · 9:40 PM',
+    place: 'A rooftop, then a basement · 9:40 PM',
     beats: [
       { kind: 'panel', scene: 'restaurant', cast: [{ who: 'her', face: 'smile', side: 'right' }], say: [{ from: 'right', text: 'Finish that. There’s a band downstairs and I know the drummer’s ex.' }] },
       { kind: 'panel', scene: 'gig', say: [{ cap: 'The bass moved into my ribs and started paying rent.' }], sfx: { text: 'DHOOM', x: '58%', y: '30%' } },
@@ -322,7 +322,7 @@ const ROOFTOP: Story[] = [
   },
   {
     id: 'roof-comedy',
-    pool: 'rooftop',
+    pool: 'date:rooftop',
     title: 'Front row',
     place: 'Dinner and an open mic · 9:15 PM',
     beats: [
@@ -355,9 +355,9 @@ const ROOFTOP: Story[] = [
   },
   {
     id: 'roof-rain',
-    pool: 'rooftop',
+    pool: 'date:rooftop',
     title: 'No reservation',
-    place: 'Rooftop, Indiranagar · 8:50 PM · the sky opens',
+    place: 'A rooftop · 8:50 PM · the sky opens',
     beats: [
       { kind: 'panel', scene: 'restaurant', cast: [{ who: 'me', face: 'smile', side: 'left' }], say: [{ from: 'left', text: 'I checked the forecast. Twice. Perfect evening.' }] },
       { kind: 'panel', scene: 'restaurant', rain: true, cast: [{ who: 'me', face: 'surprised', side: 'left' }], sfx: { text: 'KRAKOOM', x: '50%', y: '16%' }, say: [{ cap: 'The rain came without a reservation and took every table.', bottom: true }] },
@@ -388,7 +388,7 @@ const ROOFTOP: Story[] = [
   },
   {
     id: 'roof-mom',
-    pool: 'rooftop',
+    pool: 'date:rooftop',
     title: 'Unknown number',
     place: 'Table six · 9:05 PM',
     beats: [
@@ -428,9 +428,9 @@ const ROOFTOP: Story[] = [
 const FIRST: Story[] = [
   {
     id: 'first-cafe-early',
-    pool: 'first-cafe',
+    pool: 'first:cafe',
     title: 'Hello, World',
-    place: 'A café on Church Street · twenty minutes early',
+    place: 'A corner café · twenty minutes early',
     beats: [
       { kind: 'panel', scene: 'cafe', cast: [{ who: 'me', face: 'worried', side: 'left' }], say: [{ cap: 'I was twenty minutes early. I walked past the door four times so it wouldn’t show.' }] },
       { kind: 'panel', scene: 'cafe', cast: [{ who: 'her', face: 'smile', side: 'right' }], say: [{ from: 'right', text: '{first}' }] },
@@ -461,7 +461,7 @@ const FIRST: Story[] = [
   },
   {
     id: 'first-cafe-walk',
-    pool: 'first-cafe',
+    pool: 'first:cafe',
     title: 'Version 1.0',
     place: 'A corner table · 6:30 PM',
     beats: [
@@ -501,7 +501,7 @@ const FIRST: Story[] = [
   },
   {
     id: 'first-roof-shirt',
-    pool: 'first-rooftop',
+    pool: 'first:rooftop',
     title: 'The good shirt',
     place: 'A rooftop you can almost afford · 8:00 PM',
     beats: [
@@ -534,7 +534,7 @@ const FIRST: Story[] = [
   },
   {
     id: 'first-roof-menu',
-    pool: 'first-rooftop',
+    pool: 'first:rooftop',
     title: 'Chef’s special',
     place: 'Table for two, by the railing · 8:15 PM',
     beats: [

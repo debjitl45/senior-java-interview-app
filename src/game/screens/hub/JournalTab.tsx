@@ -3,9 +3,10 @@ import type { GameState, StatKey } from '../../types';
 import { getCompany } from '../../data/companies';
 import { getScenario } from '../../data/scenarios';
 import { STATS } from '../../data/cast';
-import { SEASON_WEEKS } from '../../engine';
+import { SEASON_WEEKS, partnerName } from '../../engine';
 import { VERDICT_META, signed } from '../../ui-meta';
 import { CompanyMark } from '../../kit';
+import { AchievementShelf } from '../Achievements';
 
 const JOURNEY: StatKey[] = ['skill', 'charisma', 'energy', 'sanity', 'reputation', 'network'];
 
@@ -57,6 +58,8 @@ export const JournalTab: React.FC<{ game: GameState }> = ({ game }) => {
           })}
         </div>
       </section>
+
+      <AchievementShelf title="Achievements this season" got={game.achievements ?? []} her={partnerName(game)} />
 
       <section>
         <div className="eyebrow mb-2">Timeline</div>

@@ -1,15 +1,34 @@
 import React from 'react';
 import type { GameState } from '../../types';
 import { CAST } from '../../data/cast';
-import { VIGNETTES } from '../../data/vignettes';
+import { VIGNETTES, type Vignette } from '../../data/vignettes';
+import { NOTICE_WEEKS, stableShuffle } from '../../engine';
 import { ChatPanel, Panel } from '../../comic/Panel';
 import { CAST_LOOKS, SACHIN_LOOK } from '../../comic/people';
 import { speakerFace } from '../../comic/direction';
 
+/** Vikram might not be here for all of the season, so his weeks come early. */
+const EARLY_WEEKS = 10;
+
+/** This week's panel. There are more of them than weeks, so nothing comes round twice. */
+const vignetteOf = (g: GameState): Vignette => {
+  const mixed = stableShuffle(VIGNETTES.filter((v) => !v.notice), `vignettes:${g.startedAt}`);
+  if (g.notice) {
+    const last = VIGNETTES.filter((v) => v.notice && !g.flags.includes(`gone:${v.who}`));
+    return last[(NOTICE_WEEKS - g.notice.weeksLeft) % last.length];
+  }
+  const his = mixed.filter((v) => v.who === 'vikram');
+  const rest = mixed.filter((v) => v.who !== 'vikram');
+  const start = stableShuffle([...his, ...rest.slice(0, EARLY_WEEKS - his.length)], `early:${g.startedAt}`);
+  const all = [...start, ...rest.slice(EARLY_WEEKS - his.length)];
+  const v = all[(g.week - 1) % all.length];
+  // He left even earlier than that: the spare one at the end.
+  return g.flags.includes(`gone:${v.who}`) ? all[all.length - 1] : v;
+};
+
 /** One panel of everyday office life — a different one each week. */
 export const OfficeVignette: React.FC<{ game: GameState }> = ({ game }) => {
-  const pool = VIGNETTES.filter((v) => !!v.notice === !!game.notice);
-  const v = pool[(game.week + Math.floor(game.startedAt / 1000)) % pool.length];
+  const v = vignetteOf(game);
   const who = CAST[v.who];
 
   return (
@@ -26,7 +45,7 @@ export const OfficeVignette: React.FC<{ game: GameState }> = ({ game }) => {
             key={`${v.id}-${game.week}`}
             typing
             app={v.chat}
-            title={v.chat === 'whatsapp' ? 'Backend Squad \u{1F680}' : v.chat === 'email' ? 'Timesheets' : who.name}
+            title={v.chat === 'whatsapp' ? 'Backend Squad \u{1F680}' : v.chat === 'email' ? (v.subject ?? 'No subject') : who.name}
             subtitle={v.chat === 'email' ? 'Inbox' : undefined}
             messages={[{ who: who.name, look: CAST_LOOKS[v.who], text: v.line, color: who.color }]}
             backdrop={v.scene}

@@ -5,11 +5,12 @@ import { COMPANY_IDS, getCompany } from '../data/companies';
 import { SACHIN } from '../data/cast';
 import { ENDINGS, ENDING_IDS } from '../data/endings';
 import { SCENARIOS } from '../data/scenarios';
-import { SEASON_WEEKS, monthOf, readGallery, timeAgo } from '../engine';
+import { SEASON_WEEKS, monthOf, readGallery, readShelf, timeAgo } from '../engine';
 import { Btn, CompanyMark } from '../kit';
 import { Tappable } from '../../components/ui';
 import { Avatar as Portrait } from '../comic/Panel';
 import { SACHIN_LOOK } from '../comic/people';
+import { AchievementShelf } from './Achievements';
 import { PhotoCredits } from './PhotoCredits';
 
 const STEPS = [
@@ -30,6 +31,7 @@ interface Props {
 
 export const TitleScreen: React.FC<Props> = ({ game, savedAt, onContinue, onNewGame, onDeleteSave, onExit }) => {
   const found = useMemo(readGallery, []);
+  const shelf = useMemo(readShelf, []);
   const marks = COMPANY_IDS.filter((_, i) => i % 2 === 0).slice(0, 12);
 
   return (
@@ -120,6 +122,10 @@ export const TitleScreen: React.FC<Props> = ({ game, savedAt, onContinue, onNewG
           })}
         </div>
       </section>
+
+      <div className="mt-3">
+        <AchievementShelf title="Achievements" got={shelf} />
+      </div>
 
       <section className="mt-8">
         <div className="eyebrow mb-3 text-center">How it plays</div>

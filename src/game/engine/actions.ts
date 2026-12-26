@@ -44,9 +44,10 @@ import {
   offerPackage,
   remainingLifelines,
 } from './interview';
-import { askPartner, leaveApp, partnerBlocked, partnerId, seeingMatch } from './dating';
+import { askPartner, calledOffCost, engaged, heartbreak, leaveApp, partnerBlocked, partnerId, partnerName, seeingMatch } from './dating';
 import { advanceWeek, pickScenario, rollOpportunities } from './week';
 import { withStory } from './stories';
+import { pickIncident, pickWeather } from './weather';
 import { playedSeen } from './play';
 import { checkEnding, noticeEnding } from './endings';
 
@@ -140,7 +141,7 @@ export const doActivity = (g: GameState, id: ActivityId, rng: Rng, planId?: stri
   const xp = (plan ?? a).xp;
   const next = gainXp({ ...g, stats, ap: g.ap - 1, activities: [...g.activities, id] }, xp, rng);
   const res: ActionResult = { g: next, note: `${(plan ?? a).emoji} ${(plan ?? a).name}: ${describeEffects(applied) || 'no change'}`, tone: 'good' };
-  if (id === 'date' && plan) return withStory(res, plan.id === 'rooftop' ? 'rooftop' : 'cafe', rng, { who: partnerId(g), effects: applied, xp });
+  if (id === 'date' && plan) return withStory(res, `date:${plan.id}`, rng, { who: partnerId(g), effects: applied, xp });
   return id === 'recharge' ? withStory(res, 'recharge', rng, { effects: applied, xp }) : res;
 };
 
@@ -157,7 +158,7 @@ export const takeOpportunity = (g: GameState, id: string, rng: Rng, stars: Stars
     stats,
     ap: g.ap - o.ap,
     takenOpps: [...g.takenOpps, id],
-    seen: { ...g.seen, opps: g.seen.opps.includes(id) ? g.seen.opps : [...g.seen.opps, id], ...(played.length ? playedSeen(g, o.play === 'mock' ? 'mock' : 'games', played) : {}) },
+    seen: { ...g.seen, opps: [...g.seen.opps.filter((x) => x !== id), id], ...(played.length ? playedSeen(g, o.play === 'mock' ? 'mock' : 'games', played) : {}) },
   };
   let note = `${o.emoji} ${o.title}: ${describeEffects(applied) || 'done'}`;
   // Special outcomes have news of their own, and the comic ends on it.
@@ -228,7 +229,8 @@ export const startInterview = (g: GameState, mailId: string, rng: Rng): ActionRe
   if (!mail || mail.kind !== 'invite' || mail.status !== 'open' || g.phase !== 'hub') return same(g);
   if (g.notice) return { g, note: 'You’ve already resigned — no more interviews this season.', tone: 'bad' };
   if (g.ap < 1) return { g, note: 'An interview needs 1 action point. End the week first — the invite is still valid.', tone: 'bad' };
-  const session = createSession(g, mail, rng);
+  const last = g.history.interviews.at(-1)?.weather;
+  const session = { ...createSession(g, mail, rng), weather: pickWeather(mail.company!, g.week, last, rng), incident: pickIncident(g).id };
   return {
     g: {
       ...g,
@@ -338,6 +340,7 @@ export const finishInterview = (g: GameState, rng: Rng): GameState => {
     deltas: applied,
     xp,
     peakNerves: s.peakNerves,
+    weather: s.weather,
   };
   const next: GameState = {
     ...g,
@@ -433,7 +436,7 @@ export const endWeek = (g: GameState, rng: Rng): GameState => {
   return { ...advanceWeek({ ...g, weekend: { scenarioId: null, recap: null } }, rng), phase: 'weekend' };
 };
 
-/** This weekend's decision on a scene. Some scenes can play more than once a season, so the week matters. */
+/** This weekend's decision on a scene. Older saves can hold a scene twice, so the week matters. */
 export const decisionThisWeek = (g: GameState, scenarioId: string): DecisionRecord | undefined =>
   g.history.decisions.find((d) => d.scenarioId === scenarioId && d.week === g.week);
 
@@ -448,6 +451,9 @@ const stakes = (e: StatEffects, verdict: Verdict): StatEffects => {
   return out;
 };
 
+/** The right answer never costs him her heart: whatever else it takes, Romance stays where it is. */
+const fair = (e: StatEffects, verdict: Verdict): StatEffects => (verdict === 'best' && (e.romance ?? 0) < 0 ? { ...e, romance: 0 } : e);
+
 /** `choiceId` null means the decision clock ran out. */
 export const decideScenario = (g: GameState, scenarioId: string, choiceId: string | null, rng: Rng): ActionResult => {
   const s = getScenario(scenarioId);
@@ -457,21 +463,36 @@ export const decideScenario = (g: GameState, scenarioId: string, choiceId: strin
   if (choice?.cost && !canAfford(g, choice.cost)) {
     return { g, note: brokeNote(g, 'That', choice.cost, s.category === 'romance' ? 'date' : 'general', rng), tone: 'bad' };
   }
-  const { stats, applied } = applyEffects(g, choice ? withCost(stakes(choice.effects, choice.verdict), choice.cost) : stakes(s.timeout.effects, 'timeout'));
+  const verdict = choice ? choice.verdict : 'timeout';
   const add = choice ? choice.setFlags ?? [] : s.timeout.setFlags ?? [];
   const remove = choice?.clearFlags ?? [];
+  const off = engaged(g) && remove.includes('engaged');
+  const effects = off ? calledOffCost(g) : fair(choice ? withCost(stakes(choice.effects, verdict), choice.cost) : stakes(s.timeout.effects, 'timeout'), verdict);
+  const { stats, applied } = applyEffects(g, effects);
   const flags = [...new Set([...g.flags, ...add])].filter((f) => !remove.includes(f));
-  const verdict = choice ? choice.verdict : 'timeout';
   const record: DecisionRecord = { scenarioId, week: g.week, choiceId: choice?.id ?? null, verdict, tone: choice?.tone ?? null, effects: applied };
   if (s.category === 'romance' && seeingMatch(g)) record.partner = g.dating!.partner!;
   const next: GameState = { ...g, stats, flags, history: { ...g.history, decisions: [...g.history.decisions, record] } };
   // Only Riya's story starts in a scene. It closes the dating app.
-  const settled = add.includes('romance') && !g.flags.includes('romance') ? leaveApp(next) : next;
+  let settled = add.includes('romance') && !g.flags.includes('romance') ? leaveApp(next) : next;
+  if (add.includes('engaged')) settled = { ...settled, love: { engagedWeek: g.week } };
+  if (add.includes('married')) settled = { ...settled, flags: settled.flags.filter((f) => f !== 'wedding_later'), love: { ...settled.love, marriedWeek: g.week } };
+  if (off) settled = heartbreak(settled);
   return { g: gainXp(settled, verdict === 'best' ? 30 : verdict === 'okay' ? 15 : verdict === 'bad' ? 5 : 0, rng) };
 };
 
-export const finishScenario = (g: GameState, rng: Rng): GameState =>
-  g.weekend && !g.weekend.recap ? advanceWeek(g, rng) : g;
+/** Closes the scene and the week. A wedding, or a wedding called off, gets its own comic on the way. */
+export const finishScenario = (g: GameState, rng: Rng): ActionResult => {
+  if (!g.weekend || g.weekend.recap) return same(g);
+  const res: ActionResult = { g: advanceWeek(g, rng) };
+  const id = g.weekend.scenarioId;
+  const done = id ? decisionThisWeek(g, id) : undefined;
+  const choice = done && getScenario(done.scenarioId)?.choices.find((c) => c.id === done.choiceId);
+  if (choice?.setFlags?.includes('engaged')) return withStory(res, 'engagement', rng, { who: partnerId(g), effects: {}, news: `\u{1F48D} You and ${partnerName(g)} are engaged!` });
+  if (choice?.setFlags?.includes('married')) return withStory(res, choice.cost ? 'wedding:big' : 'wedding:court', rng, { who: partnerId(g), effects: {}, news: `\u{1F492} Sachin and ${partnerName(g)} are married!` });
+  if (choice?.clearFlags?.includes('engaged')) return withStory(res, 'calledoff', rng, { who: partnerId(g), effects: {}, news: '\u{1F494} The wedding is off.' });
+  return res;
+};
 
 export const finishRecap = (g: GameState): GameState => {
   const ending = checkEnding(g);

@@ -339,6 +339,96 @@
   to { background-position: -26px 64px; }
 }
 
+/* The other skies. The photos are graded for a wet night, so daylight has to be put back in. */
+/* Daylight mostly comes from the sky's screen blend: it lifts the shadows and leaves bright signs readable. */
+.lit-sunny { filter: brightness(1.14) saturate(1.25) sepia(0.2) hue-rotate(-8deg); }
+.lit-cloudy { filter: brightness(1.08) saturate(0.65); }
+.lit-winter { filter: brightness(1.12) saturate(0.8) hue-rotate(8deg); }
+.lit-fog { filter: brightness(1.35) saturate(0.35) contrast(0.7) blur(0.6px); }
+
+.sky {
+  position: absolute;
+  inset: 0;
+  overflow: hidden;
+  pointer-events: none;
+}
+.sky::before,
+.sky::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+}
+.sky-sunny { background: #564f3f; mix-blend-mode: screen; }
+.sky-cloudy { background: #3a3e44; mix-blend-mode: screen; }
+.sky-winter { background: #474b52; mix-blend-mode: screen; }
+.sky-sunny::before {
+  background:
+    radial-gradient(circle at 80% 4%, rgba(255, 244, 205, 0.95) 0 3%, rgba(255, 219, 140, 0.5) 12%, rgba(255, 196, 110, 0.16) 34%, transparent 58%),
+    linear-gradient(200deg, rgba(255, 205, 130, 0.22), transparent 62%);
+  mix-blend-mode: screen;
+}
+.sky-sunny::after {
+  background: repeating-conic-gradient(from 188deg at 80% 4%, rgba(255, 232, 175, 0.1) 0 3deg, transparent 3deg 11deg);
+  mix-blend-mode: screen;
+  animation: skyGlow 7s ease-in-out infinite alternate;
+}
+.sky-cloudy::before {
+  inset: -10% -60% 45% -60%;
+  background:
+    radial-gradient(34% 60% at 22% 20%, rgba(196, 204, 214, 0.42), transparent 70%),
+    radial-gradient(30% 52% at 52% 8%, rgba(170, 180, 192, 0.45), transparent 70%),
+    radial-gradient(36% 58% at 80% 26%, rgba(205, 212, 220, 0.36), transparent 70%);
+  animation: skyDrift 38s linear infinite alternate;
+}
+.sky-winter::before {
+  background: linear-gradient(180deg, rgba(214, 228, 242, 0.24), rgba(255, 214, 178, 0.12) 46%, rgba(222, 232, 242, 0.3));
+}
+.sky-winter::after {
+  inset: 40% -60% -8% -60%;
+  background:
+    radial-gradient(30% 46% at 24% 74%, rgba(226, 234, 243, 0.42), transparent 72%),
+    radial-gradient(34% 40% at 66% 82%, rgba(226, 234, 243, 0.4), transparent 72%);
+  animation: skyDrift 16s ease-in-out infinite alternate;
+}
+.sky-fog::before {
+  background: linear-gradient(180deg, rgba(206, 212, 219, 0.78), rgba(196, 203, 211, 0.5) 55%, rgba(180, 188, 197, 0.36));
+}
+.sky-fog::after {
+  inset: 0 -60%;
+  background:
+    radial-gradient(28% 30% at 26% 48%, rgba(232, 236, 240, 0.5), transparent 72%),
+    radial-gradient(34% 26% at 70% 66%, rgba(232, 236, 240, 0.45), transparent 72%);
+  animation: skyDrift 22s ease-in-out infinite alternate;
+}
+@keyframes skyDrift {
+  from { transform: translateX(-9%); }
+  to { transform: translateX(9%); }
+}
+@keyframes skyGlow {
+  from { opacity: 0.55; }
+  to { opacity: 1; }
+}
+
+/* Emojis that float up out of a party panel. */
+.mingle-float {
+  position: absolute;
+  bottom: -8%;
+  line-height: 1;
+  opacity: 0;
+  animation: mingleFloat 1.7s ease-out both;
+}
+@keyframes mingleFloat {
+  0% { transform: translateY(0) scale(0.6) rotate(-8deg); opacity: 0; }
+  15% { opacity: 1; }
+  100% { transform: translateY(-260px) scale(1.15) rotate(10deg); opacity: 0; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .mingle-float { display: none; }
+  .rain,
+  .sky::before,
+  .sky::after { animation: none; }
+}
+
 /* ---------- Interview nerves ---------- */
 
 .nerve-vignette {

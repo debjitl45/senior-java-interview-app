@@ -30,7 +30,7 @@ export const ROMANCE: Scenario[] = [
     id: 'team_outing',
     category: 'romance',
     codename: 'OPERATION: BOWLING NIGHT',
-    location: 'Team outing · Bowling alley, Koramangala',
+    location: 'Team outing · Bowling alley',
     briefing: 'The team outing is at a bowling alley, and the Data team is joining. Riya is there. So is Vikram, who is grinning like he knows something.',
     dialogue: [
       { who: 'vikram', line: 'Bro, she’s waving at you. Go! Or should I tell everyone?' },
@@ -89,6 +89,7 @@ export const ROMANCE: Scenario[] = [
     ],
     timeout: { outcome: 'Sachin says “Sure, sounds good.” The reorg goes ahead with the conflict baked in.', lesson: 'Silence turns a manageable situation into a policy violation.', effects: { reputation: -6 } },
     requires: ['romance'],
+    excludes: ['married'],
     minWeek: 12,
   },
   {
@@ -116,7 +117,7 @@ export const ROMANCE: Scenario[] = [
     id: 'big_question',
     category: 'romance',
     codename: 'OPERATION: NEXT LEVEL',
-    location: 'Cubbon Park · Sunday evening',
+    location: 'The big park · Sunday evening',
     briefing: 'A long walk, a shared plate of sweet corn, and then Riya goes quiet for a moment.',
     dialogue: [
       { who: 'riya', line: 'So... where is this going? My parents have started sending me “biodata”. I need to know if we’re serious.', face: 'disappointed' },
@@ -130,12 +131,10 @@ export const ROMANCE: Scenario[] = [
     ],
     timeout: { outcome: 'Sachin says nothing for a very long minute. That says a lot.', lesson: 'Silence in a serious moment is rarely neutral.', effects: { romance: -10 } },
     requires: ['romance'],
-    // Plays as soon as things are good enough: without this talk there's no proposal.
-    // If he dodged it, she asks once more when Romance gets to 100.
-    excludes: ['romance_serious'],
+    // Plays as soon as things are good enough.
+    excludes: ['romance_serious', 'engaged'],
     forcedWeek: 1,
     minStats: { romance: 55 },
-    againAt: { romance: 100 },
   },
   {
     id: 'awkward_split',
@@ -156,7 +155,7 @@ export const ROMANCE: Scenario[] = [
     timeout: { outcome: 'Sachin just nods. Riya leaves. Neither knows where things stand.', lesson: 'Unclear endings linger.', effects: { sanity: -5 }, setFlags: ['romance_split'] },
     requires: ['romance'],
     // A brand-new relationship starts low, so it gets a few weeks to find its feet.
-    excludes: ['new_romance'],
+    excludes: ['new_romance', 'engaged'],
     minWeek: 10,
     maxStats: { romance: 30 },
     weight: 3,
@@ -180,10 +179,10 @@ export const ROMANCE: Scenario[] = [
       { id: 'tp-pendrive', tone: 'Evasive', verdict: 'bad', text: 'Wait for a better moment. “It’s nothing. It’s... a pen drive.”', outcome: '“You brought a pen drive to a sunrise,” says {her}. The drive home is ninety minutes and one playlist, played twice.', lesson: 'Nerves are normal. “I’m nervous, give me a second” is a complete sentence, and a true one.', effects: { romance: -20, sanity: -3 } },
     ],
     timeout: { outcome: 'The sun comes up. The crowd leaves. The sentence is still stuck somewhere around “So”. {her} buys them both some corn.', lesson: 'It never feels like the perfect moment. An imperfect one works fine.', effects: { romance: -10 } },
-    requires: ['partnered', 'romance_serious'],
+    requires: ['partnered'],
     excludes: ['engaged'],
     forcedWeek: 1,
+    first: true,
     minStats: { romance: 100 },
-    againAt: { romance: 100 },
   },
 ];

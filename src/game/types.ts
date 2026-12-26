@@ -8,6 +8,7 @@
  */
 import type { AccentKey } from '../data/types';
 import type { Expression } from './comic/Bust';
+import type { Weather } from './data/weather';
 
 /* ------------------------------------------------------------------ *
  * Companies
@@ -175,6 +176,9 @@ export type BuffId = 'sharp' | 'charming' | 'exhausted' | 'anxious' | 'referred'
 export type InterviewStage = 'lobby' | 'tech' | 'hr' | 'done';
 
 export interface InterviewSession {
+  /** The sky, and what happens on the way in. Missing in interviews saved before either existed. */
+  weather?: Weather;
+  incident?: string;
   company: CompanyId;
   mailId: string;
   stage: InterviewStage;
@@ -258,6 +262,8 @@ export interface ActivityPlan {
   cost: number;
   effects: StatEffects;
   xp: number;
+  /** Not for a first date. */
+  notFirst?: boolean;
 }
 
 export interface Activity {
@@ -291,8 +297,6 @@ export interface Opportunity {
   special?: OpportunitySpecial;
   minWeek?: number;
   maxWeek?: number;
-  /** Never offered again once taken (bonuses and windfalls). */
-  once?: boolean;
   requires?: string[];
   weight?: number;
   /** Opens a mini-game first; the result pays `rewards[stars]` instead of `effects`. */
@@ -417,12 +421,12 @@ export interface Scenario {
   /** Stat thresholds: Sachin's stat must be at least / at most these values. */
   minStats?: StatEffects;
   maxStats?: StatEffects;
-  /** Scenes play once. This one may come back, after a few weeks, while these stats are reached. */
-  againAt?: StatEffects;
+  /** Goes before every other scene that is due, forced ones included. */
+  first?: boolean;
   weight?: number;
   /** No clean way out: every answer sounds reasonable and even the best one costs something. */
   hard?: boolean;
-  /** Plays as soon as this stat reaches 100, and always takes some of it back. */
+  /** Plays when this stat reaches 100, once a season. */
   peak?: StatKey;
 }
 
@@ -466,6 +470,7 @@ export interface CompanyRecord {
 }
 
 export interface InterviewRecord {
+  weather?: Weather;
   company: CompanyId;
   week: number;
   correct: number;
@@ -559,7 +564,9 @@ export interface DatingState {
   partner: CastId | null;
 }
 
-export type RomanceOutcome = 'engaged' | 'together' | 'split' | null;
+export type RomanceOutcome = 'married' | 'engaged' | 'together' | 'split' | 'calledoff' | null;
+
+export type AchievementId = 'just_married' | 'engaged' | 'called_off' | 'first_offer' | 'top_tier' | 'perfect_ten' | 'maxed_out';
 
 export interface EndingState {
   id: EndingId;
@@ -604,6 +611,10 @@ export interface GameState {
   weekend: { scenarioId: string | null; recap: WeekRecap | null } | null;
   /** Dating app and current partner. Missing in saves from before the app existed. */
   dating?: DatingState;
+  /** The engagement, the wedding, or how long a broken one hurts. Missing in saves from before weddings. */
+  love?: { engagedWeek?: number; marriedWeek?: number; heartbrokenUntil?: number };
+  /** Won this season, oldest first. */
+  achievements?: AchievementId[];
   /** Who turned down a date this week. Cleared every week. */
   saidNo?: CastId[];
   /** Set once Sachin accepts an offer: he serves notice before the ending. */
@@ -619,6 +630,6 @@ export interface GameState {
    * Oldest first, and missing in saves from before each existed. missions: played mission ids;
    * stories: comics shown; mock: questions Ananya has asked; games: mini-game rounds played.
    */
-  seen: { scenarios: string[]; questions: string[]; hr: string[]; opps: string[]; flavor: string[]; missions?: string[]; stories?: string[]; mock?: string[]; games?: string[] };
+  seen: { scenarios: string[]; questions: string[]; hr: string[]; opps: string[]; /** Weekly chances that have been on the table, taken or not. */ offered?: string[]; flavor: string[]; missions?: string[]; stories?: string[]; mock?: string[]; games?: string[] };
   startedAt: number;
 }

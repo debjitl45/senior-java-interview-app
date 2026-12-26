@@ -2,7 +2,7 @@ import React, { useEffect, useRef, useState } from 'react';
 import type { CastId, StoryCue } from '../types';
 import { CAST } from '../data/cast';
 import { FIRST_LINES, type Beat, type Cast, type Say, type Who } from '../data/stories';
-import { CAST_LOOKS, SACHIN_LOOK } from './people';
+import { CAST_LOOKS, SACHIN_LOOK, strangerLook } from './people';
 import type { Look } from './Bust';
 import { Avatar, ChatPanel, Panel, type Actor, type Lettering, type StripItem } from './Panel';
 import { SceneArt } from './scenes';
@@ -30,7 +30,7 @@ export const fillFor = (cue: StoryCue): Fill => {
 };
 
 const lookOf = (who: Who | string, cue: StoryCue): Look | undefined =>
-  who === 'me' ? SACHIN_LOOK : who === 'her' ? CAST_LOOKS[cue.who ?? 'match'] : CAST_LOOKS[who as CastId];
+  who === 'me' ? SACHIN_LOOK : who === 'her' ? CAST_LOOKS[cue.who ?? 'match'] : who === 'rival' ? strangerLook(cue.id) : CAST_LOOKS[who as CastId];
 
 const nameOf = (who: Who | string, cue: StoryCue): string => (who === 'me' ? 'Sachin' : who === 'her' ? CAST[cue.who ?? 'match'].name : (CAST[who as CastId]?.name ?? who));
 
@@ -191,6 +191,7 @@ const drawBeat = (beat: Beat, cue: StoryCue, fill: Fill, pace: Pace): React.Reac
           actors={actorsOf(beat.cast, cue)}
           lettering={letteringOf(beat.say, fill)}
           rain={beat.rain}
+          weather={beat.weather}
           sfx={beat.sfx}
           ratio={beat.ratio ?? (beat.span === 'half' ? (beat.tag ? '1 / 1' : '5 / 4') : '16 / 9')}
           // A long caption along the bottom would cover chins on a phone; a square panel has the room.

@@ -3,7 +3,7 @@
  * a date does to the relationship. Pure functions, like the rest of the engine.
  */
 import type { ActivityPlan, CastId, DatingMatch, DatingState, GameState, RecapLine, Scenario, StatEffects } from '../types';
-import { ACTIVITIES } from '../data/progression';
+import { ACTIVITIES, FIRST_DATE_PLANS, WEDDINGS, type WeddingKind } from '../data/progression';
 import { CAST } from '../data/cast';
 import {
   APP_NAME,
@@ -11,6 +11,8 @@ import {
   EXPIRED_BROKE_LINES,
   EXPIRED_LINES,
   GHOST_LINES,
+  HEARTBREAK_LINES,
+  MARRIED_LINES,
   MISSED_BROKE_LINES,
   MISSED_LINES,
   NO_AGAIN_LINES,
@@ -22,7 +24,7 @@ import {
   type OpenerGrade,
 } from '../data/dating';
 import { clamp, sample, shuffle, type Rng } from './core';
-import { applyEffects, brokeNote, canAfford, describeEffects, gainXp, romanceActive, withCost } from './stats';
+import { applyEffects, brokeNote, canAfford, describeEffects, gainXp, heartbroken, mergeEffects, romanceActive, withCost } from './stats';
 import { romanceOutcome } from './endings';
 import { withStory } from './stories';
 import type { StoryPool } from '../data/stories';
@@ -54,6 +56,14 @@ export const partnerName = (g: GameState): string => CAST[partnerId(g)].name;
 /** True while Sachin is with someone he met on the app. */
 export const seeingMatch = (g: GameState): boolean => romanceActive(g) && !!g.dating?.partner;
 
+export const married = (g: GameState): boolean => romanceActive(g) && g.flags.includes('married');
+/** Engaged, and the wedding is still to come. */
+export const engaged = (g: GameState): boolean => romanceActive(g) && g.flags.includes('engaged') && !g.flags.includes('married');
+
+/** The week she said yes. Saves from before weddings only have the scene to go by. */
+export const engagedSince = (g: GameState): number =>
+  g.love?.engagedWeek ?? g.history.decisions.filter((d) => d.scenarioId === 'the_proposal').at(-1)?.week ?? g.week;
+
 export const datesThisWeek = (g: GameState): number => g.activities.filter((a) => a === 'date').length;
 
 /** Puts the partner's name into game text. */
@@ -78,7 +88,8 @@ export const castScenario = (s: Scenario, partner: CastId | null): Scenario => {
 /** Where the relationship stands. "Engaged" and "Together" match the endings. */
 export const loveStage = (g: GameState): string => {
   const r = g.stats.romance;
-  if (g.flags.includes('engaged')) return romanceOutcome(g) === 'engaged' ? 'Engaged 💍' : 'Engaged, on thin ice';
+  if (married(g)) return 'Married 💒';
+  if (engaged(g)) return romanceOutcome(g) === 'engaged' ? 'Engaged 💍' : 'Engaged, on thin ice';
   if (r >= 65 && g.flags.includes('romance_serious')) return 'Meet-the-parents serious';
   return r >= 45 ? 'Together' : r >= 25 ? 'Seeing each other' : r >= 16 ? 'Early days' : 'Hanging by a thread';
 };
@@ -190,7 +201,7 @@ export const yesChance = (g: GameState, plan: ActivityPlan = ACTIVITIES.date.pla
   clamp(0.6 + g.stats.romance / 300 + (g.stats.charisma - 50) / 250 + planPull(plan) - (datesThisWeek(g) ? 0.25 : 0), 0.2, 0.95);
 
 /** Chance that a match agrees to meet: mostly the first message, then charisma. */
-export const firstYesChance = (g: GameState, m: DatingMatch, plan: ActivityPlan = ACTIVITIES.date.plans![0]): number =>
+export const firstYesChance = (g: GameState, m: DatingMatch, plan: ActivityPlan = FIRST_DATE_PLANS[0]): number =>
   clamp((m.opener === 'best' ? 0.72 : 0.5) + (g.stats.charisma - 50) / 200 + planPull(plan), 0.2, 0.92);
 
 export const moodLabel = (chance: number): string =>
@@ -223,21 +234,49 @@ export const askPartner = (g: GameState, plan: ActivityPlan, rng: Rng): ActionRe
   return datesThisWeek(g) ? turnedDown(g, partnerId(g), NO_AGAIN_LINES, 'no-again', rng) : turnedDown(g, partnerId(g), NO_LINES, 'no', rng);
 };
 
-/** Flags that belong to one relationship, and scenes that every relationship gets a chance at. */
-const LOVE_FLAGS = ['romance', 'romance_split', 'romance_serious', 'engaged'];
-const MILESTONES = ['um_delete', 'the_proposal'];
+/** Flags that belong to one relationship. */
+const LOVE_FLAGS = ['romance', 'romance_split', 'romance_serious', 'engaged', 'married', 'wedding_later', 'called_off'];
 
 /** Romance before the first date's own effects. */
 const SPARK = { best: 14, okay: 8 };
 
-/** What ending it costs Sachin. Riya still works two bays away, and an engagement comes with relatives. */
-export const breakupCost = (g: GameState): StatEffects =>
-  g.flags.includes('engaged') ? { sanity: -12, reputation: -4 } : seeingMatch(g) ? { sanity: -5 } : { sanity: -6, reputation: -3 };
+/** How many weeks a called-off wedding hurts, and what each of them takes. */
+export const HEARTBREAK_WEEKS = 3;
+export const HEARTBREAK = { sanity: 5, energy: 5 };
+/** Even the worst week leaves him this much sanity to climb back from. */
+const SANITY_FLOOR = 15;
+
+/** A broken engagement takes the hall deposit, both families, and most of Sachin with it. */
+export const calledOffCost = (g: GameState): StatEffects => ({
+  sanity: -Math.max(0, Math.min(40, g.stats.sanity - SANITY_FLOOR)),
+  energy: -30,
+  reputation: seeingMatch(g) ? -15 : -20,
+  charisma: -8,
+  network: -10,
+  skill: -4,
+  money: -Math.min(25, Math.max(0, g.stats.money)),
+});
+
+/** What ending it costs Sachin. Riya still works two bays away. */
+export const breakupCost = (g: GameState): StatEffects => (engaged(g) ? calledOffCost(g) : seeingMatch(g) ? { sanity: -5 } : { sanity: -6, reputation: -3 });
+
+/** The relationship is over, and so is the wedding. The next few weeks are going to hurt. */
+export const heartbreak = (g: GameState): GameState => ({
+  ...g,
+  stats: { ...g.stats, romance: 0 },
+  flags: [...g.flags.filter((f) => !LOVE_FLAGS.includes(f)), 'romance_split', 'called_off'],
+  love: { heartbrokenUntil: g.week + HEARTBREAK_WEEKS },
+});
 
 /** Sachin ends the relationship. He's single right away, and the app is there if it wasn't before. */
 export const breakUp = (g: GameState, rng: Rng): ActionResult => {
-  if (!romanceActive(g) || g.phase !== 'hub') return { g };
+  if (!romanceActive(g) || married(g) || g.phase !== 'hub') return { g };
   const { stats, applied } = applyEffects(g, breakupCost(g));
+  if (engaged(g)) {
+    const name = partnerName(g);
+    const res: ActionResult = { g: heartbreak({ ...g, stats }), note: `\u{1F494} The wedding is off. ${describeEffects(applied)}.`, tone: 'bad' };
+    return withStory(res, 'calledoff', rng, { who: partnerId(g), effects: applied, news: `\u{1F494} You and ${name} called off the wedding. The next ${HEARTBREAK_WEEKS} weeks will be hard.` });
+  }
   const found = !appUnlocked(g);
   const next: GameState = {
     ...g,
@@ -250,6 +289,31 @@ export const breakUp = (g: GameState, rng: Rng): ActionResult => {
   return withStory(res, 'breakup', rng, { who: partnerId(g), line, effects: applied, news: app.trim() || undefined });
 };
 
+/** The scenes have had their chance and Romance is back at 100: he can simply ask her, any day of the week. */
+export const canPropose = (g: GameState): boolean =>
+  g.phase === 'hub' && romanceActive(g) && !engaged(g) && !married(g) && g.stats.romance >= 100 && ['the_proposal', 'proposal_hers'].every((id) => g.seen.scenarios.includes(id));
+
+export const propose = (g: GameState, rng: Rng): ActionResult => {
+  if (!canPropose(g)) return { g };
+  const { stats, applied } = applyEffects(g, { sanity: 8 });
+  const news = `\u{1F48D} ${partnerName(g)} said yes. You two are engaged!`;
+  const res: ActionResult = { g: { ...g, stats, flags: [...g.flags, 'engaged'], love: { engagedWeek: g.week } }, note: news, tone: 'good' };
+  return withStory(res, 'engagement', rng, { who: partnerId(g), effects: applied, news });
+};
+
+/** They put the wedding off, so the date is theirs to set. */
+export const canMarry = (g: GameState): boolean => g.phase === 'hub' && engaged(g) && g.flags.includes('wedding_later');
+
+export const marry = (g: GameState, kind: WeddingKind, rng: Rng): ActionResult => {
+  if (!canMarry(g)) return { g };
+  const w = WEDDINGS[kind];
+  if (!canAfford(g, w.cost)) return { g, note: brokeNote(g, w.name, w.cost, 'date', rng), tone: 'bad' };
+  const { stats, applied } = applyEffects(g, withCost(w.effects, w.cost));
+  const news = `\u{1F492} Sachin and ${partnerName(g)} are married!`;
+  const next: GameState = { ...g, stats, flags: [...g.flags.filter((f) => f !== 'wedding_later'), 'married'], love: { ...g.love, marriedWeek: g.week } };
+  return withStory({ g: next, note: news, tone: 'good' }, `wedding:${kind}`, rng, { who: partnerId(g), effects: applied, news });
+};
+
 /** The first date: she has to agree, it has to be paid for, and it starts the relationship. */
 export const firstDate = (g: GameState, id: CastId, rng: Rng, planId?: string): ActionResult => {
   const m = openMatches(g).find((x) => x.id === id);
@@ -257,8 +321,7 @@ export const firstDate = (g: GameState, id: CastId, rng: Rng, planId?: string): 
   if (g.ap < 1) return { g, note: 'No action points left. End the week first; she’ll wait a little.', tone: 'bad' };
   const blocked = dateBlocked(g, id);
   if (blocked) return blocked;
-  const plans = ACTIVITIES.date.plans!;
-  const plan = plans.find((p) => p.id === planId) ?? plans[0];
+  const plan = FIRST_DATE_PLANS.find((p) => p.id === planId) ?? FIRST_DATE_PLANS[0];
   if (!canAfford(g, plan.cost)) return { g, note: brokeNote(g, plan.name, plan.cost, 'date', rng), tone: 'bad' };
   if (rng() >= firstYesChance(g, m, plan)) return turnedDown(g, id, NO_FIRST_LINES, 'no-first', rng);
   const name = CAST[id].name;
@@ -271,12 +334,12 @@ export const firstDate = (g: GameState, id: CastId, rng: Rng, planId?: string): 
     ap: g.ap - 1,
     activities: [...g.activities, 'date'],
     flags: [...g.flags.filter((f) => !LOVE_FLAGS.includes(f)), 'romance'],
-    seen: { ...g.seen, scenarios: g.seen.scenarios.filter((s) => !MILESTONES.includes(s)) },
+    love: g.love?.heartbrokenUntil ? { heartbrokenUntil: g.love.heartbrokenUntil } : undefined,
     dating: { ...datingOf(g), deck: [], likesLeft: 0, matches: [], partner: id },
   };
   const xp = plan.xp + 10;
   const res: ActionResult = { g: gainXp(next, xp, rng), note: `❤️ First date with ${name}: ${describeEffects(applied)}. You two are seeing each other!`, tone: 'good' };
-  return withStory(res, plan.id === 'rooftop' ? 'first-rooftop' : 'first-cafe', rng, { who: id, effects: applied, xp, news: `❤️ You and ${name} are seeing each other!` });
+  return withStory(res, `first:${plan.id}`, rng, { who: id, effects: applied, xp, news: `❤️ You and ${name} are seeing each other!` });
 };
 
 /** Something started with Riya: the app has done its job (or lost). */
@@ -291,21 +354,54 @@ export interface LoveWeek {
   lines: RecapLine[];
   flags: string[];
   dating?: DatingState;
+  love?: GameState['love'];
 }
+
+/** Romance below this ends an engagement: she gives the ring back. */
+export const CALLS_IT_OFF_BELOW = 40;
+
+/**
+ * Romance lost if the week ends as it stands. Asking counts: a busy week on her side costs nothing.
+ * Neither does a week at 100, nor one spent planning a wedding. Putting the wedding off does.
+ */
+export const missedDate = (g: GameState): number => {
+  if (g.activities.includes('date') || saidNo(g, partnerId(g))) return 0;
+  if (married(g) || g.stats.romance >= 100 || (engaged(g) && !g.flags.includes('wedding_later'))) return 0;
+  return seeingMatch(g) ? MISSED_DATE.match : MISSED_DATE.riya;
+};
 
 /** What the week did to the love life. `next` is the week that is about to start. */
 export const loveWeek = (g: GameState, next: number, rng: Rng): LoveWeek => {
-  const out: LoveWeek = { effects: {}, lines: [], flags: g.flags, dating: g.dating };
-  const cheapest = ACTIVITIES.date.plans![0].cost;
+  const out: LoveWeek = { effects: {}, lines: [], flags: g.flags, dating: g.dating, love: g.love };
+  // The week it happened has already paid its price.
+  if (heartbroken(g) && g.love!.heartbrokenUntil! - g.week < HEARTBREAK_WEEKS) {
+    out.effects = { sanity: -HEARTBREAK.sanity, energy: -HEARTBREAK.energy };
+    out.lines.push({ emoji: '\u{1F494}', text: `${sample(HEARTBREAK_LINES, rng)} Sanity −${HEARTBREAK.sanity}, energy −${HEARTBREAK.energy}.`, tone: 'bad' });
+  }
+  const cheapest = (romanceActive(g) ? ACTIVITIES.date.plans! : FIRST_DATE_PLANS)[0].cost;
   const broke = !canAfford(g, cheapest);
 
   if (romanceActive(g)) {
     const name = partnerName(g);
     const fromApp = seeingMatch(g);
-    // Asking counts: a busy week on her side costs nothing.
-    const tried = g.activities.includes('date') || saidNo(g, partnerId(g));
-    const drop = tried ? 0 : fromApp ? MISSED_DATE.match : MISSED_DATE.riya;
-    if (fromApp && g.stats.romance - drop < GHOST_BELOW) {
+    if (married(g)) {
+      out.effects.sanity = 2;
+      out.lines.push({ emoji: '\u{1F3E0}', text: `${withHer(sample(MARRIED_LINES, rng), name)} Sanity +2.`, tone: 'good' });
+      return out;
+    }
+    // One bad answer too many, and she's the one who calls it off.
+    if (engaged(g) && g.stats.romance < CALLS_IT_OFF_BELOW) {
+      const over = heartbreak(g);
+      return {
+        ...out,
+        effects: mergeEffects(calledOffCost(g), { romance: -g.stats.romance }),
+        flags: over.flags,
+        love: over.love,
+        lines: [{ emoji: '\u{1F494}', text: `${name} gave the ring back. The wedding is off, and it will hurt for a while.`, tone: 'bad' }],
+      };
+    }
+    const drop = missedDate(g);
+    if (fromApp && !engaged(g) && g.stats.romance - drop < GHOST_BELOW) {
       return {
         ...out,
         effects: { romance: -drop, sanity: -4 },

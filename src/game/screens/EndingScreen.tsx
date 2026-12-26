@@ -13,6 +13,7 @@ import { Btn, CompanyMark, CompanyWordmark } from '../kit';
 import { SectionHeader, Tappable, celebrate } from '../../components/ui';
 import { Avatar as Portrait } from '../comic/Panel';
 import { SACHIN_LOOK } from '../comic/people';
+import { AchievementShelf } from './Achievements';
 
 const TONE_LOOK: Record<Ending['tone'], { label: string; color: string; accent: string }> = {
   great: { label: 'Legendary ending', color: '#fbbf24', accent: 'amber' },
@@ -141,6 +142,8 @@ export const EndingScreen: React.FC<Props> = ({ game, onNewGame, onExit }) => {
           <Tile label="Right calls" value={`${rightCalls}/${decisions.length}`} sub="office dilemmas" />
         </div>
       </section>
+
+      <AchievementShelf title="Achievements this season" got={game.achievements ?? []} her={partnerName(game)} />
 
       {/* ---------------- Stat journey ---------------- */}
       <section className="card p-4">

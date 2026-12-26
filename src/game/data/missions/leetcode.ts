@@ -30,7 +30,7 @@ export interface LcProblem {
 }
 
 const PLACES = [
-  'PG room, HSR Layout · 01:12 IST',
+  'The flat, HSR Layout · 01:12 IST',
   'Office pantry · 08:05, before stand-up',
   'Purple Line metro · 19:40 IST',
   'Chai tapri, Whitefield · 22:15 IST',

@@ -19,7 +19,8 @@ export interface DatingProfile {
   id: CastId;
   age: number;
   job: string;
-  area: string;
+  /** All the app says about where she lives. */
+  km: number;
   /** Backdrop colour of her photo. */
   tint: string;
   into: Into;
@@ -42,7 +43,7 @@ export const PROFILES: DatingProfile[] = [
     id: 'kavya',
     age: 25,
     job: 'UX designer',
-    area: 'Indiranagar · 4 km',
+    km: 4,
     tint: '#d9b7a4',
     into: 'both',
     bar: 55,
@@ -61,12 +62,12 @@ export const PROFILES: DatingProfile[] = [
     id: 'isha',
     age: 24,
     job: 'Physiotherapist',
-    area: 'Jayanagar · 6 km',
+    km: 6,
     tint: '#a9c4b4',
     into: 'charm',
     bar: 45,
     prompts: [
-      { q: 'Typical Sunday', a: 'Cubbon Park at 7, dosa at 8, regretting the second dosa at 9.' },
+      { q: 'Typical Sunday', a: 'A run in the park at 7, dosa at 8, regretting the second dosa at 9.' },
       { q: 'We’ll get along if', a: 'your posture is worse than your jokes.' },
     ],
     openers: {
@@ -80,7 +81,7 @@ export const PROFILES: DatingProfile[] = [
     id: 'naina',
     age: 27,
     job: 'Investment analyst',
-    area: 'UB City · 5 km',
+    km: 5,
     tint: '#b9b4cf',
     into: 'plans',
     bar: 77,
@@ -99,7 +100,7 @@ export const PROFILES: DatingProfile[] = [
     id: 'tara',
     age: 25,
     job: 'QA by day, stand-up by night',
-    area: 'Koramangala · 2 km',
+    km: 2,
     tint: '#e0c087',
     into: 'charm',
     bar: 69,
@@ -118,7 +119,7 @@ export const PROFILES: DatingProfile[] = [
     id: 'zoya',
     age: 26,
     job: 'Travel company, trip planner',
-    area: 'Frazer Town · 7 km',
+    km: 7,
     tint: '#9fc3cc',
     into: 'plans',
     bar: 67,
@@ -137,7 +138,7 @@ export const PROFILES: DatingProfile[] = [
     id: 'aditi',
     age: 26,
     job: 'Vet at an animal clinic',
-    area: 'HSR Layout · 3 km',
+    km: 3,
     tint: '#b7c79a',
     into: 'charm',
     bar: 51,
@@ -156,7 +157,7 @@ export const PROFILES: DatingProfile[] = [
     id: 'leela',
     age: 27,
     job: 'Architect',
-    area: 'Malleshwaram · 8 km',
+    km: 8,
     tint: '#cbbba6',
     into: 'both',
     bar: 63,
@@ -169,13 +170,13 @@ export const PROFILES: DatingProfile[] = [
       okay: { text: 'Do you design houses?', reply: 'Mostly I redraw staircases. But yes.' },
       bad: { text: 'My uncle did his house himself with no architect. Came out fine.', reply: 'Leela has marked this conversation unsafe for occupation.' },
     },
-    pass: 'Leela passed. Your PG room photo violates three building codes.',
+    pass: 'Leela passed. The photo of your flat violates three building codes.',
   },
   {
     id: 'sana',
     age: 27,
     job: 'Founder, a chai startup',
-    area: 'HSR Layout · 3 km',
+    km: 3,
     tint: '#d7a2a2',
     into: 'both',
     bar: 74,
@@ -194,7 +195,7 @@ export const PROFILES: DatingProfile[] = [
     id: 'divya',
     age: 24,
     job: 'Data scientist and Bharatanatyam dancer',
-    area: 'Basavanagudi · 9 km',
+    km: 9,
     tint: '#d3a06f',
     into: 'charm',
     bar: 60,
@@ -213,7 +214,7 @@ export const PROFILES: DatingProfile[] = [
     id: 'anjali',
     age: 26,
     job: 'Chartered accountant',
-    area: 'Rajajinagar · 10 km',
+    km: 10,
     tint: '#a8b7c9',
     into: 'plans',
     bar: 58,
@@ -232,7 +233,7 @@ export const PROFILES: DatingProfile[] = [
     id: 'farah',
     age: 25,
     job: 'Pastry chef',
-    area: 'Richmond Town · 5 km',
+    km: 5,
     tint: '#e2c1c6',
     into: 'both',
     bar: 50,
@@ -251,12 +252,12 @@ export const PROFILES: DatingProfile[] = [
     id: 'nikita',
     age: 25,
     job: 'Product marketer, runs marathons',
-    area: 'Bellandur · 6 km, 2 hours',
+    km: 6,
     tint: '#b3a7d1',
     into: 'charm',
     bar: 63,
     prompts: [
-      { q: 'I take pride in', a: 'Finishing the Bengaluru 10K faster than the cab that dropped me.' },
+      { q: 'I take pride in', a: 'Finishing the city 10K faster than the cab that dropped me.' },
       { q: 'Change my mind about', a: 'People who say “let’s sync”.' },
     ],
     openers: {
@@ -286,7 +287,7 @@ export const BIO_BY_CHARM: [number, string][] = [
 
 /** What his savings put in the photos, by ₹ thousands (lowest first). */
 export const PHOTOS_BY_MONEY: [number, string][] = [
-  [-1e6, 'Photos: PG terrace, tube light, someone’s elbow.'],
+  [-1e6, 'Photos: terrace, tube light, someone’s elbow.'],
   [15, 'Photos: one trek, one wedding, same shirt.'],
   [40, 'Photos: a café with plants. You look employed.'],
   [80, 'Photos: Goa, a rooftop and good lighting.'],
@@ -353,5 +354,22 @@ export const NOT_FOUND_LINES = [
 ];
 
 /** A week without a date. */
+/** The weeks after a wedding that didn't happen. */
+export const HEARTBREAK_LINES = [
+  'The caterer called to ask about the headcount. You said zero, and then you sat down for a while.',
+  'Your mother has stopped asking. That’s worse.',
+  'A gift arrived. A pressure cooker, with both your names on it.',
+  'You opened her chat to say good night. Then you remembered.',
+];
+
+/** A married week. */
+export const MARRIED_LINES = [
+  'You and {her} argued about curtains, and then forgot about them.',
+  '{her} finished your sentence and your dessert.',
+  'Dinner at home. {her} cooked, and you deployed the dishes.',
+  'You and {her} fell asleep ten minutes into a film you both picked.',
+  'Your mother called. She asked for {her}.',
+];
+
 export const MISSED_LINES = ['No date with {her} this week', '{her} ate the dessert alone this week', '“Busy week?” asks {her}. Again'];
 export const MISSED_BROKE_LINES = ['Couldn’t afford a coffee with {her} this week', '{her} suggested dinner. Your UPI app laughed'];

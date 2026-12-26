@@ -8,7 +8,7 @@ export const BROKE_LINES: Record<SpendKind, string[]> = {
     'Candlelight dinner? You can’t afford the candle.',
     'Love is blind. The card machine isn’t.',
     'Your wallet just friend-zoned you.',
-    'Netflix and chill? Your Netflix is your cousin’s.',
+    'Netflux and chill? Your Netflux is your cousin’s.',
     'You bring the charm. Who’s bringing the money?',
     'Roses are red, your balance is too.',
   ],
@@ -19,7 +19,7 @@ export const BROKE_LINES: Record<SpendKind, string[]> = {
     'The Goa plan stays in the WhatsApp group. As tradition demands.',
     'Your wallet already went on a trip. It never came back.',
     'Pack your bags. Now unpack them.',
-    'The PG terrace also has a view. It’s free.',
+    'Your own terrace also has a view. It’s free.',
   ],
   general: [
     'Your bank balance has left the chat.',

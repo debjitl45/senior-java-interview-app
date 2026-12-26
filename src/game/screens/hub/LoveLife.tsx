@@ -3,8 +3,8 @@ import { Heart, HeartCrack, RotateCw } from 'lucide-react';
 import type { CastId, GameState } from '../../types';
 import { CAST } from '../../data/cast';
 import { APP_NAME, APP_TAGLINE, NOT_FOUND_LINES } from '../../data/dating';
-import { ACTIVITIES } from '../../data/progression';
-import { DATES_PER_WEEK, MISSED_DATE, appUnlocked, canAfford, canSwipe, datesThisWeek, datingOf, deckOpen, formatMoney, loveStage, moodLabel, openMatches, partnerId, priceOf, proposalDue, romanceActive, saidNo, seeingMatch, yesChance } from '../../engine';
+import { ACTIVITIES, FIRST_DATE_PLANS, WEDDINGS, type WeddingKind } from '../../data/progression';
+import { DATES_PER_WEEK, WEDDING_AFTER, appUnlocked, canAfford, canMarry, canPropose, canSwipe, datesThisWeek, datingOf, deckOpen, engaged, engagedSince, formatMoney, heartbroken, loveStage, married, missedDate, moodLabel, openMatches, partnerId, priceOf, proposalDue, romanceActive, saidNo, weddingDue, yesChance } from '../../engine';
 import { Btn } from '../../kit';
 import { Avatar } from '../../comic/Panel';
 import { CAST_LOOKS } from '../../comic/people';
@@ -20,11 +20,28 @@ interface Props {
   onApp: (match: CastId | null) => void;
   onFirstDate: (id: CastId) => void;
   onBreakUp: () => void;
+  onPropose: () => void;
+  onMarry: (kind: WeddingKind) => void;
   /** He retried often enough to find the app. */
   onUnlock: () => void;
 }
 
 const PLANS = ACTIVITIES.date.plans!;
+const WEDDING_KINDS = Object.keys(WEDDINGS) as WeddingKind[];
+
+/** The line under the hearts: what comes next for the two of them. */
+const nextStep = (g: GameState): { text: string; soon?: boolean } => {
+  if (married(g)) return { text: '💒 Husband and wife. She has your hoodie, legally.' };
+  if (weddingDue(g)) return { text: '💒 This weekend: both families, one priest, one calendar.', soon: true };
+  if (canMarry(g)) return { text: '💍 The date is yours to set. She won’t wait forever.', soon: true };
+  if (engaged(g)) {
+    const left = Math.max(1, engagedSince(g) + WEDDING_AFTER - g.week);
+    return { text: `💍 Engaged. The families meet in ${left} week${left === 1 ? '' : 's'} to talk about the wedding.` };
+  }
+  if (canPropose(g)) return { text: '💍 Romance is at 100, and so is your heart rate.', soon: true };
+  if (proposalDue(g)) return { text: '💍 Something is going to happen this weekend. Wear a clean shirt.', soon: true };
+  return { text: 'At 100, there’s a question to ask. 💍' };
+};
 
 /** No partner and no app yet: an error page. Retrying it to the end is the Easter egg. */
 const NotFound: React.FC<{ onUnlock: () => void }> = ({ onUnlock }) => {
@@ -46,11 +63,11 @@ const NotFound: React.FC<{ onUnlock: () => void }> = ({ onUnlock }) => {
 };
 
 /** The love life on the hub: the dating app while single (once he has it), the relationship after that. */
-export const LoveLife: React.FC<Props> = ({ game, onDate, onApp, onFirstDate, onBreakUp, onUnlock }) => {
+export const LoveLife: React.FC<Props> = ({ game, onDate, onApp, onFirstDate, onBreakUp, onPropose, onMarry, onUnlock }) => {
   const noAp = game.ap < 1;
-  const prices = PLANS.map((p) => formatMoney(priceOf(game, p.cost))).join(' / ');
-  const broke = !canAfford(game, PLANS[0].cost);
-  const dateLabel = broke ? `Too broke · needs ${formatMoney(priceOf(game, PLANS[0].cost))}` : prices;
+  const cheapest = formatMoney(priceOf(game, (romanceActive(game) ? PLANS : FIRST_DATE_PLANS)[0].cost));
+  const broke = !canAfford(game, (romanceActive(game) ? PLANS : FIRST_DATE_PLANS)[0].cost);
+  const dateLabel = broke ? `Too broke · needs ${cheapest}` : `from ${cheapest}`;
 
   let body: React.ReactNode;
   let aside = `Up to ${DATES_PER_WEEK} dates a week`;
@@ -62,7 +79,8 @@ export const LoveLife: React.FC<Props> = ({ game, onDate, onApp, onFirstDate, on
     const dates = datesThisWeek(game);
     const full = dates >= DATES_PER_WEEK;
     const no = saidNo(game, her.id);
-    const drop = seeingMatch(game) ? MISSED_DATE.match : MISSED_DATE.riya;
+    const drop = missedDate(game);
+    const next = nextStep(game);
     body = (
       <div className="card card-accent p-3.5" data-accent="rose">
         <div className="flex items-center gap-3">
@@ -79,10 +97,20 @@ export const LoveLife: React.FC<Props> = ({ game, onDate, onApp, onFirstDate, on
             </div>
           </div>
         </div>
-        {!game.flags.includes('engaged') && (
-          <p className={`mt-2.5 text-[12px] ${proposalDue(game) ? 'font-bold text-amber-200' : 'text-[var(--muted)]'}`}>
-            {proposalDue(game) ? '💍 Sachin has a question to ask this weekend.' : 'At 100, there’s a question to ask. 💍'}
-          </p>
+        <p className={`mt-2.5 text-[12px] ${next.soon ? 'font-bold text-amber-200' : 'text-[var(--muted)]'}`}>{next.text}</p>
+        {canPropose(game) && (
+          <Btn variant="gold" onClick={onPropose} className="mt-2.5 w-full py-2.5 text-xs">
+            Ask {her.name} to marry you
+          </Btn>
+        )}
+        {canMarry(game) && (
+          <div className="mt-2.5 grid grid-cols-1 gap-2 sm:grid-cols-2">
+            {WEDDING_KINDS.map((k) => (
+              <Btn key={k} variant={canAfford(game, WEDDINGS[k].cost) ? 'gold' : 'ghost'} onClick={() => onMarry(k)} className="py-2.5 text-xs">
+                {WEDDINGS[k].name} · {WEDDINGS[k].cost ? formatMoney(priceOf(game, WEDDINGS[k].cost)) : 'free'}
+              </Btn>
+            ))}
+          </div>
         )}
         {no && <BusyMeme game={game} />}
         <div className="mt-3 flex flex-wrap items-center justify-between gap-2">
@@ -91,7 +119,9 @@ export const LoveLife: React.FC<Props> = ({ game, onDate, onApp, onFirstDate, on
               ? `You two went out this week${dates > 1 ? ` ×${dates}` : ''} ✓`
               : no
                 ? 'She’s busy this week. You asked, so Romance won’t drop.'
-                : `No date yet: Romance −${drop} when the week ends`}
+                : drop
+                  ? `No date yet: Romance −${drop} when the week ends`
+                  : 'No date yet. Romance won’t drop.'}
           </span>
           <Btn variant={broke || full || no ? 'ghost' : 'primary'} onClick={onDate} disabled={noAp || full || no} className="px-3.5 py-2 text-xs">
             {full ? 'Two dates is the weekly limit' : no ? 'Ask again next week' : `${ACTIVITIES.date.name} · ${dateLabel}`}
@@ -99,9 +129,11 @@ export const LoveLife: React.FC<Props> = ({ game, onDate, onApp, onFirstDate, on
         </div>
         <div className="mt-2.5 flex items-center justify-between gap-2 border-t border-white/[0.07] pt-2">
           <span className="text-[11.5px] text-[var(--dim)]">{full || no ? '' : `${dates ? 'A second date? ' : ''}${moodLabel(yesChance(game))}`}</span>
-          <Tappable onClick={onBreakUp} className="-mr-2 rounded-lg px-2 py-1.5 text-[11.5px] font-semibold text-[var(--muted)] hover:text-rose-200">
-            Break up
-          </Tappable>
+          {!married(game) && (
+            <Tappable onClick={onBreakUp} className="-mr-2 rounded-lg px-2 py-1.5 text-[11.5px] font-semibold text-[var(--muted)] hover:text-rose-200">
+              {engaged(game) ? 'Call off the wedding' : 'Break up'}
+            </Tappable>
+          )}
         </div>
       </div>
     );
@@ -141,7 +173,7 @@ export const LoveLife: React.FC<Props> = ({ game, onDate, onApp, onFirstDate, on
                 </div>
                 {m.opener ? (
                   <Btn variant={broke || saidNo(game, m.id) ? 'ghost' : 'primary'} onClick={() => onFirstDate(m.id)} disabled={noAp || saidNo(game, m.id)} className="px-3 py-2 text-xs">
-                    {saidNo(game, m.id) ? 'Not this week' : broke ? `Needs ${formatMoney(priceOf(game, PLANS[0].cost))}` : 'Ask her out'}
+                    {saidNo(game, m.id) ? 'Not this week' : broke ? `Needs ${cheapest}` : 'Ask her out'}
                   </Btn>
                 ) : (
                   <Btn variant="ghost" onClick={() => onApp(m.id)} className="px-3 py-2 text-xs">
@@ -158,6 +190,11 @@ export const LoveLife: React.FC<Props> = ({ game, onDate, onApp, onFirstDate, on
 
   return (
     <section>
+      {heartbroken(game) && (
+        <p className="mb-2.5 rounded-xl border border-rose-400/25 bg-rose-400/[0.07] px-3 py-2 text-[12px] text-rose-100">
+          💔 Heartbroken until week {game.love!.heartbrokenUntil}: one action point less, and every week takes something out of him.
+        </p>
+      )}
       <div className="mb-2.5 flex items-end justify-between gap-2">
         <h3 className="font-display flex items-center gap-2 text-sm font-bold text-white">
           <Heart className="h-4 w-4 text-rose-300" /> Love life

@@ -42,7 +42,7 @@ const AGAIN: Story[] = [
     id: 'again-laundry',
     pool: 'no-again',
     title: 'Laundry day',
-    place: 'PG room · 8:40 PM',
+    place: 'Home · 8:40 PM',
     beats: [
       chat('Twice in one week would be a personal best. Tonight?'),
       { kind: 'panel', scene: 'home', cast: [{ who: 'me', face: 'cold', side: 'right' }], say: [{ cap: 'She had a point. I also have laundry. I’ve had it since August.' }] },
@@ -74,7 +74,7 @@ const NO: Story[] = [
     id: 'no-noodles',
     pool: 'no',
     title: 'Table for one',
-    place: 'PG kitchen · Friday, 9:20 PM',
+    place: 'The kitchen · Friday, 9:20 PM',
     beats: [
       chat('Free on Friday? I found a place with candles.'),
       {
@@ -267,9 +267,9 @@ const NO_FIRST: Story[] = [
     id: 'nofirst-expect',
     pool: 'no-first',
     title: 'Two tickets',
-    place: 'Church Street · 7 PM',
+    place: 'Outside the café · 7 PM',
     beats: [
-      chat('Church Street on Saturday? I’ve practised three topics.'),
+      chat('That café with the books, on Saturday? I’ve practised three topics.'),
       {
         kind: 'panel',
         scene: 'cafe',

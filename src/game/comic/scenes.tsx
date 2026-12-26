@@ -47,6 +47,18 @@ export type SceneKind =
   | 'balcony'
   | 'tapri'
   | 'hackathon'
+  | 'bowling'
+  | 'arcade'
+  | 'mall'
+  | 'cinema'
+  | 'movienight'
+  | 'expo'
+  // The ring, the wedding, and the wedding that wasn't.
+  | 'engagement'
+  | 'wedding'
+  | 'pheras'
+  | 'emptymandap'
+  | 'familyhome'
   // Seen from behind: the two of them, and just him.
   | 'together'
   | 'skyline'

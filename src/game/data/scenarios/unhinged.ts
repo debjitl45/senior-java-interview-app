@@ -10,7 +10,7 @@ export const UNHINGED: Scenario[] = [
     id: 'um_bill',
     category: 'romance',
     codename: 'OPERATION: SPLIT THE BILL',
-    location: 'Café, Church Street · Saturday, 9:20 PM',
+    location: 'Café · Saturday, 9:20 PM',
     briefing: 'The food was great. The company was better. Then the waiter places a small leather folder exactly halfway between them.',
     dialogue: [{ who: 'match', line: 'So... how do we do this? I never know if it’s a test.' }],
     prompt: 'Two hands hover over one bill.',
@@ -66,14 +66,14 @@ export const UNHINGED: Scenario[] = [
     timeout: { outcome: 'Sachin types, deletes, types, deletes. The group can see “typing...”. That becomes the new joke.', lesson: 'Silence is fine. Visible panic is content.', effects: { sanity: -4 } },
     requires: ['seeing_match'],
     // He has deleted the app by then.
-    excludes: ['romance_serious'],
+    excludes: ['romance_serious', 'engaged'],
     weight: 4,
   },
   {
     id: 'um_friends',
     category: 'romance',
     codename: 'OPERATION: THE PANEL INTERVIEW',
-    location: 'Bowling alley · Koramangala',
+    location: 'Bowling alley · Friday, 8:00 PM',
     briefing: '{her} has invited three friends. They have prepared questions. One of them has a notes app open.',
     dialogue: [
       { who: 'match', line: 'They’re very nice! They just want to ask you a few things.' },
@@ -96,7 +96,7 @@ export const UNHINGED: Scenario[] = [
     id: 'um_delete',
     category: 'romance',
     codename: 'OPERATION: DELETE THE APP',
-    location: 'Cubbon Park · Sunday evening',
+    location: 'The big park · Sunday evening',
     briefing: 'Same bench, same bhel. {her} turns her phone around. The Unhinged icon is wobbling, with a small cross on its corner.',
     dialogue: [{ who: 'match', line: 'I’m going to delete it. I’d like you to delete yours too. If that’s where we are. Is that where we are?' }],
     prompt: 'His thumb is over the same icon.',
@@ -108,11 +108,9 @@ export const UNHINGED: Scenario[] = [
     ],
     timeout: { outcome: 'The icon stops wobbling on its own. {her} puts the phone away. “Never mind.”', lesson: 'Silence in a serious moment is rarely neutral.', effects: { romance: -10 } },
     requires: ['seeing_match'],
-    excludes: ['romance_serious'],
-    // Plays as soon as things are good enough: without this talk there's no proposal.
-    // If he dodged it, she asks once more when Romance gets to 100.
+    excludes: ['romance_serious', 'engaged'],
+    // Plays as soon as things are good enough.
     forcedWeek: 1,
     minStats: { romance: 55 },
-    againAt: { romance: 100 },
   },
 ];

@@ -304,7 +304,6 @@ export const MissionScreen: React.FC<Props> = ({ mission, game, onCollect, onLea
                 <DeltaChips effects={adjustEffects(game, missionEffects(game, mission.activity, stars))} />
                 <span className="rounded-md bg-sky-400/12 px-1.5 py-0.5 text-[10px] font-bold text-sky-200">+{missionXp(stars)} XP</span>
               </div>
-              {mission.activity === 'network' && stars === 3 && <p className="mt-2 text-[11px] text-amber-200">Three stars: this contact may turn into an interview invite.</p>}
             </div>
           </section>
         )}

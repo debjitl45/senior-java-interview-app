@@ -33,7 +33,30 @@ export const photoStem = (name: string): string =>
     .toLowerCase()
     .replace(/[^a-z]+/g, '-');
 
-export const personaLook = (p: Persona): Look => ({ photo: photoStem(p.name), shots: PANEL });
+const BAR_RAISER: Shot[] = ['cold', 'smile', 'disappointed', 'stern'];
+const BAR_RAISERS = new Set([
+  'manpreet-bedi', 'karma-bhutia', 'sebastian-kurian', 'ira-wadia', 'subroto-ghosh', 'shalini-nambiar', 'vasudha-seshadri', 'zubin-kapadia',
+  'gayatri-phadke', 'shrikant-gokhale', 'philippa-castellino', 'suresh-gowda', 'jahnavi-hegde', 'girija-natarajan', 'charlotte-dias', 'jignesh-zaveri',
+]);
+
+/* Recruiters who only ever do the last round have the three faces it needs. */
+const RECRUITER: Shot[] = ['cold', 'smile', 'disappointed'];
+const RECRUITERS = new Set([
+  'joel-varghese', 'rhea-contractor', 'mallika-dasgupta', 'cyrus-daruwala', 'tejal-oswal', 'irfan-shaikh', 'clement-rozario', 'kiara-sequeira', 'percy-dubash', 'neil-rebello',
+  'revati-bhosale', 'aniruddha-deo', 'florence-lobo', 'tushar-wagle', 'simran-chawla', 'murugan-selvam', 'basavaraj-hiremath', 'abhinav-tandon', 'komal-vaghela',
+]);
+
+/* People he meets at events. */
+const GUEST: Shot[] = ['cold', 'smile'];
+const GUESTS = new Set([
+  'ganesh-pai', 'mehul-trivedi', 'lalita-kamat', 'harish-poojary', 'om-prakash-dhingra', 'rocky-malhotra', 'saraswathi-raman', 'zeenat-merchant', 'atharva-joglekar', 'kunal-bajwa',
+  'yusuf-ansari', 'deepa-nair',
+]);
+
+export const personaLook = (p: Pick<Persona, 'name'>): Look => {
+  const photo = photoStem(p.name);
+  return { photo, shots: GUESTS.has(photo) ? GUEST : RECRUITERS.has(photo) ? RECRUITER : BAR_RAISERS.has(photo) ? BAR_RAISER : PANEL };
+};
 
 /* ------------------------------------------------------------------ *
  * Strangers in waiting rooms, and the director who sits in
