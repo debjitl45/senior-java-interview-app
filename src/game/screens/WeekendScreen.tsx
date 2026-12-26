@@ -51,7 +51,11 @@ const Debrief: React.FC<Props & { scenario: Scenario }> = ({ game, actions, scen
   const best = scenario.choices.find((c) => c.verdict === 'best' && !c.requires) ?? scenario.choices.find((c) => c.verdict === 'best');
   const verdict = VERDICT_META[entry.verdict];
   const lesson = choice ? choice.lesson : scenario.timeout.lesson;
-  const remember = choice?.setFlags?.includes('engaged') ? `${partnerName(game)} said yes.` : rememberLine(entry.effects, partnerName(game));
+  const her = partnerName(game);
+  const wed = choice?.setFlags?.includes('married');
+  const ring = choice?.setFlags?.includes('engaged');
+  const off = choice?.clearFlags?.includes('engaged');
+  const remember = wed ? `Sachin and ${her} are getting married.` : ring ? `Sachin and ${her} are engaged.` : off ? 'The wedding is off.' : rememberLine(entry.effects, her);
   const items = useMemo(() => debriefStrip(scenario, entry), [scenario, entry]);
   const [skip, setSkip] = useState(false);
   const [told, setTold] = useState(false);
@@ -107,7 +111,7 @@ const Debrief: React.FC<Props & { scenario: Scenario }> = ({ game, actions, scen
           </div>
 
           <Btn onClick={actions.finishScenario} className="w-full py-4">
-            <CalendarCheck className="h-4 w-4" /> Wrap up week {game.week}
+            <CalendarCheck className="h-4 w-4" /> {wed ? 'Go to the wedding \u{1F492}' : ring ? 'Tell everybody \u{1F48D}' : off ? 'Go home' : `Wrap up week ${game.week}`}
           </Btn>
         </motion.div>
       )}

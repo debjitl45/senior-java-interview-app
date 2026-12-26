@@ -18,7 +18,10 @@ export interface CompanySeed {
   culture: string[];
   reviews: Company['reviews'];
   vibe: string[];
+  /** Everybody works at one company only: no two panels share a face. */
   interviewer: Company['interviewer'];
+  barRaiser: Company['barRaiser'];
+  hr: Persona;
   ctc: [number, number];
   payUnit?: 'lpa' | 'month';
   payNote?: string;
@@ -31,16 +34,7 @@ export interface CompanySeed {
   offer?: Partial<Company['offer']>;
   rejection?: Partial<Company['rejection']>;
   reactions?: Partial<Record<ReactionBucket, Reaction>>;
-  barRaiser?: Company['barRaiser'];
-  hr?: Persona;
 }
-
-/** Stable pick so a company always gets the same bar raiser and HR persona. */
-const stablePick = <T>(arr: T[], key: string): T => {
-  let h = 0;
-  for (const ch of key) h = (h * 31 + ch.charCodeAt(0)) >>> 0;
-  return arr[h % arr.length];
-};
 
 export const defineCompany = (s: CompanySeed): Company => {
   const a = ARCHETYPES[s.kind];
@@ -59,8 +53,8 @@ export const defineCompany = (s: CompanySeed): Company => {
     reviews: s.reviews,
     vibe: s.vibe,
     interviewer: s.interviewer,
-    barRaiser: s.barRaiser ?? stablePick(a.barRaisers, s.id),
-    hr: s.hr ?? stablePick(a.hrs, s.id),
+    barRaiser: s.barRaiser,
+    hr: s.hr,
     ctc: s.ctc,
     payUnit: s.payUnit ?? 'lpa',
     payNote: s.payNote,

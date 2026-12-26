@@ -122,7 +122,9 @@ export const ENDINGS: Record<EndingId, Ending> = {
 export const ENDING_IDS = Object.keys(ENDINGS) as EndingId[];
 
 export const ROMANCE_EPILOGUE: Record<Exclude<RomanceOutcome, null>, string> = {
+  married: '\u{1F492} Sachin and {her} are married. The mixer grinder count stands at four, and nobody has kept a receipt.',
   engaged: '\u{1F48D} And {her} said yes. The wedding planner has already asked for a 70% advance.',
   together: '❤️ {her} and Sachin are still together, still arguing about whose turn it is to book the cab.',
   split: '\u{1F494} {her} and Sachin went their separate ways — friends, mostly, and better at boundaries.',
+  calledoff: '\u{1F494} There was going to be a wedding. {her} and Sachin don’t talk about it, or to each other. The hall kept the deposit.',
 };

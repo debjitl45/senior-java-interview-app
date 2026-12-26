@@ -1,7 +1,11 @@
 import type { ActivityId } from '../../types';
+import type { MingleActivity } from '../mingles/types';
 
-/** Activities that play as a mission. Recharge and date night are not puzzles: they show a short comic instead (`data/stories`). */
-export type MissionActivity = Extract<ActivityId, 'grind' | 'impress' | 'network' | 'present'>;
+/** Activities that play as a puzzle. Networking and demo day are lighter (`data/mingles`), and the rest show a short comic (`data/stories`). */
+export type PuzzleActivity = Extract<ActivityId, 'grind' | 'impress'>;
+
+/** Everything that is played for stars. */
+export type MissionActivity = PuzzleActivity | MingleActivity;
 
 export type Stars = 0 | 1 | 2 | 3;
 
@@ -54,11 +58,11 @@ export type MissionStep =
 
 export interface Mission {
   id: string;
-  activity: MissionActivity;
+  activity: PuzzleActivity;
   /** All-caps operation name for the briefing card. */
   codename: string;
   title: string;
-  /** "Koramangala PG · 01:40 IST" */
+  /** "The flat, HSR Layout · 01:12 IST" */
   location: string;
   /** Who hands Sachin the mission, if anyone. */
   from?: { name: string; role: string; avatar: string };

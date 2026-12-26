@@ -1,4 +1,5 @@
 import React from 'react';
+import type { CompanyId } from '../types';
 import { COMPANY_IDS, getCompany } from '../data/companies';
 import { CITY_PHOTOS, COMPANY_PLACES, type PhotoCredit } from '../data/places';
 
@@ -19,6 +20,12 @@ const Line: React.FC<{ what: string; credit: PhotoCredit }> = ({ what, credit })
   </li>
 );
 
+/** "Barclaze (the photo shows World Trade Center, Kharadi, Pune)" when the place itself has no free photo. */
+const creditName = (id: CompanyId): string => {
+  const { shows } = COMPANY_PLACES[id];
+  return shows ? `${getCompany(id).name} (the photo shows ${shows})` : getCompany(id).name;
+};
+
 /** Who took the photographs, and what was done to them. The licences require this to be reachable in the app. */
 export const PhotoCredits: React.FC = () => (
   <details className="card mt-8 p-4">
@@ -33,7 +40,7 @@ export const PhotoCredits: React.FC = () => (
     </p>
     <ul className="mt-3 space-y-1.5">
       {COMPANY_IDS.map((id) => (
-        <Line key={id} what={getCompany(id).name} credit={COMPANY_PLACES[id].credit} />
+        <Line key={id} what={creditName(id)} credit={COMPANY_PLACES[id].credit} />
       ))}
       {CITY_PHOTOS.map((p) => (
         <Line key={p.what} what={p.what} credit={p.credit} />

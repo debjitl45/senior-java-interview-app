@@ -9,3 +9,5 @@ export * from './missions';
 export * from './dating';
 export * from './stories';
 export * from './play';
+export * from './weather';
+export * from './achievements';

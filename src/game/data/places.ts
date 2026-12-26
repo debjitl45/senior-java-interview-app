@@ -11,6 +11,8 @@ export interface PhotoCredit {
 export interface Place {
   /** What the comic calls the place, e.g. "Gachibowli, Hyderabad". */
   where: string;
+  /** What the photo really shows, when no free photo of the place itself exists. The credits say so. */
+  shows?: string;
   /** Where the company's sign is on the photo, in percent across and down, so crops and captions can keep it in view. */
   sign: [x: number, y: number];
   credit: PhotoCredit;
@@ -28,8 +30,8 @@ export const COMPANY_PLACES: Record<CompanyId, Place> = {
   jpmoregain: { where: 'Hyderabad', sign: [46, 24], credit: { author: 'Radhamadhab Sarangi', license: 'CC0', licenseUrl: 'https://creativecommons.org/publicdomain/zero/1.0/deed.en', source: 'https://commons.wikimedia.org/wiki/File:JP_Morgan_Tower,_Hyderabad,_India.jpg' } },
   goldmine: { where: 'UB City, Bengaluru', sign: [65, 83], credit: { author: 'Manoharhd', license: 'CC BY-SA 4.0', licenseUrl: 'https://creativecommons.org/licenses/by-sa/4.0', source: 'https://commons.wikimedia.org/wiki/File:Concorde_Tower_Bangalore.jpg' } },
   mortgage: { where: 'Powai, Mumbai', sign: [47, 69], credit: { author: 'Jishnu12684', license: 'CC0', licenseUrl: 'https://creativecommons.org/publicdomain/zero/1.0/deed.en', source: 'https://commons.wikimedia.org/wiki/File:Hiranandani_Business_Park.jpg' } },
-  kittibank: { where: 'Koregaon Park, Pune', sign: [47, 47], credit: { author: 'Saniya motiwala', license: 'CC BY-SA 3.0', licenseUrl: 'https://creativecommons.org/licenses/by-sa/3.0', source: 'https://commons.wikimedia.org/wiki/File:Citybank-_koregaon_park.jpg' } },
-  barclaze: { where: 'EON Free Zone, Pune', sign: [56, 30], credit: { author: 'BhushanWikipedian', license: 'CC BY-SA 4.0', licenseUrl: 'https://creativecommons.org/licenses/by-sa/4.0', source: 'https://commons.wikimedia.org/wiki/File:Cluster_A_,_EON_FREE_ZONE.jpg' } },
+  kittibank: { where: 'EON IT Park, Kharadi, Pune', sign: [55, 29], credit: { author: 'BhushanWikipedian', license: 'CC BY-SA 4.0', licenseUrl: 'https://creativecommons.org/licenses/by-sa/4.0', source: 'https://commons.wikimedia.org/wiki/File:Cluster_A_,_EON_FREE_ZONE.jpg' } },
+  barclaze: { where: 'Gera Commerzone, Kharadi, Pune', shows: 'World Trade Center, Kharadi, Pune', sign: [30, 30], credit: { author: 'DesiBoy101', license: 'CC BY 4.0', licenseUrl: 'https://creativecommons.org/licenses/by/4.0', source: 'https://commons.wikimedia.org/wiki/File:World_Trade_Center,_Kharadi.jpg' } },
   wellscargo: { where: 'Marathahalli, Bengaluru', sign: [51, 18], credit: { author: 'Gpkp', license: 'CC BY-SA 4.0', licenseUrl: 'https://creativecommons.org/licenses/by-sa/4.0', source: 'https://commons.wikimedia.org/wiki/File:Wells_Fargo,_Embassy_TechVillage,_Bengaluru_(2026)_04.jpg' } },
   salesfarce: { where: 'Financial District, Hyderabad', sign: [29, 36], credit: { author: 'iMahesh', license: 'CC BY-SA 4.0', licenseUrl: 'https://creativecommons.org/licenses/by-sa/4.0', source: 'https://commons.wikimedia.org/wiki/File:Waverock_buildings_in_Financial_district_(1).jpg' } },
   oober: { where: 'Bagmane Tech Park, Bengaluru', sign: [65, 22], credit: { author: 'PageImp', license: 'CC BY-SA 4.0', licenseUrl: 'https://creativecommons.org/licenses/by-sa/4.0', source: 'https://commons.wikimedia.org/wiki/File:Bagmane-Tech-Park-BLR.jpg' } },

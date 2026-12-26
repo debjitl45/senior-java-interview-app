@@ -17,7 +17,10 @@ export const describeEffects = (e: StatEffects): string =>
 
 export const hasPerk = (g: GameState, p: PerkId) => g.perks.includes(p);
 
-export const apPerWeek = (g: GameState) => BASE_AP + (hasPerk(g, 'night_owl') ? 1 : 0);
+/** A called-off wedding takes weeks to get over. */
+export const heartbroken = (g: GameState): boolean => (g.love?.heartbrokenUntil ?? 0) >= g.week;
+
+export const apPerWeek = (g: GameState) => BASE_AP + (hasPerk(g, 'night_owl') ? 1 : 0) - (heartbroken(g) ? 1 : 0);
 
 /** Romance counts as "on" once started, until a split. */
 export const romanceActive = (g: GameState) => g.flags.includes('romance') && !g.flags.includes('romance_split');

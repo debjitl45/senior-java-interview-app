@@ -74,24 +74,44 @@ export const THOUGHTS = {
   barRaiser: ['A new face. Colder than the last one.'],
 };
 
-/** Other candidates in the waiting room. */
-export const RIVALS = [
-  'This is my third final round this week. You?',
-  'Did you prepare Kafka internals? They always ask Kafka internals.',
-  'I already have two offers. I’m just here to negotiate.',
-  'Bro, they rejected my cousin from IIT last month.',
-  'I heard the bar raiser fails everyone before lunch.',
-  'I did 600 LeetCode problems. Still nervous.',
-  'My referral says they have only one opening left.',
-];
-
-export const ARRIVAL: Record<CompanyKind, string> = {
-  product: 'Glass, steel and free kombucha. The kind of building that makes you check your shoes.',
-  bank: 'Marble floors. Security guards who looked like they’d audited God.',
-  service: 'A campus the size of a small town. Three security checks. One visitor badge that didn’t work.',
-  startup: 'A co-working floor, a neon sign that said HUSTLE, and a ping-pong table nobody had time for.',
-  telecom: 'A tower full of people who knew exactly why your network drops in the lift.',
-  lala: 'A shop-house in an industrial lane. The board said “Infotech”. The smell said “pharmacy”.',
+/** First impressions of the building, by kind of company. */
+export const ARRIVAL: Record<CompanyKind, string[]> = {
+  product: [
+    'Glass, steel and free kombucha. The kind of building that makes you check your shoes.',
+    'The revolving door had better reflexes than me. It took two attempts.',
+    'A slide between two floors. An actual slide. Grown men were queueing for it.',
+    'Every meeting room was named after a dead scientist or a living dessert.',
+  ],
+  bank: [
+    'Marble floors. Security guards who looked like they’d audited God.',
+    'The lobby was so quiet that I could hear the interest compounding.',
+    'Twelve clocks for twelve cities. By all of them, I was early and underdressed.',
+    'A fountain in the lobby. I made a wish. A guard asked me to declare it.',
+  ],
+  service: [
+    'A campus the size of a small town. Three security checks. One visitor badge that didn’t work.',
+    'A shuttle bus, a golf cart, and a map that said “You are here”. I wasn’t.',
+    'Forty identical buildings. A gardener gave me directions. He’d done this before.',
+    'They took a photo of me for the badge. I looked like a man reporting himself missing.',
+  ],
+  startup: [
+    'A co-working floor, a neon sign that said HUSTLE, and a ping-pong table nobody had time for.',
+    'The reception was a bean bag. The receptionist was also the CFO.',
+    'A whiteboard by the door: “DAYS SINCE LAST PIVOT: 0”.',
+    'The doorbell played a gong. Eleven people looked up, hoping that I was funding.',
+  ],
+  telecom: [
+    'A tower full of people who knew exactly why your network drops in the lift.',
+    'The largest network in the country, and exactly one bar of signal in the lobby.',
+    'A wall of screens with every tower in India on it. One was blinking. Nobody was looking at that one.',
+    'I called the front desk to say I’d arrived. “The person you are calling is not reachable.”',
+  ],
+  lala: [
+    'A shop-house in an industrial lane. The board said “Infotech”. The smell said “pharmacy”.',
+    'Two scooters, one cow, and a printed A4 sheet on the door: “HR UPSTAIR”.',
+    'The staircase had been painted halfway up. The painter had asked for his money.',
+    'A garlanded photo of the founder’s father in the lobby. The eyes followed my salary expectations.',
+  ],
 };
 
 /** HR pressure, one caption per question. */

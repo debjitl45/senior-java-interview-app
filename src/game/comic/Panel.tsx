@@ -1,4 +1,5 @@
 import React, { useEffect, useRef, useState } from 'react';
+import type { Weather } from '../data/weather';
 import { Typewriter } from '../kit';
 import { Bust, type Expression, type Look } from './Bust';
 import { SceneArt, type SceneKind, type SceneOpts } from './scenes';
@@ -102,6 +103,8 @@ interface PanelProps extends Pacing {
   lettering?: Lettering[];
   sfx?: { text: string; x: string; y: string; rotate?: number };
   rain?: boolean;
+  /** The sky outside. `rain` is short for the wet one. */
+  weather?: Weather;
   /** CSS aspect-ratio; the panel still grows if its lettering needs the room. */
   ratio?: string;
   className?: string;
@@ -123,7 +126,7 @@ const actorStyle = (a: Actor): React.CSSProperties => {
   }
 };
 
-export const Panel: React.FC<PanelProps> = ({ scene, opts, actors = [], lettering = [], sfx, rain, ratio = '16 / 10', className = '', typing = false, onDone, children }) => {
+export const Panel: React.FC<PanelProps> = ({ scene, opts, actors = [], lettering = [], sfx, rain, weather = rain ? 'rain' : undefined, ratio = '16 / 10', className = '', typing = false, onDone, children }) => {
   const { at, next } = useSequence(lettering.length, typing, onDone);
   const top = lettering.map((l, i) => ({ l, i })).filter(({ l }) => !(l.kind === 'caption' && l.at === 'bottom'));
   const bottom = lettering.map((l, i) => ({ l, i })).filter(({ l }) => l.kind === 'caption' && l.at === 'bottom');
@@ -137,10 +140,10 @@ export const Panel: React.FC<PanelProps> = ({ scene, opts, actors = [], letterin
 
   return (
     <div className={`panel flex flex-col ${crowded ? 'panel-crowded' : ''} ${className}`} style={{ aspectRatio: ratio }}>
-      <div className="panel-art">
+      <div className={`panel-art ${weather ? `lit-${weather}` : ''}`}>
         <SceneArt kind={scene} opts={opts} />
       </div>
-      {rain && <div className="rain" aria-hidden />}
+      {weather && <div className={weather === 'rain' ? 'rain' : `sky sky-${weather}`} aria-hidden />}
       {tile && (
         <div className="absolute overflow-hidden rounded-[4px]" style={{ left: '2.5%', top: '11%', width: '61.9%', height: '76%', boxShadow: 'inset 0 0 0 2px #3ddc84', zIndex: 1 }}>
           <Bust look={tile.look} expression={tile.expression} sweat={tile.sweat} style={{ position: 'absolute', bottom: 0, left: speaking ? '32%' : '50%', height: '96%', width: 'auto', transform: 'translateX(-50%)' }} />

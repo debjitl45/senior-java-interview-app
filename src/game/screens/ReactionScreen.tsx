@@ -3,28 +3,63 @@ import { motion } from 'framer-motion';
 import { ArrowRight } from 'lucide-react';
 import type { GameState, ReactionBucket } from '../types';
 import { getCompany, KIND_LABEL } from '../data/companies';
-import { PASS_MARK, ROUND_LENGTH, bpm, impressionFace, reactionBucket } from '../engine';
+import { PASS_MARK, ROUND_LENGTH, bpm, impressionFace, reactionBucket, stableShuffle } from '../engine';
 import { Btn, CompanyMark, DeltaChips } from '../kit';
 import type { GameActions } from '../useGame';
 import type { Expression } from '../comic/Bust';
 import { Panel } from '../comic/Panel';
 import { SACHIN_LOOK } from '../comic/people';
+import type { SceneKind } from '../comic/scenes';
 
-/** The college group chat always has an opinion. */
-const REPLIES: Record<ReactionBucket, { from: string; text: string }[]> = {
+type Reply = { from: string; text: string };
+const chat = (...lines: [string, string][]): Reply[] => lines.map(([from, text]) => ({ from, text }));
+
+/** The college group chat always has an opinion, and never the same one twice in a row. */
+const REPLIES: Record<ReactionBucket, Reply[][]> = {
   great: [
-    { from: 'Aman', text: 'party kab hai?? \u{1F973}' },
-    { from: 'Neha', text: 'told you, topper \u{1F525}' },
+    chat(['Aman', 'party kab hai?? \u{1F973}'], ['Neha', 'told you, topper \u{1F525}']),
+    chat(['Joseph', 'screenshot this. he’ll forget us in 3 weeks'], ['Aman', 'he’s already typing in full sentences \u{1F62D}']),
+    chat(['Neha', 'did you tell them you failed DBMS \u{1F440}'], ['Swati', 'we don’t speak of DBMS']),
+    chat(['Aman', 'bro what CTC. bro. BRO. what CTC'], ['Neha', 'let the man breathe']),
+    chat(['Swati', 'I lit a diya for you'], ['Joseph', 'she lit it for her own exam but ok']),
+    chat(['Aman', 'does this mean you’ll finally pay me back the 340 rupees'], ['Neha', 'with interest \u{1F4C8}']),
+    chat(['Joseph', 'changing the group name to “Sachin sir’s students”'], ['Aman', 'done']),
+    chat(['Neha', 'voice note, 2:14: just screaming'], ['Swati', 'I listened to all of it. 10/10']),
   ],
   meh: [
-    { from: 'Aman', text: 'chill bro, it’ll work out' },
-    { from: 'Neha', text: 'manifesting for you \u{1F91E}' },
+    chat(['Aman', 'chill bro, it’ll work out'], ['Neha', 'manifesting for you \u{1F91E}']),
+    chat(['Joseph', 'medium is also a pizza size'], ['Swati', 'why are you like this']),
+    chat(['Neha', 'did they smile when you left'], ['Aman', 'they always smile when he leaves']),
+    chat(['Swati', 'my interview went worse and I got it'], ['Neha', 'you got it because your uncle works there']),
+    chat(['Aman', 'fifty-fifty = basically an offer'], ['Joseph', 'this is why he failed probability']),
+    chat(['Neha', 'don’t refresh the email'], ['Aman', 'he’s refreshing the email']),
+    chat(['Joseph', 'my astrologer says Thursday'], ['Swati', 'which Thursday'], ['Joseph', 'he didn’t say']),
+    chat(['Swati', 'eat something. then panic'], ['Neha', 'the correct order']),
   ],
   bad: [
-    { from: 'Aman', text: 'F in the chat \u{1FAE1}' },
-    { from: 'Neha', text: 'their loss. next one is yours \u{1F4AA}' },
+    chat(['Aman', 'F in the chat \u{1FAE1}'], ['Neha', 'their loss. next one is yours \u{1F4AA}']),
+    chat(['Joseph', 'I once called the interviewer “mummy”. I’m fine now'], ['Swati', 'you are not fine now']),
+    chat(['Neha', 'where are you. I’m bringing momos'], ['Aman', 'where are YOU, I also want momos']),
+    chat(['Swati', 'every topper has 40 rejections'], ['Aman', 'only 39 to go bro \u{1F64F}']),
+    chat(['Aman', 'their app is bad anyway. I’ve uninstalled it'], ['Joseph', 'I’ve given it one star']),
+    chat(['Neha', 'call me in 10?'], ['Neha', 'actually I’m calling you now']),
+    chat(['Joseph', 'plan B: we open a dosa cart'], ['Swati', 'I’ve already designed the logo']),
+    chat(['Swati', 'write down the questions while you remember them'], ['Aman', 'and then burn the paper']),
   ],
 };
+
+/** The way home: where he is when it sinks in. */
+const WAY_OUT: { scene: SceneKind; label?: string; side: 'left' | 'center' | 'right' }[] = [
+  { scene: 'lift', label: '▼ G', side: 'center' },
+  { scene: 'busstop', side: 'left' },
+  { scene: 'tapri', side: 'left' },
+  { scene: 'city', side: 'right' },
+  { scene: 'noodles', side: 'right' },
+  { scene: 'park', side: 'left' },
+  { scene: 'foodstreet', side: 'left' },
+];
+/** Seen from here, the weather is still today's. */
+const INSIDE = new Set<SceneKind>(['lift', 'noodles']);
 
 /** Passed the technical rounds, then talked himself out of the job. */
 const VETO_REACTION = {
@@ -54,6 +89,9 @@ export const ReactionScreen: React.FC<{ game: GameState; actions: GameActions }>
   const bucket = record.vetoed ? 'bad' : reactionBucket(record.correct);
   const r = record.vetoed ? VETO_REACTION : co.reactions[bucket];
   const above = record.correct >= PASS_MARK;
+  const nth = game.lastInterview ?? 0;
+  const replies = stableShuffle(REPLIES[bucket], `replies:${game.startedAt}`)[nth % REPLIES[bucket].length];
+  const out = stableShuffle(WAY_OUT, `way-out:${game.startedAt}`)[nth % WAY_OUT.length];
 
   return (
     <div className="mx-auto max-w-3xl space-y-4 p-4 pb-10 md:p-7" data-accent={co.accent}>
@@ -67,7 +105,7 @@ export const ReactionScreen: React.FC<{ game: GameState; actions: GameActions }>
         </div>
       </div>
 
-      {/* Sachin's reaction: alone in the lift on the way down */}
+      {/* Sachin's reaction, alone on the way home */}
       <section className="comic-page">
         <div className="chapter-card flex items-center justify-center gap-2 px-3 py-2.5" style={{ background: '#050506' }}>
           <motion.span initial={{ scale: 0, rotate: -30 }} animate={{ scale: 1, rotate: 0 }} transition={{ type: 'spring', stiffness: 380, damping: 16, delay: 0.25 }} className="text-2xl" aria-hidden>
@@ -79,11 +117,12 @@ export const ReactionScreen: React.FC<{ game: GameState; actions: GameActions }>
         </div>
         <Panel
           typing
-          scene="lift"
-          opts={{ label: '▼ G' }}
+          scene={out.scene}
+          opts={{ label: out.label }}
+          weather={INSIDE.has(out.scene) ? undefined : record.weather}
           ratio="16 / 8"
           className="mt-[6px]"
-          actors={[{ look: SACHIN_LOOK, expression: FACE[bucket], side: 'center', size: 0.9, sweat: (record.peakNerves ?? 0) >= 80 }]}
+          actors={[{ look: SACHIN_LOOK, expression: FACE[bucket], side: out.side, size: 0.9, sweat: (record.peakNerves ?? 0) >= 80 }]}
           lettering={[{ kind: 'caption', text: `“${r.thought}”` }]}
         />
       </section>
@@ -164,7 +203,7 @@ export const ReactionScreen: React.FC<{ game: GameState; actions: GameActions }>
             </span>
             <div>
               <div className="text-[12.5px] font-bold text-white">College Gang</div>
-              <div className="text-[10px] text-[var(--dim)]">Aman, Neha, Sachin + 9 others</div>
+              <div className="text-[10px] text-[var(--dim)]">Aman, Neha, Swati, Joseph + 8 others</div>
             </div>
           </div>
           <div className="space-y-2 p-4">
@@ -177,9 +216,9 @@ export const ReactionScreen: React.FC<{ game: GameState; actions: GameActions }>
               {r.text}
               <div className="mt-0.5 text-right text-[9px] text-white/70">now ✓✓</div>
             </motion.div>
-            {REPLIES[bucket].map((m, i) => (
+            {replies.map((m, i) => (
               <motion.div
-                key={m.from}
+                key={i}
                 className="max-w-[85%] rounded-2xl rounded-bl-sm bg-white/[0.07] px-3 py-2 text-[12.5px] text-[var(--text)]"
                 initial={{ opacity: 0, y: 6 }}
                 animate={{ opacity: 1, y: 0 }}

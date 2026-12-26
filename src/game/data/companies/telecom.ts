@@ -25,6 +25,13 @@ export const AIRTELL = defineCompany({
     intro: 'Hi Sachin. Half the country recharges on our app. Let’s see if your answers have full signal.',
     quirks: ['You are in a no-network zone. Kidding. Continue.', 'Data balance remaining: 0.2 GB. Hurry.'],
   },
+  barRaiser: {
+    name: 'Harpreet Singh',
+    title: 'VP · Network Platforms',
+    avatar: '\u{1F473}\u{1F3FD}‍♂️',
+    intro: 'Our systems talk to half the country. Small mistakes become national news. Let’s see how you think.',
+  },
+  hr: { name: 'Sneha Joshi', title: 'Talent Partner', avatar: '\u{1F469}\u{1F3FD}‍\u{1F4BC}' },
   ctc: [14, 22],
   topics: { design: 3, java: 2, cloud: 2, db: 2 },
   epilogue:
@@ -56,6 +63,13 @@ export const JIYO = defineCompany({
     intro: 'Namaste Sachin. We launch to tens of millions of users on day one. So — how fast can you think?',
     quirks: ['Bilkul sahi. Free data for that answer.', 'That would crash on launch day. Next.'],
   },
+  barRaiser: {
+    name: 'Jignesh Zaveri',
+    title: 'Senior VP · Platforms',
+    avatar: '\u{1F468}\u{1F3FD}‍\u{1F4BC}',
+    intro: 'We gave the whole country free data for months. Impress me at that price.',
+  },
+  hr: { name: 'Komal Vaghela', title: 'Talent Acquisition · Navi Mumbai', avatar: '\u{1F469}\u{1F3FD}‍\u{1F4BC}' },
   ctc: [15, 24],
   topics: { design: 3, cloud: 3, java: 2, concurrency: 2 },
   epilogue:

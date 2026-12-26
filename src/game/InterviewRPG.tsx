@@ -4,7 +4,7 @@ import { RotateCcw, Save, X } from 'lucide-react';
 import './game.css';
 import type { GameState, Phase, StatKey } from './types';
 import { STATS } from './data/cast';
-import { SEASON_WEEKS, formatMoney, timeAgo, type ActionResult } from './engine';
+import { SEASON_WEEKS, formatMoney, partnerName, timeAgo, type ActionResult } from './engine';
 import { useGame } from './useGame';
 import { Btn } from './kit';
 import { Tappable } from '../components/ui';
@@ -18,6 +18,7 @@ import { WeekendScreen } from './screens/WeekendScreen';
 import { EndingScreen } from './screens/EndingScreen';
 import { LevelUpModal } from './screens/LevelUpModal';
 import { StoryScreen } from './screens/stories/StoryScreen';
+import { AchievementPopup } from './screens/Achievements';
 
 /* ------------------------------------------------------------------ *
  * HUD
@@ -176,7 +177,7 @@ export const InterviewRPG: React.FC<{ onExit: () => void }> = ({ onExit }) => {
   const [toast, setToast] = useState<{ id: number; text: string; tone: NonNullable<ActionResult['tone']> } | null>(null);
   const notify = useCallback((text: string, tone: ActionResult['tone'] = 'neutral') => setToast({ id: Date.now(), text, tone }), []);
 
-  const { game, savedAt, saveNow, newGame, deleteSave, actions, story, closeStory } = useGame(notify);
+  const { game, savedAt, saveNow, newGame, deleteSave, actions, story, closeStory, unlocked, closeUnlocked } = useGame(notify);
   const [onTitle, setOnTitle] = useState(true);
   const [confirm, setConfirm] = useState<ConfirmOptions | null>(null);
   const scroller = useRef<HTMLDivElement>(null);
@@ -273,6 +274,8 @@ export const InterviewRPG: React.FC<{ onExit: () => void }> = ({ onExit }) => {
     }
   };
 
+  // An achievement never talks over the comic that shows how it was earned.
+  const medal = !showTitle && !story && !(game?.phase === 'weekend' && !game.weekend?.recap) ? unlocked : null;
   const levelUp = !showTitle && !!game && game.phase === 'hub' && !story && game.perkChoices.length > 0;
   // Phones show the hub's bottom bar, so toasts sit above it there.
   const toastBottom = !showTitle && game?.phase === 'hub' ? 'bottom-24 lg:bottom-6' : 'bottom-6';
@@ -308,6 +311,8 @@ export const InterviewRPG: React.FC<{ onExit: () => void }> = ({ onExit }) => {
       {story && !showTitle && <StoryScreen key={story.id} cue={story} actions={actions} onClose={closeStory} />}
 
       {levelUp && game && <LevelUpModal game={game} onPick={actions.pickPerk} />}
+
+      <AnimatePresence>{medal && game && <AchievementPopup key={medal} id={medal} her={partnerName(game)} onDone={closeUnlocked} />}</AnimatePresence>
 
       <ConfirmDialog state={confirm} onClose={() => setConfirm(null)} />
 

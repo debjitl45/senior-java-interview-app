@@ -29,6 +29,13 @@ export const JHA2 = defineCompany({
       'Aao beta, baitho. Chai piyoge? ...Haan ek minute, phone aa raha hai — haan bolo, nahi nahi, payment kal karenge. Haan, so beta, you know Java, PHP, Android, Photoshop, Tally — all, na?',
     quirks: ['Accha, you can also fix printer?', '*picks up a second phone* Haan, haan, GST kal file karenge.'],
   },
+  barRaiser: {
+    name: 'Bunty Jha',
+    title: 'Nephew · “CTO” · 19 yrs old',
+    avatar: '\u{1F466}\u{1F3FD}',
+    intro: 'Bhaiya, I am the CTO. I will ask advanced questions. I learnt them from YouTube yesterday.',
+  },
+  hr: { name: 'Mrs. Jha', title: 'HR & Accounts & Canteen', avatar: '\u{1F475}\u{1F3FD}' },
   ctc: [18, 28],
   payUnit: 'month',
   payNote: 'in-hand (approx)',

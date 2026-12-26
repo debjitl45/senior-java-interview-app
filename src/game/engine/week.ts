@@ -5,15 +5,15 @@ import { FLAVOR_MAILS } from '../data/mails';
 import { getCompany } from '../data/companies';
 import { COOLDOWN, INVITE_TTL, OFFER_TTL, PAYDAY_EVERY, PAYDAY_NET, formatPkg, weightedPick, type Rng } from './core';
 import { apPerWeek, applyEffects, describeEffects, gainXp, hasPerk, romanceActive, rust } from './stats';
-import { loveWeek, seeingMatch } from './dating';
+import { engaged, engagedSince, loveWeek, seeingMatch } from './dating';
 import { makeMail, pickInbound, shortlistChance, statusOf, withCompany } from './jobs';
 import { checkEnding } from './endings';
 
 /** Weekends after getting together with Riya during which she won't call it off. */
 export const RIYA_GRACE = 4;
 
-/** Weeks before a scene with `againAt` can play again. */
-export const REPLAY_GAP = 3;
+/** Weeks between the engagement and the talk about the wedding. */
+export const WEDDING_AFTER = 2;
 
 /** Stored flags plus flags derived from the current state. */
 export const contextFlags = (g: GameState): Set<string> => {
@@ -29,6 +29,9 @@ export const contextFlags = (g: GameState): Set<string> => {
   // The scene that started it says when, so older saves get the grace period too.
   const met = g.history.decisions.find((d) => d.scenarioId === 'meet_cute');
   if (f.has('romance') && met && g.week - met.week <= RIYA_GRACE) f.add('new_romance');
+  if (engaged(g) && g.week - engagedSince(g) >= WEDDING_AFTER) f.add('wedding_due');
+  // He has asked before, and it didn't go to plan.
+  if (g.seen.scenarios.includes('the_proposal')) f.add('proposed');
   if (g.history.interviews.length > 0) f.add('interviewing');
   if (g.notice) f.add('resigned');
   if (g.notice || g.mails.some((m) => m.kind === 'offer' && m.status === 'open')) f.add('offer_in_hand');
@@ -37,7 +40,7 @@ export const contextFlags = (g: GameState): Set<string> => {
 };
 
 export const scenarioEligible = (g: GameState, s: Scenario, flags: Set<string>): boolean => {
-  if (s.peak && !peaked(g, s)) return false;
+  if (s.peak && g.stats[s.peak] < 100) return false;
   if (s.minWeek !== undefined && g.week < s.minWeek) return false;
   if (s.maxWeek !== undefined && g.week > s.maxWeek) return false;
   if (s.requires && !s.requires.every((f) => flags.has(f))) return false;
@@ -49,24 +52,25 @@ export const scenarioEligible = (g: GameState, s: Scenario, flags: Set<string>):
   return s.dialogue.every((d) => !flags.has(`gone:${d.who}`));
 };
 
-/** A stat at 100 has consequences, every time. */
-const peaked = (g: GameState, s: Scenario): boolean => s.peak !== undefined && g.stats[s.peak] >= 100;
-
 /** Stats that get Sachin noticed outside the company when they reach 100. */
 const NOTICED: StatKey[] = ['skill', 'charisma', 'reputation', 'network'];
 
-/** Not played yet, or allowed to come back by now. */
-const isFresh = (g: GameState, s: Scenario): boolean => {
-  if (!g.seen.scenarios.includes(s.id) || s.peak) return true;
-  if (!s.againAt || Object.entries(s.againAt).some(([k, v]) => g.stats[k as StatKey] < (v ?? 0))) return false;
-  return !g.history.decisions.some((d) => d.scenarioId === s.id && g.week - d.week < REPLAY_GAP);
+/** No scene plays twice in a season. */
+const isFresh = (g: GameState, s: Scenario): boolean => !g.seen.scenarios.includes(s.id);
+
+const dueThisWeekend = (g: GameState, ids: string[]): boolean => {
+  const flags = contextFlags(g);
+  return ids.some((id) => {
+    const s = getScenario(id)!;
+    return isFresh(g, s) && scenarioEligible(g, s, flags);
+  });
 };
 
-/** True when this weekend's scene is the proposal. */
-export const proposalDue = (g: GameState): boolean => {
-  const s = getScenario('the_proposal')!;
-  return isFresh(g, s) && scenarioEligible(g, s, contextFlags(g));
-};
+/** True when this weekend's scene is a proposal. */
+export const proposalDue = (g: GameState): boolean => dueThisWeekend(g, ['the_proposal', 'proposal_hers']);
+
+/** True when this weekend the two of them settle the wedding. */
+export const weddingDue = (g: GameState): boolean => dueThisWeekend(g, ['wedding_bells']);
 
 /**
  * One scene per week: forced story beats first (love before policy), then the price of a stat
@@ -76,30 +80,34 @@ export const pickScenario = (g: GameState, rng: Rng): string | null => {
   const flags = contextFlags(g);
   const eligible = SCENARIOS.filter((s) => isFresh(g, s) && scenarioEligible(g, s, flags));
   const forced = eligible.filter((s) => s.forcedWeek !== undefined && s.forcedWeek <= g.week);
-  if (forced.length) return (forced.find((s) => s.category === 'romance') ?? forced[0]).id;
+  if (forced.length) return (forced.find((s) => s.first) ?? forced.find((s) => s.category === 'romance') ?? forced[0]).id;
   const peaks = eligible.filter((s) => s.peak);
-  if (peaks.length) {
-    const times = (s: Scenario) => g.seen.scenarios.filter((id) => id === s.id).length;
-    const least = Math.min(...peaks.map(times));
-    return weightedPick(peaks.filter((s) => times(s) === least), () => 1, rng)!.id;
-  }
+  if (peaks.length) return weightedPick(peaks, () => 1, rng)!.id;
   return weightedPick(eligible, (s) => s.weight ?? 1, rng)?.id ?? null;
 };
 
-/** One or two low-hanging-fruit cards for the coming week. */
+/** A mini-game has new questions every time, so it may come back after this many other chances. */
+const REPLAY_AFTER = 5;
+
+/**
+ * One or two low-hanging-fruit cards for the coming week. What he has taken never comes back;
+ * what he let go only does in a week that would otherwise have nothing.
+ */
 export const rollOpportunities = (g: GameState, week: number, rng: Rng): string[] => {
   const flags = contextFlags(g);
   const left = OPPORTUNITIES.filter(
     (o) =>
       (o.minWeek ?? 1) <= week &&
       (o.maxWeek ?? 99) >= week &&
-      !(o.once && g.seen.opps.includes(o.id)) &&
+      !g.opportunities.includes(o.id) &&
+      !(o.play ? g.seen.opps.slice(-REPLAY_AFTER) : g.seen.opps).includes(o.id) &&
       (!o.requires || o.requires.every((f) => flags.has(f))),
   );
-  const count = rng() < 0.3 ? 1 : 2;
+  const count = rng() < 0.45 ? 1 : 2;
   const picked: string[] = [];
   for (let i = 0; i < count && left.length; i++) {
-    const o = weightedPick(left, (x) => (x.weight ?? 1) * (g.seen.opps.includes(x.id) ? 0.5 : 1), rng);
+    const fresh = left.filter((x) => x.play || !g.seen.offered?.includes(x.id));
+    const o = weightedPick(fresh.length || picked.length ? fresh : left, (x) => x.weight ?? 1, rng);
     if (!o) break;
     picked.push(o.id);
     left.splice(left.indexOf(o), 1);
@@ -232,7 +240,7 @@ export const advanceWeek = (start: GameState, rng: Rng): GameState => {
   const love = loveWeek(start, next, rng);
   for (const k of Object.keys(love.effects) as StatKey[]) weekly[k] = (weekly[k] ?? 0) + (love.effects[k] ?? 0);
   lines.push(...love.lines);
-  g = { ...g, flags: love.flags, dating: love.dating };
+  g = { ...g, flags: love.flags, dating: love.dating, love: love.love };
   if (next % PAYDAY_EVERY === 0) {
     weekly.money = PAYDAY_NET + (hasPerk(start, 'frugal') ? 5 : 0);
     lines.push({ emoji: '\u{1F4B8}', text: `Payday! +₹${weekly.money}k after rent and bills.`, tone: 'good' });
@@ -253,8 +261,9 @@ export const advanceWeek = (start: GameState, rng: Rng): GameState => {
   }
 
   // 9. A fresh week.
-  g = { ...g, week: next, ap: apPerWeek(g), activities: [], takenOpps: [], saidNo: [] };
-  g = { ...g, opportunities: rollOpportunities(g, next, rng) };
+  g = { ...g, week: next, ap: apPerWeek({ ...g, week: next }), activities: [], takenOpps: [], saidNo: [] };
+  const offered = rollOpportunities(g, next, rng);
+  g = { ...g, opportunities: offered, seen: { ...g.seen, offered: [...new Set([...(g.seen.offered ?? []), ...offered])] } };
   // No point advertising next week's fruit if the season is about to end.
   if (g.opportunities.length && !checkEnding(g)) {
     lines.push({ emoji: '✨', text: `${g.opportunities.length} new low-hanging fruit this week — check Home.`, tone: 'neutral' });

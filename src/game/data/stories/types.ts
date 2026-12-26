@@ -1,6 +1,8 @@
 import type { CastId, StatEffects } from '../../types';
+import type { WeddingKind } from '../progression';
 import type { Expression } from '../../comic/Bust';
 import type { SceneKind, SceneOpts } from '../../comic/scenes';
+import type { Weather } from '../weather';
 
 /**
  * Short photo comics for everything Sachin does outside missions and interviews: dates, a "no",
@@ -10,8 +12,8 @@ import type { SceneKind, SceneOpts } from '../../comic/scenes';
  * {no} (what she wrote back), {aside} (the narrator on that) and {line} (both together).
  */
 
-/** Someone in a panel: Sachin, the date, or a colleague. */
-export type Who = 'me' | 'her' | CastId;
+/** Someone in a panel: Sachin, the date, another candidate, or a colleague. */
+export type Who = 'me' | 'her' | 'rival' | CastId;
 
 export interface Cast {
   who: Who;
@@ -36,6 +38,7 @@ interface PanelBeat {
   span?: 'full' | 'half';
   ratio?: string;
   rain?: boolean;
+  weather?: Weather;
   sfx?: { text: string; x: string; y: string; rotate?: number };
   /** A big tag across the top, for expectation/reality jokes. */
   tag?: string;
@@ -102,7 +105,19 @@ export interface Moment {
   }[];
 }
 
-export type StoryPool = 'cafe' | 'rooftop' | 'first-cafe' | 'first-rooftop' | 'no' | 'no-again' | 'no-first' | 'recharge' | 'breakup' | `opp:${string}`;
+/** Dates go by the id of the plan he picked. */
+export type StoryPool =
+  | `date:${string}`
+  | `first:${string}`
+  | 'no'
+  | 'no-again'
+  | 'no-first'
+  | 'recharge'
+  | 'breakup'
+  | 'engagement'
+  | `wedding:${WeddingKind}`
+  | 'calledoff'
+  | `opp:${string}`;
 
 export interface Story {
   id: string;

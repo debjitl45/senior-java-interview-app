@@ -1,8 +1,8 @@
-import type { Company, CompanyKind, Persona, Reaction, ReactionBucket, Topic } from '../types';
+import type { Company, CompanyKind, Reaction, ReactionBucket, Topic } from '../types';
 
 /**
  * Shared voice for each kind of company. A company seed only states what
- * makes it unique; everything else (mails, bar raiser, HR, reactions)
+ * makes it unique; everything else (mails, voice lines, reactions)
  * comes from its archetype and can still be overridden per company.
  */
 export interface Archetype {
@@ -11,8 +11,6 @@ export interface Archetype {
   onCorrect: string[];
   onWrong: string[];
   onTimeout: string;
-  barRaisers: (Persona & { intro: string })[];
-  hrs: Persona[];
   topics: Partial<Record<Topic, number>>;
   invite: (name: string, domain: string) => Company['invite'];
   offer: (name: string) => Company['offer'];
@@ -35,14 +33,6 @@ export const ARCHETYPES: Record<CompanyKind, Archetype> = {
     onCorrect: ['Nice. That’s optimal.', 'Good. Let’s raise the bar.', 'Clean reasoning. Moving on.', 'Correct — and the reasoning matters more than the answer.'],
     onWrong: ['Hmm. Let’s revisit the constraints...', 'Interesting approach. Not quite, though.', 'Okay. We’ll come back to that. (We won’t.)', '*types something long into the feedback doc*'],
     onTimeout: 'Time’s up. In a real loop, silence is the only truly wrong answer.',
-    barRaisers: [
-      { name: 'Dr. Lakshmi Rao', title: 'Principal Engineer · Bar raiser', avatar: '\u{1F469}\u{1F3FD}‍\u{1F52C}', intro: 'I’m the bar raiser. I don’t care if you get it right — I care if you can defend it.' },
-      { name: 'Vivek Menon', title: 'Senior Staff Engineer · Bar raiser', avatar: '\u{1F9D4}\u{1F3FD}', intro: 'Let’s go deeper. Assume everything you just said is on fire at 10x scale.' },
-    ],
-    hrs: [
-      { name: 'Ishita Kapoor', title: 'Recruiter · Hiring committee', avatar: '\u{1F469}\u{1F3FD}‍\u{1F4BC}' },
-      { name: 'Daniel Fernandes', title: 'People Partner', avatar: '\u{1F9D1}\u{1F3FD}‍\u{1F4BC}' },
-    ],
     topics: { dsa: 3, java: 2, concurrency: 2, design: 3, db: 1, web: 1 },
     invite: (name, domain) => ({
       from: `${name} Recruiting`,
@@ -106,11 +96,6 @@ export const ARCHETYPES: Record<CompanyKind, Archetype> = {
     onCorrect: ['Precisely. That is how we do it here.', 'Correct. Audit would approve.', 'Good. Risk is managed.', 'Excellent. No regulatory fine today.'],
     onWrong: ['That would fail an audit, Sachin.', 'Hmm. Somebody would lose money with that answer.', 'Not quite. Compliance is frowning.', '*makes a note in a very formal template*'],
     onTimeout: 'Time is up. Markets don’t wait, and neither do we.',
-    barRaisers: [
-      { name: 'Rajiv Khanna', title: 'Executive Director · Technology', avatar: '\u{1F468}\u{1F3FD}‍\u{1F4BC}', intro: 'I run systems that settle billions a day. My questions are about what happens when things go wrong.' },
-      { name: 'Sarah D’Souza', title: 'Managing Director · Engineering', avatar: '\u{1F469}\u{1F3FD}‍\u{1F4BC}', intro: 'Correctness first, speed second, opinions last. Shall we?' },
-    ],
-    hrs: [{ name: 'Nandini Iyer', title: 'Talent Acquisition · Lateral hiring', avatar: '\u{1F469}\u{1F3FD}‍\u{1F4BC}' }],
     topics: { java: 3, concurrency: 2, db: 2, finance: 4, design: 1, dsa: 1 },
     invite: (name, domain) => ({
       from: `${name} Talent Acquisition`,
@@ -173,11 +158,6 @@ export const ARCHETYPES: Record<CompanyKind, Archetype> = {
     onCorrect: ['Very good. Process-oriented answer.', 'Correct. This is what the client expects.', 'Good, good. Next question as per template.', 'Excellent. You will do well on the bench — I mean, in the project.'],
     onWrong: ['Hmm. This is basic, Sachin.', 'Not correct. Freshers also know this.', 'Kindly revisit your fundamentals.', '*writes “Average” in the evaluation sheet*'],
     onTimeout: 'Time is over. Client also does not wait, Sachin.',
-    barRaisers: [
-      { name: 'S. Venkatesh', title: 'Senior Delivery Manager · 22 yrs exp', avatar: '\u{1F468}\u{1F3FD}‍\u{1F9B3}', intro: 'Now I will ask some advanced questions. Kindly answer as per standard practices only.' },
-      { name: 'Anita Deshmukh', title: 'Practice Head · Java', avatar: '\u{1F469}\u{1F3FD}‍\u{1F3EB}', intro: 'Our clients are Fortune 500. Let us see if your answers are Fortune 500.' },
-    ],
-    hrs: [{ name: 'Priyanka Rao', title: 'HR Executive', avatar: '\u{1F469}\u{1F3FD}‍\u{1F4BC}' }],
     topics: { basics: 3, java: 3, db: 2, process: 2, web: 1 },
     invite: (name, domain) => ({
       from: `${name} Talent Acquisition`,
@@ -241,11 +221,6 @@ export const ARCHETYPES: Record<CompanyKind, Archetype> = {
     onCorrect: ['Let’s gooo! \u{1F680}', 'That’s the energy we need at 2 AM on-call.', 'Ship it! \u{1F525}', 'Bro, you’d crush our Friday deploys.'],
     onWrong: ['Oof. That would take prod down during the sale.', 'Hmm, our customers would be very loud on Twitter.', 'Not quite — but we value learning fast!', 'That’s a P0 incident waiting to happen.'],
     onTimeout: 'Clock’s out! At a start-up, “I’ll think about it” is also an answer. The wrong one.',
-    barRaisers: [
-      { name: 'Aditi Rao', title: 'Co-founder & CEO', avatar: '\u{1F469}\u{1F3FD}‍\u{1F680}', intro: 'I’m the CEO, but I wrote the first version of our backend. Don’t make me regret hiring myself.' },
-      { name: 'Zaid Khan', title: 'Head of Engineering', avatar: '\u{1F9D1}\u{1F3FD}‍\u{1F527}', intro: 'I’ll ask about scale and failure. Everything here breaks on sale day.' },
-    ],
-    hrs: [{ name: 'Meghna', title: 'Head of People (and office DJ)', avatar: '\u{1F469}\u{1F3FD}‍\u{1F3A4}' }],
     topics: { web: 3, db: 2, design: 2, cloud: 2, java: 1, concurrency: 1 },
     invite: (name, domain) => ({
       from: `Hiring @ ${name}`,
@@ -308,10 +283,6 @@ export const ARCHETYPES: Record<CompanyKind, Archetype> = {
     onCorrect: ['Correct. Full signal!', 'Good, good. Five bars.', 'Right. That is carrier-grade thinking.', 'Excellent. The network survives another day.'],
     onWrong: ['Hmm. Call dropped on that one.', 'That would trend as #NetworkDown.', 'Not quite. Too much latency in that answer.', '*signal-weakening noises*'],
     onTimeout: 'Time out. Like a call in a lift.',
-    barRaisers: [
-      { name: 'Harpreet Singh', title: 'VP · Network Platforms', avatar: '\u{1F473}\u{1F3FD}‍♂️', intro: 'Our systems talk to half the country. Small mistakes become national news. Let’s see how you think.' },
-    ],
-    hrs: [{ name: 'Sneha Joshi', title: 'Talent Partner', avatar: '\u{1F469}\u{1F3FD}‍\u{1F4BC}' }],
     topics: { design: 3, cloud: 2, java: 2, concurrency: 1, db: 1, web: 1 },
     invite: (name, domain) => ({
       from: `${name} Careers`,
@@ -368,8 +339,6 @@ export const ARCHETYPES: Record<CompanyKind, Archetype> = {
     onCorrect: ['Waah! Very good.', 'Sahi hai beta.', 'Correct! You can also fix printer?', 'Good, good.'],
     onWrong: ['Arey beta, this is basic.', 'Galat. Never mind, we will train you. Unpaid.', 'Hmm. *picks up another phone call*', 'Not correct, but you seem obedient.'],
     onTimeout: 'Beta, time over. Jaldi bolo.',
-    barRaisers: [{ name: 'Bunty Jha', title: 'Nephew · “CTO” · 19 yrs old', avatar: '\u{1F466}\u{1F3FD}', intro: 'Bhaiya, I am the CTO. I will ask advanced questions. I learnt them from YouTube yesterday.' }],
-    hrs: [{ name: 'Mrs. Jha', title: 'HR & Accounts & Canteen', avatar: '\u{1F475}\u{1F3FD}' }],
     topics: { lala: 5, basics: 2, career: 2 },
     invite: (name, domain) => ({
       from: `${name} HR`,

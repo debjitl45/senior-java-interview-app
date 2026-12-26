@@ -1,4 +1,4 @@
-import type { Activity, ActivityId, ActivityPlan, Background, BackgroundId, Perk, PerkId } from '../types';
+import type { Activity, ActivityId, ActivityPlan, Background, BackgroundId, Perk, PerkId, StatEffects } from '../types';
 
 /* ------------------------------------------------------------------ *
  * Backgrounds — the character-creation pick. Same Sachin, different build.
@@ -70,13 +70,41 @@ export const LEVEL_XP = [0, 150, 400, 750, 1200, 1750, 2400, 3200, 4100, 5100];
 /** Date night, by budget. Cheapest first. */
 const DATE_PLANS: ActivityPlan[] = [
   {
+    id: 'home',
+    emoji: '\u{1F37F}',
+    name: 'Netflux & chill at the flat',
+    desc: 'One blanket, two mugs, and forty minutes of choosing what to watch.',
+    cost: 1,
+    effects: { romance: 6, sanity: 8 },
+    xp: 6,
+    notFirst: true,
+  },
+  {
     id: 'cafe',
     emoji: '☕',
     name: 'Café and a long walk',
-    desc: 'Filter coffee, Church Street, and nobody says the word “sprint”.',
+    desc: 'Filter coffee, no hurry, and nobody says the word “sprint”.',
     cost: 3,
     effects: { romance: 8, sanity: 6 },
     xp: 8,
+  },
+  {
+    id: 'movie',
+    emoji: '\u{1F3AC}',
+    name: 'A film at JVM Cinemas',
+    desc: '“Write once, watch anywhere.” The tickets are cheap. The popcorn isn’t.',
+    cost: 3,
+    effects: { romance: 7, sanity: 8 },
+    xp: 8,
+  },
+  {
+    id: 'arcade',
+    emoji: '\u{1F3B3}',
+    name: 'Bowling and the arcade',
+    desc: 'Rented shoes, neon lights, and a claw machine that has never let anyone win.',
+    cost: 4,
+    effects: { romance: 11, sanity: 8, energy: -4 },
+    xp: 10,
   },
   {
     id: 'rooftop',
@@ -87,7 +115,27 @@ const DATE_PLANS: ActivityPlan[] = [
     effects: { romance: 12, sanity: 8 },
     xp: 12,
   },
+  {
+    id: 'mall',
+    emoji: '\u{1F6CD}️',
+    name: 'Shopping at the mall',
+    desc: 'You’re only going for socks. Four bags later, you’re still going for socks.',
+    cost: 6,
+    effects: { romance: 14, sanity: 6 },
+    xp: 12,
+  },
 ];
+
+/** A first date is somewhere with other people in it. */
+export const FIRST_DATE_PLANS = DATE_PLANS.filter((p) => !p.notFirst);
+
+export type WeddingKind = 'big' | 'court';
+
+/** Two ways to get married. What they do is the same in the scene and on the Home tab. */
+export const WEDDINGS: Record<WeddingKind, { name: string; cost: number; effects: StatEffects }> = {
+  big: { name: 'The big wedding', cost: 30, effects: { sanity: 20, reputation: 6, network: 6, energy: -10 } },
+  court: { name: 'A court wedding', cost: 0, effects: { sanity: 18, reputation: 2 } },
+};
 
 export const ACTIVITIES: Record<ActivityId, Activity> = {
   grind: {
@@ -110,8 +158,8 @@ export const ACTIVITIES: Record<ActivityId, Activity> = {
     id: 'network',
     emoji: '\u{1F91D}',
     name: 'Network',
-    desc: 'Read the contact’s profile, then win the conversation. “Congrats!” won’t cut it.',
-    effects: { network: 5, charisma: 2, energy: -6 },
+    desc: 'Meet somebody interesting near the snacks. No clock, no pitch, no wrong answers.',
+    effects: { network: 5, charisma: 2, energy: -4, sanity: 2 },
     xp: 10,
   },
   impress: {
@@ -126,8 +174,8 @@ export const ACTIVITIES: Record<ActivityId, Activity> = {
     id: 'present',
     emoji: '\u{1F3A4}',
     name: 'Demo day',
-    desc: 'Build the story, survive the live demo, handle the director’s question.',
-    effects: { charisma: 4, reputation: 2, energy: -6 },
+    desc: 'Show the office something silly that you built. Whatever breaks, they’ll clap.',
+    effects: { charisma: 4, reputation: 2, energy: -4, sanity: 2 },
     xp: 10,
   },
   date: {

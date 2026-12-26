@@ -13,13 +13,13 @@ The comic panels use photographs from `public/noir`. They're plain files, copied
 
 Everyone is fictional. The portraits were generated with Z-Image-Turbo (Apache-2.0) from written descriptions that name no real person, then cut out, graded and lit to match. Don't replace them with photos of real people: these characters steal credit, face harassment complaints and turn up on a dating app, and stock-photo licences and personality rights don't cover that.
 
-`src/game/comic/people.ts` lists which shots each group has: ten for Sachin plus his back, eight for colleagues and managers, six for interviewers and two for dates (`smile` and `disappointed`). An interviewer's file name comes from their name: "Oliver D’Mello" is `oliver-dmello`.
+`src/game/comic/people.ts` lists which shots each group has: ten for Sachin plus his back, eight for colleagues and managers, six for interviewers, four for bar raisers, three for recruiters, and two each for dates (`smile` and `disappointed`) and for the people he meets at events (`cold` and `smile`). An interviewer's file name comes from their name: "Oliver D’Mello" is `oliver-dmello`.
 
 ## Rooms
 
 The office interiors, and the people working in them, were generated the same way. They show no real office and nobody real. Busy rooms have several photos, listed by number under `ROOMS` in `src/game/comic/scenes.tsx`, with separate ones for late nights. A story picks one and keeps it.
 
-The places Sachin goes after work (the café, the bus stop, the gym, the beach and so on) are generated too, and so are the people in them. `together`, `skyline` and `alone` show Sachin and his date only from behind, so they fit whoever he is seeing. The comics that use these places are in `src/game/data/stories`.
+The places Sachin goes after work (the café, the bus stop, the gym, the beach and so on) are generated too, and so are the people in them. `together`, `skyline` and `alone` show Sachin and his date only from behind, so they fit whoever he is seeing. The same goes for the couple in `pheras`. The comics that use these places are in `src/game/data/stories`.
 
 ## Buildings and city views
 

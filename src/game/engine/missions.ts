@@ -4,7 +4,7 @@
  */
 import type { GameState, StatEffects } from '../types';
 import { ACTIVITIES } from '../data/progression';
-import { getMission, missionsFor, type Mission, type MissionActivity, type MissionStep, type Stars } from '../data/missions';
+import { getMission, isMingle, missionsFor, type Mingle, type Mission, type MissionActivity, type MissionStep, type Playable, type Stars } from '../data/missions';
 import { getCompany } from '../data/companies';
 import { INVITE_TTL, weightedPick, type Rng } from './core';
 import { applyEffects, describeEffects, gainXp, hasPerk } from './stats';
@@ -31,6 +31,9 @@ export const tapPoints = (mistakes: number, allowed = DEFAULT_ALLOWED_MISTAKES):
 
 export const stepCount = (m: Mission, kind: MissionStep['kind']): number => m.steps.filter((s) => s.kind === kind).length;
 
+/** Nobody fails a party: three rounds of one to three hearts each make one to three stars. */
+export const mingleStars = (hearts: number): Stars => (hearts >= 8 ? 3 : hearts >= 6 ? 2 : 1);
+
 /** Base rewards by star rating. Energy is the price of showing up, whatever the result. */
 const REWARDS: Record<MissionActivity, Record<Stars, StatEffects>> = {
   grind: {
@@ -46,16 +49,16 @@ const REWARDS: Record<MissionActivity, Record<Stars, StatEffects>> = {
     3: { reputation: 9, skill: 2, energy: -10, sanity: 2 },
   },
   network: {
-    0: { network: 1, energy: -6, sanity: -2 },
-    1: { network: 3, charisma: 1, energy: -6 },
-    2: { network: 5, charisma: 2, energy: -6 },
-    3: { network: 8, charisma: 3, energy: -6 },
+    0: { network: 1, energy: -4 },
+    1: { network: 3, charisma: 1, energy: -4, sanity: 1 },
+    2: { network: 5, charisma: 2, energy: -4, sanity: 2 },
+    3: { network: 8, charisma: 3, energy: -4, sanity: 3 },
   },
   present: {
-    0: { charisma: -1, reputation: -1, energy: -6, sanity: -4 },
-    1: { charisma: 2, energy: -6 },
-    2: { charisma: 4, reputation: 2, energy: -6 },
-    3: { charisma: 6, reputation: 4, energy: -6, sanity: 2 },
+    0: { charisma: 1, energy: -4 },
+    1: { charisma: 2, energy: -4, sanity: 1 },
+    2: { charisma: 4, reputation: 2, energy: -4, sanity: 2 },
+    3: { charisma: 6, reputation: 4, energy: -4, sanity: 3 },
   },
 };
 
@@ -75,21 +78,26 @@ export const missionXp = (stars: Stars): number => XP[stars];
 export const NETWORK_INVITE_CHANCE = 0.5;
 
 /**
- * The next mission for an activity: unseen ones first, LeetCode weighted by
- * Sachin's skill so beginners meet Easy problems and strong players meet Hard
- * ones. Once everything has been played, the least recently played comes back.
+ * Missions of one kind that he hasn't played. Nothing comes back: once they're
+ * used up, the activity is a plain one-tap thing again.
  */
-export const pickMission = (g: GameState, activity: MissionActivity, rng: Rng): Mission => {
-  const all = missionsFor(activity);
+export const freshMissions = (g: GameState, activity: MissionActivity): Playable[] => {
   const seen = g.seen.missions ?? [];
-  const fresh = all.filter((m) => !seen.includes(m.id));
-  if (!fresh.length) {
-    const order = (m: Mission) => seen.lastIndexOf(m.id);
-    return [...all].sort((a, b) => order(a) - order(b))[0];
-  }
+  // Nobody asks a question at demo day after their last day.
+  const here = (m: Mingle) => !m.rounds.some((r) => r.who && g.flags.includes(`gone:${r.who}`));
+  return missionsFor(activity).filter((m) => !seen.includes(m.id) && (!isMingle(m) || here(m)));
+};
+
+/**
+ * The next mission for an activity, or null when he has played them all. LeetCode is
+ * weighted by Sachin's skill, so beginners meet Easy problems and strong players meet Hard ones.
+ */
+export const pickMission = (g: GameState, activity: MissionActivity, rng: Rng): Playable | null => {
+  const fresh = freshMissions(g, activity);
+  if (!fresh.length) return null;
   const skill = g.stats.skill;
-  const weight = (m: Mission) => {
-    if (activity !== 'grind') return 1;
+  const weight = (m: Playable) => {
+    if (isMingle(m) || activity !== 'grind') return 1;
     if (m.level === 'Easy') return skill < 50 ? 4 : skill < 70 ? 2 : 1;
     if (m.level === 'Medium') return skill < 45 ? 1 : 3;
     return skill < 55 ? 0.3 : skill < 70 ? 1 : 2.5;

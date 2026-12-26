@@ -3,16 +3,23 @@ import { DoorOpen } from 'lucide-react';
 import type { InterviewSession } from '../../types';
 import { getCompany } from '../../data/companies';
 import { placeOf } from '../../data/places';
-import { ARRIVAL, RIVALS } from '../../data/pressure';
+import { ARRIVAL } from '../../data/pressure';
+import { INCIDENTS } from '../../data/incidents';
+import { WEATHER_LINES } from '../../data/weather';
+import type { Beat } from '../../data/stories';
 import { BUFF_META, HR_VETO, PASS_MARK, ROUND_LENGTH, bpm, formatPkg, levelMix, levelsFor } from '../../engine';
 import { Btn, CompanyMark, useHotkeys } from '../../kit';
 import type { GameActions } from '../../useGame';
 import { Tappable } from '../../../components/ui';
 import { Avatar, ComicStrip, Panel, type StripItem } from '../../comic/Panel';
-import { SACHIN_LOOK, personaLook, strangerLook } from '../../comic/people';
+import { beatStrip } from '../../comic/beats';
+import { SACHIN_LOOK, personaLook } from '../../comic/people';
+import type { SceneKind } from '../../comic/scenes';
 import { NervesMeter } from './room';
 
 const LIFELINE_LABEL = { fifty: '50:50', senior: 'Phone a senior', poll: 'LinkedIn poll', clarify: 'Clarify' } as const;
+
+const OUTDOORS = new Set<SceneKind>(['outside', 'tapri', 'busstop', 'park', 'balcony', 'terrace']);
 
 const seedOf = (s: string) => [...s].reduce((n, ch) => (n * 31 + ch.charCodeAt(0)) >>> 0, 7);
 
@@ -24,10 +31,14 @@ export const Lobby: React.FC<{ session: InterviewSession; actions: GameActions }
 
   const items = useMemo<StripItem[]>(() => {
     const seed = seedOf(session.mailId);
-    const rival = RIVALS[seed % RIVALS.length];
+    const weather = session.weather ?? 'cloudy';
+    const incident = INCIDENTS.find((x) => x.id === session.incident) ?? INCIDENTS[seed % INCIDENTS.length];
+    const line = (all: string[]) => all[seed % all.length];
     // The captions and Sachin go wherever the company's sign isn't.
     const { where, sign } = placeOf(c.id);
     const at = sign[1] > 50 ? undefined : 'bottom';
+    // The lobby has this company's name on the wall, and the street has today's weather.
+    const beats = incident.beats.map((b): Beat => (b.kind !== 'panel' ? b : b.scene === 'reception' ? { ...b, opts: { company: c.id } } : OUTDOORS.has(b.scene) ? { ...b, weather } : b));
     return [
       {
         key: 'arrival',
@@ -37,54 +48,37 @@ export const Lobby: React.FC<{ session: InterviewSession; actions: GameActions }
             scene="street"
             opts={{ company: c.id }}
             className="arrival-panel"
-            rain
+            weather={weather}
             ratio="16 / 9"
             actors={[{ look: SACHIN_LOOK, side: sign[0] < 48 ? 'right' : 'left', back: true, size: 0.7 }]}
             lettering={[
-              { kind: 'caption', text: `${where}. Interview day. The monsoon had turned the morning into night.`, at },
-              { kind: 'caption', text: ARRIVAL[c.kind], at },
+              { kind: 'caption', text: `${where}. ${line(WEATHER_LINES[weather])}`, at },
+              { kind: 'caption', text: line(ARRIVAL[c.kind]), at },
             ]}
           />
         ),
       },
-      {
-        key: 'rivals',
-        span: 'half',
-        render: (p) => (
-          <Panel
-            {...p}
-            scene="waiting"
-            ratio="4 / 3"
-            actors={[
-              { look: strangerLook(`${session.mailId}-a`), expression: 'smirk', side: 'right', size: 0.82 },
-              { look: SACHIN_LOOK, expression: 'worried', side: 'left', size: 0.74, sweat: true },
-            ]}
-            lettering={[
-              { kind: 'balloon', text: rival, from: 'right' },
-              { kind: 'caption', text: 'Every one of them looked more prepared than me.', at: 'bottom' },
-            ]}
-          />
-        ),
-      },
+      ...beatStrip(beats, { id: session.mailId, effects: {} }, incident.id),
       {
         key: 'door',
-        span: 'half',
+        // Fills the row when the story before it left half of one.
+        span: beats.filter((b) => b.kind === 'panel' && b.span === 'half').length % 2 ? 'half' : 'full',
         render: (p) => (
           <Panel
             {...p}
             scene="reception"
             opts={{ company: c.id }}
-            ratio="4 / 3"
+            ratio={beats.filter((b) => b.kind === 'panel' && b.span === 'half').length % 2 ? '4 / 3' : '16 / 9'}
             actors={[{ look: personaLook(c.interviewer), expression: 'cold', side: 'right', size: 0.9 }]}
             lettering={[
-              { kind: 'balloon', text: 'Sachin? We’re ready for you.', from: 'right' },
+              { kind: 'balloon', text: incident.door, from: 'right' },
               { kind: 'caption', text: `Heart rate: ${bpm(session.nerves)} BPM. And climbing.`, at: 'bottom', dark: true },
             ]}
           />
         ),
       },
     ];
-  }, [c, session.mailId, session.nerves]);
+  }, [c, session.mailId, session.nerves, session.weather, session.incident]);
 
   useHotkeys((e) => {
     if (e.key !== 'Enter' || (e.target as HTMLElement | null)?.tagName === 'BUTTON') return;

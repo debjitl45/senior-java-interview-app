@@ -1,11 +1,14 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import type { Stars } from './data/missions';
 import type { OpenerGrade } from './data/dating';
-import type { ActivityId, BackgroundId, CastId, CompanyId, GameState, InterviewSession, LifelineUse, PerkId, StatEffects, StoryCue } from './types';
+import type { WeddingKind } from './data/progression';
+import type { AchievementId, ActivityId, BackgroundId, CastId, CompanyId, GameState, InterviewSession, LifelineUse, PerkId, StatEffects, StoryCue } from './types';
 import {
+  addToShelf,
   answerHr,
   answerQuestion,
   applyTo,
+  award,
   beginSeason,
   BREATHS,
   ROUND_LENGTH,
@@ -26,9 +29,11 @@ import {
   firePressure,
   firstDate,
   leaveReaction,
+  marry,
   newSeed,
   nudgeNerves,
   openApp,
+  propose,
   readMail,
   respondToOffer,
   seeded,
@@ -111,6 +116,8 @@ export const useGame = (onNote: (text: string, tone?: ActionResult['tone']) => v
   const [savedAt, setSavedAt] = useState<number | null>(initial?.savedAt ?? null);
   /** The comic on screen, if any. Not saved: its result already is. */
   const [story, setStory] = useState<StoryCue | null>(null);
+  /** Achievements that haven't been announced yet, oldest first. */
+  const [unlocked, setUnlocked] = useState<AchievementId[]>([]);
 
   // Actions read the latest state through a ref so quick successive clicks never use a stale copy.
   const gameRef = useRef(game);
@@ -137,8 +144,15 @@ export const useGame = (onNote: (text: string, tone?: ActionResult['tone']) => v
       const g = gameRef.current;
       if (!g) return null;
       const out = step(g, seeded(newSeed()));
-      const res: ActionResult = 'version' in out ? { g: out } : out;
+      const done: ActionResult = 'version' in out ? { g: out } : out;
+      const res: ActionResult = { ...done, g: award(done.g) };
       if (res.g !== g) commit(res.g);
+      if (res.g !== done.g) {
+        const had = done.g.achievements ?? [];
+        const won = (res.g.achievements ?? []).filter((id) => !had.includes(id));
+        addToShelf(won);
+        setUnlocked((q) => [...q, ...won]);
+      }
       if (res.story) setStory(res.story);
       else if (res.note) noteRef.current(res.note, res.tone);
       return res;
@@ -177,6 +191,8 @@ export const useGame = (onNote: (text: string, tone?: ActionResult['tone']) => v
       sendOpener: (id: CastId, grade: OpenerGrade) => run((g) => sendOpener(g, id, grade)),
       firstDate: (id: CastId, planId?: string) => run((g, rng) => firstDate(g, id, rng, planId)),
       breakUp: () => run((g, rng) => breakUp(g, rng)),
+      propose: () => run((g, rng) => propose(g, rng)),
+      marry: (kind: WeddingKind) => run((g, rng) => marry(g, kind, rng)),
       takeOpportunity: (id: string, stars?: Stars, played?: string[]) => run((g, rng) => takeOpportunity(g, id, rng, stars, played)),
       /** Returns what the choice did to the stats. */
       chooseMoment: (storyId: string, option: number): StatEffects => {
@@ -213,8 +229,9 @@ export const useGame = (onNote: (text: string, tone?: ActionResult['tone']) => v
   );
 
   const closeStory = useCallback(() => setStory(null), []);
+  const closeUnlocked = useCallback(() => setUnlocked((q) => q.slice(1)), []);
 
-  return { game, savedAt, saveNow, newGame, deleteSave, actions, story, closeStory };
+  return { game, savedAt, saveNow, newGame, deleteSave, actions, story, closeStory, unlocked: unlocked[0] ?? null, closeUnlocked };
 };
 
 export type GameActions = ReturnType<typeof useGame>['actions'];

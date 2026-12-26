@@ -76,7 +76,7 @@ const ProfileCard: React.FC<{ p: DatingProfile; game: GameState; dir: number; on
           {CAST[p.id].name}, {p.age}
         </h3>
         <p className="mt-1 text-[12.5px] font-medium text-[#5d5160]">
-          {p.job} · {p.area}
+          {p.job} · {p.km} km away
         </p>
         <div className="mt-2 flex flex-wrap gap-1.5 text-[11.5px] font-bold">
           <span className="rounded-full bg-[#ece4ee] px-2.5 py-1 text-[#4d2340]" title={into.hint}>

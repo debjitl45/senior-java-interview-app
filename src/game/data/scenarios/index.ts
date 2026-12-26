@@ -12,6 +12,7 @@ import { UNHINGED } from './unhinged';
 import { HARD } from './hard';
 import { HARD_LOVE } from './hard-love';
 import { PEAK } from './peak';
+import { WEDDING } from './weddings';
 
 /** Every office scenario. One plays at the end of each in-game week. */
 export const SCENARIOS: Scenario[] = [
@@ -28,6 +29,7 @@ export const SCENARIOS: Scenario[] = [
   ...HARD,
   ...HARD_LOVE,
   ...PEAK,
+  ...WEDDING,
 ];
 
 const BY_ID: Record<string, Scenario> = Object.fromEntries(SCENARIOS.map((s) => [s.id, s]));
