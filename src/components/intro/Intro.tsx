@@ -4,13 +4,19 @@ import './intro.css';
 import { Bust, noirAsset } from '../../game/comic/Bust';
 import { readSave } from '../../game/useGame';
 import { LOADING_LINES, dealScenes, noteShown, readRecent, type LoadingScene } from './scenes';
+import { DROP, cueTheme, endTheme, setThemeOn, startTheme, useThemeLocked, useThemeOn, wake } from './theme';
 import { upNext, type UpNext } from './upNext';
 
-/* Milliseconds. The icon boots, the camera goes through its screen, then the cutscenes. */
+/*
+ * Milliseconds. The icon boots, the camera goes through its screen, then the cutscenes.
+ * The theme song is written to these numbers, so change them together (docs/theme-song.md).
+ */
 const BOOT = 2150;
 const DIVE = 620;
 const SCENE = 3000;
 const FINALE = 4200;
+/** A picture this late still keeps the beat by staying up a little shorter. */
+const SLACK = 900;
 /** A picture that takes longer than this to load is passed over. */
 const PATIENCE = 2500;
 
@@ -182,6 +188,33 @@ const Finale: React.FC<{ next: UpNext }> = ({ next }) => {
  * The whole opening
  * ------------------------------------------------------------------ */
 
+const Speaker: React.FC = () => {
+  const on = useThemeOn();
+  const locked = useThemeLocked();
+  return (
+    <button
+      className="ld-sound"
+      aria-pressed={on}
+      aria-label={on ? 'Music is on' : 'Music is off'}
+      title={on ? 'Turn the music off' : 'Turn the music on'}
+      onClick={(e) => {
+        e.stopPropagation();
+        // With sound still waiting for its first tap, this is that tap.
+        if (on && locked) wake();
+        else setThemeOn(!on);
+      }}
+      onPointerDown={(e) => e.stopPropagation()}
+      onKeyDown={(e) => e.key !== 'Escape' && e.stopPropagation()}
+    >
+      {on && locked && <span className="ld-sound-hint">Tap for sound</span>}
+      <svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden>
+        <path d="M11 5 6.5 9H3v6h3.5L11 19z" fill="currentColor" />
+        {on ? <path d="M15 9.2a4 4 0 0 1 0 5.6M17.8 6.4a8 8 0 0 1 0 11.2" /> : <path d="m16 9.5 5 5m0-5-5 5" />}
+      </svg>
+    </button>
+  );
+};
+
 /** Plays on every launch, over the menu. A tap moves on to the next picture; Skip goes straight to the menu. */
 export const Intro: React.FC<{ onLeave: () => void; onDone: () => void }> = ({ onLeave, onDone }) => {
   const [hand] = useState(() => dealScenes(readRecent()));
@@ -191,6 +224,8 @@ export const Intro: React.FC<{ onLeave: () => void; onDone: () => void }> = ({ o
   const [at, setAt] = useState(0);
   const root = useRef<HTMLDivElement>(null);
   const loads = useRef<Promise<boolean>[]>([]);
+  /** When this stage was due to start, on the page's clock: stages are timed from here so the cuts stay on the beat. */
+  const due = useRef(0);
   const last = hand.length;
 
   useEffect(() => {
@@ -203,14 +238,24 @@ export const Intro: React.FC<{ onLeave: () => void; onDone: () => void }> = ({ o
     noteShown(hand.map((s) => s.id));
   }, [hand, next]);
 
-  const leave = useCallback(() => {
-    setStage('out');
-    onLeave();
-  }, [onLeave]);
+  useEffect(() => {
+    due.current = performance.now();
+    startTheme(lessMotion() ? DROP - 0.9 : 0);
+    return () => endTheme(false);
+  }, []);
+
+  const leave = useCallback(
+    (cut = true) => {
+      endTheme(cut);
+      setStage('out');
+      onLeave();
+    },
+    [onLeave],
+  );
 
   const go = useCallback(
     (to: number) => {
-      if (to > last) return leave();
+      if (to > last) return leave(false);
       setAt(to);
       setStage('play');
     },
@@ -220,12 +265,26 @@ export const Intro: React.FC<{ onLeave: () => void; onDone: () => void }> = ({ o
   useEffect(() => {
     let live = true;
     let id = 0;
-    const wait = (ms: number, then: () => void) => (id = window.setTimeout(() => live && then(), ms));
-    if (stage === 'boot') wait(lessMotion() ? 900 : BOOT, () => setStage('dive'));
-    if (stage === 'dive') wait(lessMotion() ? 0 : DIVE, () => go(0));
-    if (stage === 'out') wait(420, onDone);
+    /** The stage lasts `ms` from when it was due, and the next one is due when it ends. */
+    const lasts = (ms: number, then: () => void) => {
+      const ends = due.current + ms;
+      id = window.setTimeout(() => {
+        if (!live) return;
+        due.current = ends;
+        then();
+      }, Math.max(0, ends - performance.now()));
+    };
+    if (stage === 'boot') lasts(lessMotion() ? 900 : BOOT, () => setStage('dive'));
+    if (stage === 'dive') lasts(lessMotion() ? 0 : DIVE, () => go(0));
+    if (stage === 'out') id = window.setTimeout(() => live && onDone(), 420);
     if (stage === 'play') {
-      void loads.current[at]?.then((ok) => live && wait(ok || at === last ? (at === last ? FINALE : SCENE) : 0, () => go(at + 1)));
+      void loads.current[at]?.then((ok) => {
+        if (!live) return;
+        if (!ok && at !== last) return go(at + 1);
+        if (performance.now() - due.current > SLACK) due.current = performance.now();
+        cueTheme(DROP + at * (SCENE / 1000) + (performance.now() - due.current) / 1000);
+        lasts(at === last ? FINALE : SCENE, () => go(at + 1));
+      });
     }
     return () => {
       live = false;
@@ -234,7 +293,11 @@ export const Intro: React.FC<{ onLeave: () => void; onDone: () => void }> = ({ o
   }, [stage, at, last, go, onDone]);
 
   const forward = useCallback(() => {
-    if (stage === 'boot') setStage('dive');
+    due.current = performance.now();
+    if (stage === 'boot') {
+      cueTheme(DROP - DIVE / 1000);
+      setStage('dive');
+    }
     if (stage === 'play') go(at + 1);
   }, [stage, at, go]);
 
@@ -258,6 +321,7 @@ export const Intro: React.FC<{ onLeave: () => void; onDone: () => void }> = ({ o
     <div ref={root} tabIndex={-1} className="ld cod" data-stage={stage} role="dialog" aria-modal="true" aria-label="Loading" onClick={forward}>
       {shown.map((i) => (i < last ? <Scene key={hand[i].id} scene={hand[i]} n={i} leaving={i !== at} loaded={loads.current[i]} /> : <Finale key="finale" next={next} />))}
       {(stage === 'boot' || stage === 'dive') && <BootIcon diving={stage === 'dive'} />}
+      {stage !== 'out' && <Speaker />}
       {playing && (
         <>
           <div className="ld-brand" aria-hidden>

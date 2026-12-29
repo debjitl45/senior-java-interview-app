@@ -6,17 +6,10 @@ import { getFlavorMail, type MailTone } from '../../data/mails';
 import { HR_VETO, NOTICE_WEEKS, PASS_MARK, ROUND_LENGTH, companyRecord, formatPkg, hrCountFor, levelMix, levelsFor, negotiationChance } from '../../engine';
 import { Avatar, Btn, CompanyMark, StatsList } from '../../kit';
 import type { GameActions } from '../../useGame';
+import type { ConfirmOptions } from '../../ConfirmDialog';
 import { Letter } from '../Letter';
 import { Avatar as Portrait } from '../../comic/Panel';
 import { personaLook } from '../../comic/people';
-
-export interface ConfirmOptions {
-  title: string;
-  body: string;
-  confirmLabel: string;
-  danger?: boolean;
-  onConfirm: () => void;
-}
 
 const TONE_CLASS: Record<MailTone, string> = {
   accent: 'text-fuchsia-200 bg-fuchsia-400/12 border-fuchsia-400/30',

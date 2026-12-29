@@ -1,19 +1,19 @@
 import React, { useMemo, useState } from 'react';
-import { motion } from 'framer-motion';
 import { ArrowRight, Check, Lightbulb, Lock } from 'lucide-react';
 import type { HrChoice, Topic } from '../../types';
 import { getCompany } from '../../data/companies';
 import { getHrQuestion } from '../../data/hr';
 import { MOCK_LENGTHS, MOCK_LEVELS, MOCK_LINES, MOCK_THOUGHTS, MOCK_TOPICS, MOCK_VERDICTS, type MockLevel } from '../../data/play/mock';
 import { getQuestion } from '../../data/questions';
-import { LETTERS, TIERS, eliminate, meetsGate, mockSize, newSeed, openInvites, pickMock, pickMockHr, sample, seeded, stableShuffle, starsForShare } from '../../engine';
+import { LETTERS, eliminate, meetsGate, mockSize, newSeed, openInvites, pickMock, pickMockHr, sample, seeded, stableShuffle, starsForShare } from '../../engine';
 import { Btn, CompanyMark, useHotkeys } from '../../kit';
 import type { Expression } from '../../comic/Bust';
 import { Panel } from '../../comic/Panel';
-import { CAST_LOOKS, SACHIN_LOOK } from '../../comic/people';
-import type { ConfirmOptions } from '../hub/InboxTab';
+import { CAST_LOOKS } from '../../comic/people';
+import type { ConfirmOptions } from '../../ConfirmDialog';
 import { MonologueBar } from '../interview/room';
 import { Rewards, Shell, StarRow, type PlayProps } from './Shell';
+import { HrOptions, McqCard, McqVerdict, Pick, Room, RoundBar } from './mock-parts';
 
 interface Answer {
   id: string;
@@ -23,24 +23,6 @@ interface Answer {
 }
 
 const labelOf = (t: Topic): string => MOCK_TOPICS.find((x) => x.id === t)?.label ?? t;
-
-/** Ananya across the table, like an interviewer, only with better chai. */
-const Room: React.FC<{ line: string; lineKey: string; face: Expression; board: string }> = ({ line, lineKey, face, board }) => (
-  <div className="comic-page">
-    <Panel
-      key={lineKey}
-      typing
-      scene="conference"
-      opts={{ seed: 'mock', label: board }}
-      ratio="16 / 8"
-      actors={[
-        { look: CAST_LOOKS.ananya, expression: face, side: 'right', size: 0.95 },
-        { look: SACHIN_LOOK, side: 'left', back: true, size: 0.74 },
-      ]}
-      lettering={[{ kind: 'balloon', text: line, from: 'right' }]}
-    />
-  </div>
-);
 
 /** A mock interview: the player picks the topics, Ananya picks the questions, and nobody starts a clock. */
 export const MockInterview: React.FC<PlayProps & { askConfirm: (o: ConfirmOptions) => void }> = ({ opp, game, onCollect, onLeave, askConfirm }) => {
@@ -89,7 +71,8 @@ export const MockInterview: React.FC<PlayProps & { askConfirm: (o: ConfirmOption
   const begin = () => {
     if (!topics.length) return say(MOCK_LINES.nothing, 'frown');
     const rng = seeded(newSeed());
-    setRound({ ids: pickMock(game, topics, level, length, rng), hr: pickMockHr(game, rng) });
+    const asked = game.seen.mock ?? [];
+    setRound({ ids: pickMock(asked, topics, level, length, rng), hr: pickMockHr(asked, rng) });
     say(MOCK_LINES.start, 'neutral');
   };
 
@@ -185,16 +168,11 @@ export const MockInterview: React.FC<PlayProps & { askConfirm: (o: ConfirmOption
             {MOCK_TOPICS.map((t) => {
               const on = topics.includes(t.id);
               return (
-                <button
-                  key={t.id}
-                  onClick={() => toggle(t.id)}
-                  aria-pressed={on}
-                  className={`flex items-center gap-2 rounded-lg border px-3 py-2.5 text-left text-[13px] font-bold ${on ? 'border-[var(--kbc-gold)] bg-[var(--kbc-gold)]/15 text-white' : 'border-white/10 bg-white/[0.03] text-[var(--muted)] hover:text-white'}`}
-                >
+                <Pick key={t.id} on={on} onClick={() => toggle(t.id)} className="flex items-center gap-2 py-2.5">
                   <span aria-hidden>{t.emoji}</span>
                   <span className="min-w-0 flex-1 leading-tight">{t.label}</span>
                   {on && <Check className="h-4 w-4 shrink-0 text-[var(--kbc-gold)]" />}
-                </button>
+                </Pick>
               );
             })}
           </div>
@@ -204,17 +182,17 @@ export const MockInterview: React.FC<PlayProps & { askConfirm: (o: ConfirmOption
             <div className="ops-label mb-2">How hard?</div>
             <div className="space-y-1.5">
               {MOCK_LEVELS.map((l) => (
-                <button
+                <Pick
                   key={l.id}
+                  on={level === l.id}
                   onClick={() => {
                     setLevel(l.id);
                     say(l.line, l.id === 'brutal' ? 'smirk' : 'smile');
                   }}
-                  aria-pressed={level === l.id}
-                  className={`block w-full rounded-lg border px-3 py-2 text-left text-[13px] font-bold ${level === l.id ? 'border-[var(--kbc-gold)] bg-[var(--kbc-gold)]/15 text-white' : 'border-white/10 bg-white/[0.03] text-[var(--muted)] hover:text-white'}`}
+                  className="block w-full py-2"
                 >
                   {l.label}
-                </button>
+                </Pick>
               ))}
             </div>
           </div>
@@ -222,14 +200,9 @@ export const MockInterview: React.FC<PlayProps & { askConfirm: (o: ConfirmOption
             <div className="ops-label mb-2">How long?</div>
             <div className="space-y-1.5">
               {MOCK_LENGTHS.map((n) => (
-                <button
-                  key={n}
-                  onClick={() => setLength(n)}
-                  aria-pressed={length === n}
-                  className={`block w-full rounded-lg border px-3 py-2 text-left text-[13px] font-bold ${length === n ? 'border-[var(--kbc-gold)] bg-[var(--kbc-gold)]/15 text-white' : 'border-white/10 bg-white/[0.03] text-[var(--muted)] hover:text-white'}`}
-                >
+                <Pick key={n} on={length === n} onClick={() => setLength(n)} className="block w-full py-2">
                   {n} questions + HR <span className="font-medium text-[var(--dim)]">· {n === 10 ? 'the full loop' : 'one round'}</span>
-                </button>
+                </Pick>
               ))}
               {topics.length > 0 && available < length && <p className="text-[12px] text-amber-200">She only has {available} on this. Add a topic for all {length}.</p>}
             </div>
@@ -337,12 +310,7 @@ export const MockInterview: React.FC<PlayProps & { askConfirm: (o: ConfirmOption
       }
       onLeave={leave}
       header={
-        <div className="flex gap-1" aria-hidden>
-          {Array.from({ length: count + 1 }, (_, i) => {
-            const a = answers[i];
-            return <span key={i} className={`h-1.5 flex-1 rounded-full ${a ? (a.right ? 'bg-emerald-400' : 'bg-rose-400') : i === index ? 'bg-[var(--kbc-gold)]' : 'bg-white/10'}`} />;
-          })}
-        </div>
+        <RoundBar total={count + 1} at={index} results={answers.map((a) => (a.right ? 1 : 0))} />
       }
     >
       <Room line={line} lineKey={`${index}-${line}`} face={face} board={board} />
@@ -350,40 +318,7 @@ export const MockInterview: React.FC<PlayProps & { askConfirm: (o: ConfirmOption
 
       {q && (
         <>
-          <div>
-            <div className="hex hex-frame">
-              <div className="hex hex-fill px-9 py-4 text-center md:px-12 md:py-5">
-                <div className="text-[10px] font-bold tracking-[0.14em] text-[var(--kbc-gold)] uppercase">
-                  {labelOf(q.topic)} · {TIERS[q.tier].label}
-                </div>
-                <p className="mt-1.5 text-[15px] leading-snug font-semibold text-white md:text-[17px]">{q.q.replace(/\{co\}/g, 'the company')}</p>
-              </div>
-            </div>
-            {q.code && (
-              <pre className="code-block mt-2.5 p-3.5 text-left text-[var(--text)]">
-                <code>{q.code}</code>
-              </pre>
-            )}
-          </div>
-
-          <div className="grid grid-cols-1 gap-2.5 md:grid-cols-2 md:gap-x-4">
-            {q.options.map((text, i) => {
-              const gone = removed.includes(i);
-              const state = answer ? (i === q.answer ? 'correct' : i === answer.choice ? 'wrong' : 'dim') : gone ? 'removed' : i === selected ? 'selected' : 'idle';
-              return (
-                <div key={i} className="kbc-rail">
-                  <button className="kbc-option" data-state={state} disabled={!!answer || gone} onClick={() => setSelected(i)} aria-pressed={selected === i} aria-label={`Option ${LETTERS[i]}: ${gone ? 'crossed out' : text}`}>
-                    <div className="hex hex-frame">
-                      <div className="hex hex-fill flex min-h-[54px] items-center gap-2 px-7 py-2.5 text-[13px] font-semibold text-white md:text-[13.5px]">
-                        <span className="font-black text-[var(--kbc-gold)]">{LETTERS[i]}:</span>
-                        <span className={`flex-1 leading-snug ${gone ? 'line-through' : ''}`}>{text}</span>
-                      </div>
-                    </div>
-                  </button>
-                </div>
-              );
-            })}
-          </div>
+          <McqCard q={q} topic={labelOf(q.topic)} selected={selected} removed={removed} choice={answer?.choice} onSelect={setSelected} />
 
           {!answer ? (
             <div className="flex flex-wrap items-center justify-between gap-2">
@@ -395,35 +330,18 @@ export const MockInterview: React.FC<PlayProps & { askConfirm: (o: ConfirmOption
               </Btn>
             </div>
           ) : (
-            <motion.div initial={{ opacity: 0, y: 10 }} animate={{ opacity: 1, y: 0 }} className={`rounded-2xl border p-4 ${answer.right ? 'border-emerald-400/30 bg-emerald-400/[0.07]' : 'border-rose-400/30 bg-rose-400/[0.07]'}`}>
-              <div className={`font-display text-lg font-bold ${answer.right ? 'text-emerald-300' : 'text-rose-300'}`}>{answer.right ? 'Correct' : `It’s ${LETTERS[q.answer]}`}</div>
-              <p className="mt-1.5 text-[13px] leading-relaxed text-[var(--text)]">{q.why}</p>
+            <McqVerdict q={q} right={answer.right}>
               <Btn onClick={next} className="mt-3 w-full">
                 {index + 1 >= count ? 'One last question' : 'Next question'} <ArrowRight className="h-4 w-4" />
               </Btn>
-            </motion.div>
+            </McqVerdict>
           )}
         </>
       )}
 
       {hr && (
         <>
-          <p className="font-comic text-center text-[21px] leading-tight font-bold text-[#f3d36b]">“{hr.q}”</p>
-          <div className="space-y-2">
-            {hrChoices.map((c, i) => {
-              const open = meetsGate(game, c.requires);
-              const state = !hrPick ? undefined : c.verdict === 'best' && open ? 'correct' : c.id === hrPick.id ? (c.verdict === 'okay' ? 'partial' : 'wrong') : 'dim';
-              return (
-                <button key={c.id} className="ops-option" data-state={state} disabled={!!hrPick || !open} onClick={() => pickHrAnswer(c)}>
-                  <span className="font-comic mt-px w-4 shrink-0 text-[15px] font-black text-[var(--kbc-gold)]">{i + 1}</span>
-                  <span className={`text-[13px] leading-snug ${open ? 'text-white' : 'text-[var(--dim)]'}`}>
-                    {!open && <Lock className="mr-1 inline h-3 w-3" />}
-                    {c.text}
-                  </span>
-                </button>
-              );
-            })}
-          </div>
+          <HrOptions q={hr.q} choices={hrChoices} pick={hrPick} onPick={pickHrAnswer} open={(c) => meetsGate(game, c.requires)} />
           {hrPick && (
             <Btn variant="gold" onClick={() => setDone(true)} className="w-full py-3" autoFocus>
               “So… how did I do?” <ArrowRight className="h-4 w-4" />

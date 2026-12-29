@@ -3,11 +3,14 @@ import { motion } from 'framer-motion';
 import {
   ArrowRight,
   Bug,
+  Building2,
   ChevronRight,
   Flame,
   Gamepad2,
   Layers,
   Lightbulb,
+  ListChecks,
+  MessageCircleQuestion,
   Mic,
   Play,
   Sparkles,
@@ -16,6 +19,7 @@ import {
 } from 'lucide-react';
 import { useApp } from '../context/AppContext';
 import { CATEGORIES, CODE_DEFECTS, TRACKS, getTrackQuestions } from '../data/questions';
+import { COMPANY_PREP } from '../data/companies';
 import { iconFor } from '../theme';
 import { COMPANY_IDS } from '../game/data/companies';
 import { SCENARIOS } from '../game/data/scenarios';
@@ -23,6 +27,7 @@ import { ENDING_IDS } from '../game/data/endings';
 import { SEASON_WEEKS } from '../game/engine';
 import { CompanyMark } from '../game/kit';
 import { peekSave } from '../game/useGame';
+import { CompanyCard } from './Companies';
 import {
   Badge,
   Progress,
@@ -35,8 +40,11 @@ import {
 
 interface DashboardProps {
   setActiveTab: (tab: string) => void;
-  setSelectedCategory: (categoryId: string | null) => void;
-  setSelectedTrack: (trackId: string | null) => void;
+  /** Opens the library on a domain or track, or on everything. */
+  onLibrary: (by?: { category?: string; track?: string }) => void;
+  /** Opens a company’s study plan, or the list. */
+  onCompany: (id: string | null) => void;
+  onAnanya: () => void;
   /** Opens the full-screen interview RPG. */
   onStartGame: () => void;
 }
@@ -62,8 +70,9 @@ const greeting = () => {
 
 export const Dashboard: React.FC<DashboardProps> = ({
   setActiveTab,
-  setSelectedCategory,
-  setSelectedTrack,
+  onLibrary,
+  onCompany,
+  onAnanya,
   onStartGame,
 }) => {
   const { state, stats, achievements, categoryProgress, acknowledgeLevel } = useApp();
@@ -86,24 +95,14 @@ export const Dashboard: React.FC<DashboardProps> = ({
   const unlocked = achievements.filter((a) => a.unlocked);
   const goalPct = Math.min(1, stats.todayCount / Math.max(1, stats.dailyGoal));
 
-  const openCategory = (id: string) => {
-    setSelectedTrack(null);
-    setSelectedCategory(id);
-    setActiveTab('library');
-  };
-
-  const openTrack = (id: string) => {
-    setSelectedCategory(null);
-    setSelectedTrack(id);
-    setActiveTab('library');
-  };
-
   const quickActions = [
-    { id: 'interview', label: 'Mock interview', sub: 'Answer out loud, flip, rate', icon: Mic, accent: 'cyan' },
-    { id: 'flashcards', label: 'Flashcards', sub: 'Swipe. Recall. Repeat.', icon: Layers, accent: 'sky' },
-    { id: 'defects', label: 'Spot the bug', sub: `${CODE_DEFECTS.length} cursed snippets`, icon: Bug, accent: 'amber' },
-    { id: 'library', label: 'Full library', sub: `${stats.total} deep dives`, icon: Sparkles, accent: 'lime' },
-  ] as const;
+    { label: 'Mock with Ananya', sub: 'She asks, you answer aloud', icon: MessageCircleQuestion, accent: 'amber', go: onAnanya },
+    { label: 'By company', sub: `Study plans for ${COMPANY_PREP.length} interviews`, icon: Building2, accent: 'orange', go: () => onCompany(null) },
+    { label: 'Mock on your own', sub: 'Answer out loud, flip, rate', icon: Mic, accent: 'cyan', go: () => setActiveTab('interview') },
+    { label: 'Flashcards', sub: 'Swipe. Recall. Repeat.', icon: Layers, accent: 'sky', go: () => setActiveTab('flashcards') },
+    { label: 'Spot the bug', sub: `${CODE_DEFECTS.length} cursed snippets`, icon: Bug, accent: 'rose', go: () => setActiveTab('defects') },
+    { label: 'Full library', sub: `${stats.total} deep dives`, icon: Sparkles, accent: 'lime', go: () => onLibrary() },
+  ];
 
   return (
     <div className="fade-in mx-auto max-w-6xl space-y-8 p-4 pb-10 md:p-7">
@@ -250,18 +249,15 @@ export const Dashboard: React.FC<DashboardProps> = ({
       {/* ---------------- Quick actions ---------------- */}
       <section>
         <SectionHeader title="Jump back in" hint="Pick a mode and go" />
-        <div className="grid grid-cols-2 gap-3 lg:grid-cols-4">
+        <div className="grid grid-cols-2 gap-3 sm:grid-cols-3">
           {quickActions.map((a) => {
             const Icon = a.icon;
             return (
               <Tappable
-                key={a.id}
+                key={a.label}
                 data-accent={a.accent}
-                onClick={() => {
-                  if (a.id === 'library') setSelectedCategory(null);
-                  setActiveTab(a.id);
-                }}
-                className="card card-hover group relative flex h-32 flex-col justify-between overflow-hidden p-4 text-left"
+                onClick={a.go}
+                className="card card-hover group relative flex min-h-32 flex-col justify-between gap-3 overflow-hidden p-4 text-left"
               >
                 <div className="pointer-events-none absolute inset-y-0 left-0 w-[2px] bg-[var(--a)] opacity-45 transition-opacity group-hover:opacity-100" />
                 <div className="relative grid h-10 w-10 place-items-center rounded-xl border border-[var(--a-line)] bg-[var(--a-soft)] text-[var(--a)]">
@@ -277,6 +273,32 @@ export const Dashboard: React.FC<DashboardProps> = ({
         </div>
       </section>
 
+      {/* ---------------- Companies ---------------- */}
+      <section>
+        <SectionHeader
+          title="Prep by company"
+          hint="Their usual rounds, and what to do first"
+          action={
+            <Tappable onClick={() => onCompany(null)} className="flex shrink-0 items-center gap-1 text-[11px] font-bold text-[var(--muted)] hover:text-white">
+              All {COMPANY_PREP.length} <ChevronRight className="h-3.5 w-3.5" />
+            </Tappable>
+          }
+        />
+        <div className="no-scrollbar edge-fade -mx-4 flex gap-3 overflow-x-auto px-4 pb-1 md:mx-0 md:px-0">
+          {COMPANY_PREP.map((c) => (
+            <CompanyCard key={c.id} company={c} onOpen={() => onCompany(c.id)} className="w-[224px] shrink-0" />
+          ))}
+        </div>
+        <Tappable onClick={() => setActiveTab('dsa')} data-accent="green" className="card card-hover mt-3 flex w-full items-center gap-3 p-4 text-left">
+          <ListChecks className="h-5 w-5 shrink-0 text-[var(--a)]" />
+          <span className="min-w-0 flex-1">
+            <span className="font-display block text-[16px] font-bold text-white">DSA sheets</span>
+            <span className="block text-[12px] text-[var(--muted)]">Blind 75, Striver, NeetCode and more, with what each company leans on</span>
+          </span>
+          <ArrowRight className="h-4 w-4 shrink-0 text-[var(--a)]" />
+        </Tappable>
+      </section>
+
       {/* ---------------- Tracks ---------------- */}
       <section>
         <SectionHeader title="Study tracks" hint="Curated paths that cut across domains" />
@@ -288,7 +310,7 @@ export const Dashboard: React.FC<DashboardProps> = ({
               <Tappable
                 key={t.id}
                 data-accent={t.accent}
-                onClick={() => openTrack(t.id)}
+                onClick={() => onLibrary({ track: t.id })}
                 className="card card-hover w-[248px] shrink-0 p-4 text-left"
               >
                 <div className="flex items-start justify-between">
@@ -317,11 +339,7 @@ export const Dashboard: React.FC<DashboardProps> = ({
           hint="Tap to filter the library"
           action={
             <Tappable
-              onClick={() => {
-                setSelectedCategory(null);
-                setSelectedTrack(null);
-                setActiveTab('library');
-              }}
+              onClick={() => onLibrary()}
               className="flex items-center gap-1 text-[11px] font-bold text-[var(--muted)] hover:text-white"
             >
               See all <ChevronRight className="h-3.5 w-3.5" />
@@ -342,7 +360,7 @@ export const Dashboard: React.FC<DashboardProps> = ({
               >
                 <Tappable
                   data-accent={cat.accent}
-                  onClick={() => openCategory(cat.id)}
+                  onClick={() => onLibrary({ category: cat.id })}
                   className="card card-hover group flex h-full w-full flex-col gap-3 p-4 text-left"
                 >
                   <div className="flex items-start justify-between gap-2">

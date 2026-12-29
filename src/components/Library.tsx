@@ -2,6 +2,7 @@ import React, { useMemo, useState } from 'react';
 import { AnimatePresence, motion } from 'framer-motion';
 import {
   AlertTriangle,
+  ArrowRight,
   Bookmark,
   Check,
   ChevronDown,
@@ -34,24 +35,35 @@ import {
   DifficultyTag,
   EmptyState,
   Markdown,
+  Prose,
   Tappable,
   celebrate,
 } from './ui';
 import { KeyPoints } from './BriefAnswer';
 import { getBrief } from '../data/briefs';
+import { COMPANY_PREP, KIND_ACCENT, companiesFor, companyQuestionIds, getCompanyPrep } from '../data/companies';
 
 interface LibraryProps {
   selectedCategory: string | null;
   setSelectedCategory: (catId: string | null) => void;
   selectedTrack: string | null;
   setSelectedTrack: (trackId: string | null) => void;
+  selectedCompany: string | null;
+  setSelectedCompany: (id: string | null) => void;
+  onCompanyPage: (id: string) => void;
 }
+
+/** How many cards to draw at a time, so filters stay quick on a phone. */
+const PAGE = 40;
 
 export const Library: React.FC<LibraryProps> = ({
   selectedCategory,
   setSelectedCategory,
   selectedTrack,
   setSelectedTrack,
+  selectedCompany,
+  setSelectedCompany,
+  onCompanyPage,
 }) => {
   const { isSaved, isCompleted, toggleSaveQuestion, toggleCompleteQuestion, stats } = useApp();
 
@@ -67,30 +79,44 @@ export const Library: React.FC<LibraryProps> = ({
     return t ? new Set(getTrackQuestions(t).map((q) => q.id)) : null;
   }, [selectedTrack]);
 
+  const planIds = useMemo(() => (selectedCompany ? companyQuestionIds(selectedCompany) : null), [selectedCompany]);
+
   const results = useMemo(() => {
     const q = query.trim().toLowerCase();
+    // “uber” finds what to prepare for Uber, not only questions with the word in them.
+    const named = q.length > 2 ? COMPANY_PREP.filter((c) => c.name.toLowerCase().includes(q)).map((c) => companyQuestionIds(c.id)) : [];
+    // For a company, only whole words: “uber” isn’t in Kubernetes.
+    const has = (text: string) => (named.length ? ` ${text.toLowerCase()}`.split(/[^a-z0-9]+/).some((w) => w.startsWith(q)) : text.toLowerCase().includes(q));
     return QUESTIONS.filter((item) => {
       if (selectedCategory && item.categoryId !== selectedCategory) return false;
       if (trackIds && !trackIds.has(item.id)) return false;
+      if (planIds && !planIds.has(item.id)) return false;
       if (difficulty && item.difficulty !== difficulty) return false;
       if (savedOnly && !isSaved(item.id)) return false;
       if (hideMastered && isCompleted(item.id)) return false;
       if (!q) return true;
       return (
-        item.title.toLowerCase().includes(q) ||
-        item.question.toLowerCase().includes(q) ||
-        item.scenario.toLowerCase().includes(q) ||
-        item.tags.some((t) => t.toLowerCase().includes(q))
+        has(item.title) ||
+        has(item.question) ||
+        has(item.scenario) ||
+        item.tags.some(has) ||
+        named.some((ids) => ids.has(item.id))
       );
     });
-  }, [query, selectedCategory, trackIds, difficulty, savedOnly, hideMastered, isSaved, isCompleted]);
+  }, [query, selectedCategory, trackIds, planIds, difficulty, savedOnly, hideMastered, isSaved, isCompleted]);
+
+  // A new search or filter starts again from the first page.
+  const filterKey = [query, selectedCategory, selectedTrack, selectedCompany, difficulty, savedOnly, hideMastered].join('|');
+  const [pages, setPages] = useState({ key: filterKey, shown: PAGE });
+  const shown = pages.key === filterKey ? pages.shown : PAGE;
 
   const activeFilters =
-    (selectedCategory ? 1 : 0) + (selectedTrack ? 1 : 0) + (difficulty ? 1 : 0) + (savedOnly ? 1 : 0) + (hideMastered ? 1 : 0);
+    (selectedCategory ? 1 : 0) + (selectedTrack ? 1 : 0) + (selectedCompany ? 1 : 0) + (difficulty ? 1 : 0) + (savedOnly ? 1 : 0) + (hideMastered ? 1 : 0);
 
   const resetAll = () => {
     setSelectedCategory(null);
     setSelectedTrack(null);
+    setSelectedCompany(null);
     setDifficulty(null);
     setSavedOnly(false);
     setHideMastered(false);
@@ -103,6 +129,7 @@ export const Library: React.FC<LibraryProps> = ({
   };
 
   const activeTrack = selectedTrack ? getTrackById(selectedTrack) : undefined;
+  const activeCompany = selectedCompany ? getCompanyPrep(selectedCompany) : undefined;
 
   return (
     <div className="fade-in mx-auto max-w-5xl space-y-5 p-4 pb-10 md:p-7">
@@ -110,7 +137,9 @@ export const Library: React.FC<LibraryProps> = ({
       <div className="flex flex-wrap items-end justify-between gap-3">
         <div>
           <h2 className="font-display text-2xl font-bold text-white md:text-3xl">
-            {activeTrack ? (
+            {activeCompany ? (
+              `Prep for ${activeCompany.name}`
+            ) : activeTrack ? (
               <span className="flex items-center gap-2">
                 <span aria-hidden>{activeTrack.emoji}</span>
                 {activeTrack.name}
@@ -125,10 +154,19 @@ export const Library: React.FC<LibraryProps> = ({
             )}
           </h2>
           <p className="mt-1 text-xs text-[var(--muted)] md:text-sm">
-            {activeTrack?.tagline ??
+            {activeCompany?.leans ??
+              activeTrack?.tagline ??
               getCategoryById(selectedCategory ?? '')?.description ??
               `${QUESTIONS.length} deep dives across ${CATEGORIES.length} domains. ${stats.mastered} mastered.`}
           </p>
+          {activeCompany && (
+            <button
+              onClick={() => onCompanyPage(activeCompany.id)}
+              className="mt-2 flex items-center gap-1.5 text-[12.5px] font-bold text-[var(--a)] hover:text-white"
+            >
+              See the rounds and what to do first <ArrowRight className="h-3.5 w-3.5" />
+            </button>
+          )}
         </div>
 
         <div className="rounded-full border border-white/[0.09] bg-white/[0.04] px-3 py-1.5 text-[11px] font-bold text-[var(--muted)] tabular">
@@ -227,6 +265,26 @@ export const Library: React.FC<LibraryProps> = ({
               </div>
 
               <div>
+                <div className="eyebrow mb-2">Company</div>
+                <div className="flex flex-wrap gap-1.5">
+                  <Chip active={!selectedCompany} onClick={() => setSelectedCompany(null)}>
+                    Any
+                  </Chip>
+                  {COMPANY_PREP.map((c) => (
+                    <span key={c.id} data-accent={KIND_ACCENT[c.kind]}>
+                      <Chip
+                        active={selectedCompany === c.id}
+                        onClick={() => setSelectedCompany(selectedCompany === c.id ? null : c.id)}
+                        title={c.leans}
+                      >
+                        {c.name}
+                      </Chip>
+                    </span>
+                  ))}
+                </div>
+              </div>
+
+              <div>
                 <div className="eyebrow mb-2">Track</div>
                 <div className="flex flex-wrap gap-1.5">
                   <Chip active={!selectedTrack} onClick={() => setSelectedTrack(null)}>
@@ -288,12 +346,13 @@ export const Library: React.FC<LibraryProps> = ({
         />
       ) : (
         <div className="space-y-3">
-          {results.map((q) => {
+          {results.slice(0, shown).map((q) => {
             const cat = getCategoryById(q.categoryId);
             const brief = getBrief(q);
             const open = !!expanded[q.id];
             const saved = isSaved(q.id);
             const done = isCompleted(q.id);
+            const companies = companiesFor(q.id);
 
             return (
               <div
@@ -351,10 +410,14 @@ export const Library: React.FC<LibraryProps> = ({
 
                   <div className="rounded-2xl border border-white/[0.07] bg-black/25 p-3">
                     <div className="eyebrow mb-1">The situation</div>
-                    <p className="text-[12.5px] leading-relaxed text-[var(--muted)]">{q.scenario}</p>
+                    <p className="text-[12.5px] leading-relaxed text-[var(--muted)]">
+                      <Prose>{q.scenario}</Prose>
+                    </p>
                   </div>
 
-                  <p className="text-[13px] leading-relaxed font-medium text-white md:text-sm">{q.question}</p>
+                  <p className="text-[13px] leading-relaxed font-medium text-white md:text-sm">
+                    <Prose>{q.question}</Prose>
+                  </p>
 
                   <div className="flex flex-wrap gap-1">
                     {q.tags.map((t) => (
@@ -366,6 +429,28 @@ export const Library: React.FC<LibraryProps> = ({
                       </span>
                     ))}
                   </div>
+
+                  {companies.length > 0 && (
+                    <div className="flex flex-wrap items-center gap-1.5 text-[11.5px]">
+                      <span className="text-[var(--dim)]">Prep for</span>
+                      {companies.slice(0, 3).map((c) => (
+                        <button
+                          key={c.id}
+                          data-accent={KIND_ACCENT[c.kind]}
+                          onClick={() => setSelectedCompany(c.id)}
+                          title={`Show everything for ${c.name}`}
+                          className="border border-[var(--a-line)] bg-[var(--a-soft)] px-2 py-1 font-semibold text-[var(--a)] hover:text-white"
+                        >
+                          {c.name}
+                        </button>
+                      ))}
+                      {companies.length > 3 && (
+                        <span className="text-[var(--dim)]" title={companies.slice(3).map((c) => c.name).join(', ')}>
+                          +{companies.length - 3} more
+                        </span>
+                      )}
+                    </div>
+                  )}
 
                   <Tappable
                     onClick={() => setExpanded((p) => ({ ...p, [q.id]: !p[q.id] }))}
@@ -432,9 +517,13 @@ export const Library: React.FC<LibraryProps> = ({
                                 <li key={i} className="flex gap-2 text-[12px] leading-relaxed">
                                   <span className="mt-[6px] h-1.5 w-1.5 shrink-0 rounded-full bg-sky-400/70" />
                                   <div>
-                                    <p className="font-medium text-white/90">{f}</p>
+                                    <p className="font-medium text-white/90">
+                                      <Prose>{f}</Prose>
+                                    </p>
                                     {brief.followUps[i] && (
-                                      <p className="mt-0.5 text-[var(--muted)]">{brief.followUps[i]}</p>
+                                      <p className="mt-0.5 text-[var(--muted)]">
+                                        <Prose>{brief.followUps[i]}</Prose>
+                                      </p>
                                     )}
                                   </div>
                                 </li>
@@ -459,6 +548,14 @@ export const Library: React.FC<LibraryProps> = ({
               </div>
             );
           })}
+          {results.length > shown && (
+            <Tappable
+              onClick={() => setPages({ key: filterKey, shown: shown + PAGE })}
+              className="card card-hover w-full py-3.5 text-center text-[13px] font-bold text-[var(--muted)] hover:text-white"
+            >
+              Show {Math.min(PAGE, results.length - shown)} more
+            </Tappable>
+          )}
         </div>
       )}
     </div>

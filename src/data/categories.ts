@@ -1,7 +1,7 @@
 import type { Category } from './types';
 
 /**
- * Fourteen knowledge domains. Each owns an accent colour so the whole app
+ * Twenty knowledge domains. Each owns an accent colour so the whole app
  * colour-codes itself: a cyan card in the library is always Collections,
  * a green one is always Spring.
  *
@@ -9,6 +9,16 @@ import type { Category } from './types';
  * sequence (see ./sequence), so everyday topics lead and deep internals trail.
  */
 export const CATEGORIES: Category[] = [
+  {
+    id: 'core',
+    name: 'Core Java & OOP',
+    shortName: 'Core Java',
+    emoji: '☕',
+    description: 'OOP, equals and hashCode, strings, generics, exceptions and the language rules every first round checks.',
+    icon: 'Coffee',
+    accent: 'yellow',
+    questionCount: 0,
+  },
   {
     id: 'collections',
     name: 'Collections & Data Structures',
@@ -60,6 +70,16 @@ export const CATEGORIES: Category[] = [
     questionCount: 0,
   },
   {
+    id: 'sql',
+    name: 'SQL & Query Writing',
+    shortName: 'SQL',
+    emoji: '🧮',
+    description: 'Second-highest salary, joins, window functions, schema design and the queries you write live.',
+    icon: 'Table2',
+    accent: 'purple',
+    questionCount: 0,
+  },
+  {
     id: 'persistence',
     name: 'Databases & Persistence',
     shortName: 'Data',
@@ -90,6 +110,16 @@ export const CATEGORIES: Category[] = [
     questionCount: 0,
   },
   {
+    id: 'lld',
+    name: 'OOP Design & Patterns (LLD)',
+    shortName: 'LLD',
+    emoji: '🧩',
+    description: 'SOLID, patterns you use in Spring, and machine-coding classics: parking lot, Splitwise, seat booking.',
+    icon: 'Puzzle',
+    accent: 'copper',
+    questionCount: 0,
+  },
+  {
     id: 'modern',
     name: 'Modern Java (17 → 25)',
     shortName: 'Modern',
@@ -97,6 +127,16 @@ export const CATEGORIES: Category[] = [
     description: 'Records, sealed types, pattern matching, virtual threads and what each LTS release changed.',
     icon: 'Sparkles',
     accent: 'fuchsia',
+    questionCount: 0,
+  },
+  {
+    id: 'devops',
+    name: 'Docker, Kubernetes & Cloud',
+    shortName: 'DevOps',
+    emoji: '🐳',
+    description: 'Images, pods, pipelines, Git, Maven, Linux and the AWS services a Java team really uses.',
+    icon: 'Container',
+    accent: 'ocean',
     questionCount: 0,
   },
   {
@@ -117,6 +157,16 @@ export const CATEGORIES: Category[] = [
     description: 'JWT vs sessions, OAuth2 flows, deserialization RCE, secrets handling and the OWASP greatest hits.',
     icon: 'ShieldCheck',
     accent: 'rose',
+    questionCount: 0,
+  },
+  {
+    id: 'cs',
+    name: 'CS Foundations',
+    shortName: 'CS',
+    emoji: '🌳',
+    description: 'Trees, graphs, dynamic programming, networks and operating systems, explained through real systems.',
+    icon: 'Binary',
+    accent: 'green',
     questionCount: 0,
   },
   {
@@ -147,6 +197,16 @@ export const CATEGORIES: Category[] = [
     description: 'Thread and heap dumps, JFR, async-profiler, memory leaks and reading the signals at 3am.',
     icon: 'Activity',
     accent: 'orange',
+    questionCount: 0,
+  },
+  {
+    id: 'behavioral',
+    name: 'Behavioural & HR',
+    shortName: 'Behavioural',
+    emoji: '💬',
+    description: 'Your introduction, STAR stories, conflict, failure, salary and the questions you ask them.',
+    icon: 'MessagesSquare',
+    accent: 'pink',
     questionCount: 0,
   },
 ];

@@ -1,13 +1,15 @@
 import React, { useEffect, useState } from 'react';
-import { BookOpen, Bug, ChevronRight, Clapperboard, Crosshair, Flame, HeartPulse, Layers, Mic, Trophy, Users, type LucideIcon } from 'lucide-react';
+import { BookOpen, Bug, Building2, ChevronRight, Clapperboard, Crosshair, Flame, HeartPulse, Layers, ListChecks, MessageCircleQuestion, Mic, Music, Trophy, Users, type LucideIcon } from 'lucide-react';
 import './menu.css';
 import { useApp } from '../../context/AppContext';
 import { CATEGORIES, CODE_DEFECTS } from '../../data/questions';
+import { COMPANY_PREP } from '../../data/companies';
 import { COMPANY_IDS } from '../../game/data/companies';
 import { SCENARIOS } from '../../game/data/scenarios';
 import { ENDING_IDS } from '../../game/data/endings';
 import { SEASON_WEEKS } from '../../game/engine';
 import { peekSave } from '../../game/useGame';
+import { setThemeOn, useThemeOn } from '../intro/theme';
 import { CampaignArt, TrainingArt } from './MenuArt';
 
 type Mode = 'campaign' | 'training';
@@ -19,16 +21,20 @@ interface Props {
   onTraining: (tab?: string) => void;
 }
 
-const QUICK: { tab: string; label: string; icon: LucideIcon }[] = [
+const QUICK: { tab: string; label: string; icon: LucideIcon; wide?: boolean }[] = [
+  { tab: 'ananya', label: 'Mock with Ananya', wide: true, icon: MessageCircleQuestion },
+  { tab: 'companies', label: 'By company', icon: Building2 },
   { tab: 'interview', label: 'Mock interview', icon: Mic },
   { tab: 'flashcards', label: 'Flashcards', icon: Layers },
   { tab: 'defects', label: 'Spot the bug', icon: Bug },
   { tab: 'library', label: 'Question library', icon: BookOpen },
+  { tab: 'dsa', label: 'DSA sheets', icon: ListChecks },
 ];
 
 export const MainMenu: React.FC<Props> = ({ active, onCampaign, onTraining }) => {
   const { stats } = useApp();
   const save = peekSave();
+  const themeOn = useThemeOn();
   const [focus, setFocus] = useState<Mode>('campaign');
 
   const modes: Record<
@@ -66,11 +72,12 @@ export const MainMenu: React.FC<Props> = ({ active, onCampaign, onTraining }) =>
       accent: '#22d3ee',
       tag: 'Practice mode · just reps',
       name: 'JavaMaster Boot Camp',
-      pitch: 'Drill the real interview: deep-dive questions, flip-card mock interviews, flashcards and bug hunts.',
+      pitch: 'Drill the real interview: questions sorted by company, a mock with Ananya, flashcards and bug hunts.',
       expect: [
-        { icon: BookOpen, text: `${stats.total} questions across ${CATEGORIES.length} domains, from REST and Kafka basics to production incidents` },
-        { icon: Mic, text: 'Flip-card mock interviews: answer out loud, check the key points, rate yourself' },
-        { icon: Crosshair, text: `Flashcards and ${CODE_DEFECTS.length} spot-the-bug snippets` },
+        { icon: BookOpen, text: `${stats.total} questions across ${CATEGORIES.length} domains, from core Java and SQL to production incidents` },
+        { icon: Building2, text: `Study plans for ${COMPANY_PREP.length} interviews, from Google and Uber to Oracle and TCS` },
+        { icon: Mic, text: 'Mock interviews with Ananya, who asks follow-ups, or on your own with flip cards' },
+        { icon: Crosshair, text: `Flashcards, ${CODE_DEFECTS.length} spot-the-bug snippets and links to the best DSA sheets` },
         { icon: Flame, text: 'XP, levels, streaks and badges that track your readiness' },
       ],
       status: `Level ${stats.level} · ${stats.rank.name} · ${stats.mastered}/${stats.total} mastered · ${stats.streak}-day streak`,
@@ -129,17 +136,29 @@ export const MainMenu: React.FC<Props> = ({ active, onCampaign, onTraining }) =>
             </h1>
             <div className="mt-1 text-[14px] font-semibold tracking-[0.3em] text-white/60 uppercase md:text-[16px]">Modern Interviewfare</div>
           </div>
-          <div className="cod-frame hidden min-w-[220px] px-4 py-3 sm:block">
-            <div className="text-[11px] font-bold tracking-[0.3em] text-white/50 uppercase">Operator</div>
-            <div className="mt-0.5 flex items-center gap-2 text-[20px] leading-none font-bold text-white">
-              <span aria-hidden>{stats.rank.emoji}</span> {stats.rank.name}
-            </div>
-            <div className="mt-2 flex items-center justify-between text-[12px] font-semibold text-white/60">
-              <span>Lv {stats.level}</span>
-              <span>{stats.xp.toLocaleString()} XP</span>
-            </div>
-            <div className="mt-1 h-1.5 bg-white/10">
-              <div className="h-full" style={{ width: `${Math.round(stats.levelProgress * 100)}%`, background: m.accent }} />
+          <div className="flex shrink-0 items-start gap-2">
+            <button
+              onClick={() => setThemeOn(!themeOn)}
+              aria-pressed={themeOn}
+              aria-label="Theme music on the loading screen"
+              title={`Theme music on the loading screen: ${themeOn ? 'on' : 'off'}`}
+              className="flex items-center gap-2 border border-white/15 bg-black/40 px-3 py-2 text-[13px] font-bold tracking-[0.12em] uppercase transition-colors hover:border-white/40"
+            >
+              <Music className={`h-4 w-4 ${themeOn ? '' : 'opacity-50'}`} style={{ color: themeOn ? m.accent : undefined }} />
+              <span className={themeOn ? 'text-white' : 'text-white/50'}>{themeOn ? 'On' : 'Off'}</span>
+            </button>
+            <div className="cod-frame hidden min-w-[220px] px-4 py-3 sm:block">
+              <div className="text-[11px] font-bold tracking-[0.3em] text-white/50 uppercase">Operator</div>
+              <div className="mt-0.5 flex items-center gap-2 text-[20px] leading-none font-bold text-white">
+                <span aria-hidden>{stats.rank.emoji}</span> {stats.rank.name}
+              </div>
+              <div className="mt-2 flex items-center justify-between text-[12px] font-semibold text-white/60">
+                <span>Lv {stats.level}</span>
+                <span>{stats.xp.toLocaleString()} XP</span>
+              </div>
+              <div className="mt-1 h-1.5 bg-white/10">
+                <div className="h-full" style={{ width: `${Math.round(stats.levelProgress * 100)}%`, background: m.accent }} />
+              </div>
             </div>
           </div>
         </header>
@@ -179,7 +198,7 @@ export const MainMenu: React.FC<Props> = ({ active, onCampaign, onTraining }) =>
                       <button
                         key={q.tab}
                         onClick={() => onTraining(q.tab)}
-                        className="flex items-center gap-2 border border-white/10 bg-white/[0.04] px-3 py-2 text-left text-[15px] font-semibold tracking-wide text-white/80 uppercase transition-colors hover:border-cyan-300/60 hover:text-white"
+                        className={`flex items-center gap-2 border border-white/10 bg-white/[0.04] px-3 py-2 text-left text-[15px] font-semibold tracking-wide text-white/80 uppercase transition-colors hover:border-cyan-300/60 hover:text-white ${q.wide ? 'col-span-2' : ''}`}
                       >
                         <Icon className="h-4 w-4 shrink-0 text-cyan-300" /> {q.label}
                       </button>

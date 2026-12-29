@@ -16,6 +16,14 @@ import { REST } from '../bank/rest';
 import { KAFKA } from '../bank/kafka';
 import { CONCURRENCY_EXTRA } from '../bank/extra/concurrency';
 import { SPRING_EXTRA } from '../bank/extra/spring';
+import { ARCHITECTURE_EXTRA } from '../bank/extra/architecture';
+import { PERSISTENCE_EXTRA } from '../bank/extra/persistence';
+import { CORE } from '../bank/core';
+import { SQL } from '../bank/sql';
+import { LLD } from '../bank/lld';
+import { DEVOPS } from '../bank/devops';
+import { CS } from '../bank/cs';
+import { BEHAVIORAL } from '../bank/behavioral';
 
 export type { Brief } from './types';
 
@@ -37,6 +45,14 @@ export const BRIEFS: BriefMap = {
   ...REST.briefs,
   ...KAFKA.briefs,
   ...INCIDENTS.briefs,
+  ...ARCHITECTURE_EXTRA.briefs,
+  ...PERSISTENCE_EXTRA.briefs,
+  ...CORE.briefs,
+  ...SQL.briefs,
+  ...LLD.briefs,
+  ...DEVOPS.briefs,
+  ...CS.briefs,
+  ...BEHAVIORAL.briefs,
 };
 
 /** Bullet lines of the deep dive, trimmed to their first sentence — a safety net for a question added without a brief. */

@@ -35,6 +35,8 @@ interface AppState {
   dailyProgress: Record<string, number>;
   /** Level the user has already been congratulated for, so we only celebrate once. */
   celebratedLevel: number;
+  /** What Ananya has asked in mock interviews, oldest first, so she prefers fresh questions. */
+  ananyaAsked: string[];
 }
 
 export interface Stats {
@@ -66,6 +68,7 @@ interface AppContextType {
   markDefectSolved: (id: string) => void;
   rateFlashcard: (id: string, rating: FlashcardRating) => void;
   saveInterview: (record: Omit<InterviewRecord, 'id' | 'date'>) => void;
+  markAsked: (ids: string[]) => void;
   toggleVoice: () => void;
   setDailyGoal: (n: number) => void;
   acknowledgeLevel: (level: number) => void;
@@ -89,6 +92,7 @@ const initialState: AppState = {
   dailyGoal: 5,
   dailyProgress: {},
   celebratedLevel: 1,
+  ananyaAsked: [],
 };
 
 const AppContext = createContext<AppContextType | undefined>(undefined);
@@ -212,6 +216,10 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
         ...prev.interviewHistory,
       ].slice(0, 50),
     }));
+  }, []);
+
+  const markAsked = useCallback((ids: string[]) => {
+    setState((prev) => ({ ...prev, ananyaAsked: [...prev.ananyaAsked.filter((id) => !ids.includes(id)), ...ids].slice(-300) }));
   }, []);
 
   const toggleVoice = useCallback(() => {
@@ -341,6 +349,7 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
     markDefectSolved,
     rateFlashcard,
     saveInterview,
+    markAsked,
     toggleVoice,
     setDailyGoal,
     acknowledgeLevel,

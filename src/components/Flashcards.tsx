@@ -8,7 +8,7 @@ import {
   getCategoryById,
   type Question,
 } from '../data/questions';
-import { Chip, DifficultyTag, EmptyState, Progress, Tappable, celebrate } from './ui';
+import { Chip, DifficultyTag, EmptyState, Progress, Prose, Tappable, celebrate } from './ui';
 import { BriefAnswer } from './BriefAnswer';
 
 const RATINGS: { key: FlashcardRating; label: string; emoji: string; color: string }[] = [
@@ -158,11 +158,11 @@ export const Flashcards: React.FC = () => {
                   <div className="flex min-h-[280px] flex-col justify-center gap-4 py-6 text-center">
                     <span className="eyebrow">The question</span>
                     <h3 className="font-display text-lg leading-snug font-bold text-white md:text-2xl">
-                      {card.question}
+                      <Prose>{card.question}</Prose>
                     </h3>
                     <p className="mx-auto max-w-lg rounded-xl border border-white/[0.07] bg-black/25 p-3 text-[11.5px] leading-relaxed text-[var(--muted)]">
                       <strong className="text-white">Context: </strong>
-                      {card.scenario}
+                      <Prose>{card.scenario}</Prose>
                     </p>
                   </div>
                 ) : (

@@ -39,6 +39,14 @@ import { REST } from './bank/rest';
 import { KAFKA } from './bank/kafka';
 import { CONCURRENCY_EXTRA } from './bank/extra/concurrency';
 import { SPRING_EXTRA } from './bank/extra/spring';
+import { ARCHITECTURE_EXTRA } from './bank/extra/architecture';
+import { PERSISTENCE_EXTRA } from './bank/extra/persistence';
+import { CORE } from './bank/core';
+import { SQL } from './bank/sql';
+import { LLD } from './bank/lld';
+import { DEVOPS } from './bank/devops';
+import { CS } from './bank/cs';
+import { BEHAVIORAL } from './bank/behavioral';
 import { curate, sequence } from './sequence';
 
 export type { Category, CodeDefect, Difficulty, Question, Track, AccentKey } from './types';
@@ -46,6 +54,12 @@ export { XP_BY_DIFFICULTY, DIFFICULTY_ORDER } from './types';
 export { TRACKS } from './tracks';
 
 const BANK: Question[] = [
+  ...CORE.questions,
+  ...SQL.questions,
+  ...LLD.questions,
+  ...DEVOPS.questions,
+  ...CS.questions,
+  ...BEHAVIORAL.questions,
   // New domains first, so each opens with its own intro ahead of the questions moved in from Design.
   ...REST.questions,
   ...KAFKA.questions,
@@ -74,6 +88,8 @@ const BANK: Question[] = [
   ...PROFILING_MORE_QUESTIONS,
   ...CONCURRENCY_EXTRA.questions,
   ...SPRING_EXTRA.questions,
+  ...ARCHITECTURE_EXTRA.questions,
+  ...PERSISTENCE_EXTRA.questions,
 ];
 
 /**

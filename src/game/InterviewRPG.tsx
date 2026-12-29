@@ -8,7 +8,7 @@ import { SEASON_WEEKS, formatMoney, partnerName, timeAgo, type ActionResult } fr
 import { useGame } from './useGame';
 import { Btn } from './kit';
 import { Tappable } from '../components/ui';
-import type { ConfirmOptions } from './screens/hub/InboxTab';
+import { ConfirmDialog, type ConfirmOptions } from './ConfirmDialog';
 import { TitleScreen } from './screens/TitleScreen';
 import { IntroScreen } from './screens/IntroScreen';
 import { HubScreen } from './screens/HubScreen';
@@ -111,57 +111,8 @@ const Hud: React.FC<{
 };
 
 /* ------------------------------------------------------------------ *
- * Confirm dialog & toast
+ * Toast
  * ------------------------------------------------------------------ */
-
-const ConfirmDialog: React.FC<{ state: ConfirmOptions | null; onClose: () => void }> = ({ state, onClose }) => (
-  <AnimatePresence>
-    {state && (
-      <motion.div
-        className="fixed inset-0 z-[95] grid place-items-center bg-black/65 p-4 backdrop-blur-sm"
-        initial={{ opacity: 0 }}
-        animate={{ opacity: 1 }}
-        exit={{ opacity: 0 }}
-        onClick={onClose}
-      >
-        <motion.div
-          role="alertdialog"
-          aria-modal="true"
-          aria-labelledby="rpg-confirm-title"
-          aria-describedby="rpg-confirm-body"
-          className="card w-full max-w-sm p-5"
-          style={{ background: 'rgba(18, 16, 31, 0.98)' }}
-          initial={{ scale: 0.95, y: 8 }}
-          animate={{ scale: 1, y: 0 }}
-          exit={{ scale: 0.97, opacity: 0 }}
-          onClick={(e) => e.stopPropagation()}
-        >
-          <h3 id="rpg-confirm-title" className="font-display text-base font-bold text-white">
-            {state.title}
-          </h3>
-          <p id="rpg-confirm-body" className="mt-2 text-[13px] leading-relaxed text-[var(--muted)]">
-            {state.body}
-          </p>
-          <div className="mt-5 grid grid-cols-2 gap-2">
-            <Btn variant="ghost" onClick={onClose} className="py-2.5 text-xs" autoFocus>
-              Cancel
-            </Btn>
-            <Btn
-              variant={state.danger ? 'danger' : 'primary'}
-              onClick={() => {
-                state.onConfirm();
-                onClose();
-              }}
-              className="py-2.5 text-xs"
-            >
-              {state.confirmLabel}
-            </Btn>
-          </div>
-        </motion.div>
-      </motion.div>
-    )}
-  </AnimatePresence>
-);
 
 const TOAST_RING: Record<NonNullable<ActionResult['tone']>, string> = {
   good: 'border-emerald-400/35',
@@ -198,15 +149,6 @@ export const InterviewRPG: React.FC<{ onExit: () => void }> = ({ onExit }) => {
     const t = setTimeout(() => setToast(null), Math.max(2800, toast.text.length * 50));
     return () => clearTimeout(t);
   }, [toast]);
-
-  useEffect(() => {
-    if (!confirm) return;
-    const onKey = (e: KeyboardEvent) => {
-      if (e.key === 'Escape') setConfirm(null);
-    };
-    window.addEventListener('keydown', onKey);
-    return () => window.removeEventListener('keydown', onKey);
-  }, [confirm]);
 
   const startFresh = () => {
     newGame();

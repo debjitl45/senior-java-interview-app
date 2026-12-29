@@ -20,7 +20,13 @@ export type AccentKey =
   | 'teal'
   | 'blue'
   | 'red'
-  | 'slate';
+  | 'slate'
+  | 'yellow'
+  | 'purple'
+  | 'copper'
+  | 'ocean'
+  | 'green'
+  | 'pink';
 
 export interface Question {
   id: string;

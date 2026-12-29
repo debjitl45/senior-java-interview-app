@@ -2,7 +2,7 @@ import React from 'react';
 import type { GameState, MiniGame } from '../../types';
 import { getOpportunity } from '../../data/opportunities';
 import type { GameActions } from '../../useGame';
-import type { ConfirmOptions } from '../hub/InboxTab';
+import type { ConfirmOptions } from '../../ConfirmDialog';
 import { MentorTanmay } from './MentorTanmay';
 import { MockInterview } from './MockInterview';
 import { OpenSource } from './OpenSource';

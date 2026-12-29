@@ -8,7 +8,7 @@ import type { Expression } from '../../comic/Bust';
 import { Panel } from '../../comic/Panel';
 import { CAST_LOOKS, SACHIN_LOOK } from '../../comic/people';
 import type { SceneKind } from '../../comic/scenes';
-import type { ConfirmOptions } from '../hub/InboxTab';
+import type { ConfirmOptions } from '../../ConfirmDialog';
 import { CodeEditor } from './CodeEditor';
 import { Rewards, Shell, StarRow, type PlayProps } from './Shell';
 

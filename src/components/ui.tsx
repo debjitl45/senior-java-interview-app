@@ -334,6 +334,15 @@ const Code: React.FC<{ children: string }> = ({ children }) => (
   </code>
 );
 
+/** Plain text whose `code` is set as code: for questions, scenarios and key points. */
+export const Prose: React.FC<{ children: string }> = ({ children }) => (
+  <>
+    {children.split(/(`[^`]+`)/g).map((p, i) =>
+      p.length > 2 && p.startsWith('`') && p.endsWith('`') ? <Code key={i}>{p.slice(1, -1)}</Code> : <React.Fragment key={i}>{p}</React.Fragment>,
+    )}
+  </>
+);
+
 const Inline: React.FC<{ text: string }> = ({ text }) => {
   const parts = useMemo(() => text.split(/(\*\*[^*]+\*\*|`[^`]+`)/g).filter(Boolean), [text]);
   return (

@@ -54,6 +54,7 @@ Go beyond basic Java syntax and prepare for the concepts expected from experienc
 Topics include:
 
 - Core Java and OOP
+- SQL, low-level design, DevOps, CS basics and behavioural rounds
 - JVM Internals and Garbage Collection
 - Java Memory Model
 - Multithreading and Concurrency
@@ -92,7 +93,16 @@ Prepare for technical interviews in a more structured way.
 
 Practice technical questions, think through your answers, and improve your ability to explain engineering concepts.
 
-### 🃏 5. Interactive Flashcards
+- **With Ananya:** pick a company or a topic. She starts with quick questions, then gives you situations to answer aloud and pushes back with follow-ups.
+- **On your own:** flip cards against the clock.
+
+### 🏢 5. Prep by Company
+
+Study plans for 21 interviews, from Google, Uber and Oracle to TCS and Infosys: the usual rounds, what to do first, and the questions to prepare. They follow what candidates commonly report and aren't connected with these companies.
+
+For DSA, the app links to the well-known lists (Blind 75, Striver, NeetCode and others) instead of copying them.
+
+### 🃏 6. Interactive Flashcards
 
 Use active recall to reinforce important concepts.
 
@@ -101,7 +111,7 @@ Use active recall to reinforce important concepts.
 - Review concepts at your own pace.
 - Build consistency through repeated practice.
 
-### 📵 6. Offline-First Learning
+### 📵 7. Offline-First Learning
 
 Your learning experience should not depend on an internet connection.
 

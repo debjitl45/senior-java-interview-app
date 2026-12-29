@@ -1,5 +1,5 @@
 /** The weekly chances that are played: what comes up, and how well it went. */
-import type { Difficulty, GameState, McqQuestion, Topic } from '../types';
+import type { Difficulty, GameState, HrQuestion, McqQuestion, Topic } from '../types';
 import type { Stars } from '../data/missions';
 import { QUESTION_POOL } from '../data/questions';
 import { HR_QUESTIONS } from '../data/hr';
@@ -39,10 +39,9 @@ const mockPool = (topics: Topic[]): McqQuestion[] => QUESTION_POOL.filter((q) =>
 /** How many questions Ananya has on these topics. */
 export const mockSize = (topics: Topic[]): number => mockPool(topics).length;
 
-/** Questions on the chosen topics, spread evenly between them, easiest first. Company classics stay with the companies. */
-export const pickMock = (g: GameState, topics: Topic[], level: MockLevel, count: number, rng: Rng): string[] => {
+/** Questions on the chosen topics (fresh ones before those in `asked`), spread evenly between them, easiest first. Company classics stay with the companies. */
+export const pickMock = (asked: string[], topics: Topic[], level: MockLevel, count: number, rng: Rng): string[] => {
   const pool = mockPool(topics);
-  const asked = g.seen.mock ?? [];
   const picked: McqQuestion[] = [];
   const used = (t: Topic) => picked.filter((q) => q.topic === t).length;
   for (const tier of mockLevels(level, count)) {
@@ -59,9 +58,9 @@ export const pickMock = (g: GameState, topics: Topic[], level: MockLevel, count:
 };
 
 /** The behavioural question at the end: one that suits any company. */
-export const pickMockHr = (g: GameState, rng: Rng): string => {
-  const general = HR_QUESTIONS.filter((q) => !q.kinds && !q.q.includes('{co}'));
-  const fresh = general.filter((q) => !(g.seen.mock ?? []).includes(q.id));
+export const pickMockHr = (asked: string[], rng: Rng, suits: (q: HrQuestion) => boolean = () => true): string => {
+  const general = HR_QUESTIONS.filter((q) => !q.kinds && !q.q.includes('{co}') && suits(q));
+  const fresh = general.filter((q) => !asked.includes(q.id));
   return sample(fresh.length ? fresh : general, rng).id;
 };
 

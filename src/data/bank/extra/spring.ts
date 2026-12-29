@@ -1,4 +1,5 @@
 import { defineSet } from '../author';
+import { SPRING_LIVE } from './live';
 
 /** Everyday Spring Boot questions, plus Spring Integration and Spring Cloud Gateway. */
 export const SPRING_EXTRA = defineSet('spring', [
@@ -461,4 +462,5 @@ spring:
     ],
     why: 'API gateways are central to microservices; Spring Cloud Gateway is the default choice in Spring shops.',
   },
+  ...SPRING_LIVE,
 ]);

@@ -7,7 +7,7 @@ import { celebrate } from '../../../components/ui';
 import { Panel } from '../../comic/Panel';
 import { SACHIN_LOOK } from '../../comic/people';
 import { TermText, TermWindow, type TermLine } from '../../comic/Terminal';
-import type { ConfirmOptions } from '../hub/InboxTab';
+import type { ConfirmOptions } from '../../ConfirmDialog';
 import { CodeEditor } from './CodeEditor';
 import { Rewards, Shell, StarRow, type PlayProps } from './Shell';
 

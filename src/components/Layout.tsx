@@ -1,12 +1,14 @@
-import React from 'react';
+import React, { useEffect, useRef } from 'react';
 import { motion } from 'framer-motion';
 import {
   BookOpen,
   Bug,
+  Building2,
   Flame,
   Gamepad2,
   Home,
   Layers,
+  ListChecks,
   Mic,
   User,
   Volume2,
@@ -30,14 +32,18 @@ interface NavItem {
   label: string;
   short: string;
   icon: LucideIcon;
+  /** Too many for a phone’s bar: there, these light up another tab and are reached from Home. */
+  under?: string;
 }
 
 const NAV: NavItem[] = [
   { id: 'dashboard', label: 'Home', short: 'Home', icon: Home },
   { id: 'library', label: 'Question Library', short: 'Learn', icon: BookOpen },
+  { id: 'companies', label: 'By Company', short: 'Companies', icon: Building2, under: 'library' },
   { id: 'flashcards', label: 'Flashcards', short: 'Cards', icon: Layers },
   { id: 'defects', label: 'Spot the Bug', short: 'Bugs', icon: Bug },
   { id: 'interview', label: 'Mock Interview', short: 'Mock', icon: Mic },
+  { id: 'dsa', label: 'DSA Sheets', short: 'DSA', icon: ListChecks, under: 'library' },
   { id: 'info', label: 'Profile & Data', short: 'You', icon: User },
 ];
 
@@ -67,6 +73,11 @@ const Wordmark: React.FC<{ compact?: boolean }> = ({ compact }) =>
 export const Layout: React.FC<LayoutProps> = ({ children, activeTab, setActiveTab, onMainMenu }) => {
   const { state, stats, toggleVoice } = useApp();
   const levelPct = Math.round(stats.levelProgress * 100);
+  const page = useRef<HTMLElement>(null);
+  useEffect(() => {
+    page.current?.scrollTo({ top: 0 });
+  }, [activeTab]);
+  const barTab = NAV.find((n) => n.id === activeTab)?.under ?? activeTab;
 
   return (
     <div className="ops relative flex h-full w-full overflow-hidden">
@@ -200,16 +211,16 @@ export const Layout: React.FC<LayoutProps> = ({ children, activeTab, setActiveTa
           </div>
         </header>
 
-        <main className="flex-1 overflow-x-hidden overflow-y-auto">{children}</main>
+        <main ref={page} className="flex-1 overflow-x-hidden overflow-y-auto">{children}</main>
 
         {/* Mobile bottom nav */}
         <nav
           className="pb-safe flex shrink-0 items-stretch border-t border-white/[0.07] bg-black/60 backdrop-blur-xl select-none md:hidden"
           aria-label="Training"
         >
-          {NAV.map((item) => {
+          {NAV.filter((n) => !n.under).map((item) => {
             const Icon = item.icon;
-            const isActive = activeTab === item.id;
+            const isActive = barTab === item.id;
             return (
               <Tappable
                 key={item.id}

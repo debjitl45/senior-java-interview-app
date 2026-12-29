@@ -5,7 +5,7 @@ import type { Mission, Stars } from '../../data/missions';
 import { ACTIVITIES } from '../../data/progression';
 import { STEP_POINTS, adjustEffects, missionEffects, missionMaxPoints, missionXp, starsFor } from '../../engine';
 import { Btn, DeltaChips, Typewriter, useCountdown, useHotkeys } from '../../kit';
-import type { ConfirmOptions } from '../hub/InboxTab';
+import type { ConfirmOptions } from '../../ConfirmDialog';
 import type { Look } from '../../comic/Bust';
 import { Avatar as Portrait } from '../../comic/Panel';
 import { CAST_LOOKS } from '../../comic/people';

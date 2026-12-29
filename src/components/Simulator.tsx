@@ -3,17 +3,21 @@ import { AnimatePresence, motion, useReducedMotion, type Variants } from 'framer
 import {
   ArrowRight,
   ChevronDown,
+  Coffee,
   Cpu,
   Crosshair,
   Globe,
   History,
   Leaf,
+  MessagesSquare,
   Mic,
   Network,
+  Puzzle,
   RotateCcw,
   RotateCw,
   Siren,
   Sunrise,
+  Table2,
   Timer,
   Volume2,
   Zap,
@@ -23,7 +27,9 @@ import { useApp } from '../context/AppContext';
 import { QUESTIONS, getCategoryById, type Difficulty, type Question } from '../data/questions';
 import { byDifficulty } from '../data/sequence';
 import { BriefAnswer, KeyPoints } from './BriefAnswer';
-import { Badge, DifficultyTag, SectionHeader, Tappable, celebrate } from './ui';
+import { Badge, DifficultyTag, Prose, SectionHeader, Tappable, celebrate } from './ui';
+import { useSpeech } from './useSpeech';
+import { AnanyaCard } from './ananya/AnanyaCard';
 
 type Screen = 'setup' | 'round' | 'scorecard';
 /** 0 missed · 1 partly · 2 nailed */
@@ -47,11 +53,30 @@ const PRESETS: Preset[] = [
     id: 'warmup',
     name: 'Quick warm-up',
     icon: Sunrise,
-    desc: 'Four fundamentals from collections, threads, Spring and REST to shake the rust off.',
+    desc: 'Four fundamentals from Java, collections, threads, Spring and REST to shake the rust off.',
     count: 4,
-    categories: ['collections', 'concurrency', 'streams', 'spring', 'rest'],
+    categories: ['core', 'collections', 'concurrency', 'streams', 'spring', 'rest'],
     difficulties: ['Core', 'Solid'],
     accent: 'cyan',
+  },
+  {
+    id: 'core-java',
+    name: 'Core Java round',
+    icon: Coffee,
+    desc: 'The first technical round: OOP, strings, exceptions, collections and Java 8.',
+    count: 7,
+    categories: ['core', 'collections', 'streams'],
+    difficulties: ['Core', 'Solid', 'Hard'],
+    accent: 'yellow',
+  },
+  {
+    id: 'people',
+    name: 'Manager & HR',
+    icon: MessagesSquare,
+    desc: 'Introduction, conflict, failure, notice period and salary. Say your own story out loud.',
+    count: 5,
+    categories: ['behavioral'],
+    accent: 'pink',
   },
   {
     id: 'threads',
@@ -74,6 +99,15 @@ const PRESETS: Preset[] = [
     accent: 'emerald',
   },
   {
+    id: 'sql',
+    name: 'SQL round',
+    icon: Table2,
+    desc: 'Queries you write on a whiteboard, then indexes, plans and locks.',
+    count: 6,
+    categories: ['sql'],
+    accent: 'purple',
+  },
+  {
     id: 'api-messaging',
     name: 'APIs & messaging',
     icon: Globe,
@@ -92,6 +126,15 @@ const PRESETS: Preset[] = [
     categories: ['incidents'],
     difficulties: ['Core', 'Solid', 'Hard'],
     accent: 'red',
+  },
+  {
+    id: 'lld',
+    name: 'Low-level design',
+    icon: Puzzle,
+    desc: 'Patterns and machine-coding problems. Name the classes, the interfaces and the locks.',
+    count: 4,
+    categories: ['lld'],
+    accent: 'copper',
   },
   {
     id: 'design',
@@ -172,9 +215,10 @@ const CARD_CALM: Variants = {
   exit: { opacity: 0, transition: { duration: 0.1 } },
 };
 
-export const Simulator: React.FC = () => {
+export const Simulator: React.FC<{ onAnanya: () => void }> = ({ onAnanya }) => {
   const { state, stats, saveInterview } = useApp();
   const calm = useReducedMotion();
+  const { speak, hush } = useSpeech();
   const rootRef = useRef<HTMLDivElement>(null);
 
   const [screen, setScreen] = useState<Screen>('setup');
@@ -195,23 +239,6 @@ export const Simulator: React.FC = () => {
 
   /** The Training shell goes inert while the menu or the game sits on top of it. */
   const covered = () => !!rootRef.current?.closest('[inert]');
-
-  const speak = useCallback(
-    (text: string) => {
-      if (!state.voiceEnabled || typeof window === 'undefined' || !('speechSynthesis' in window)) return;
-      window.speechSynthesis.cancel();
-      const u = new SpeechSynthesisUtterance(text);
-      u.rate = 1;
-      window.speechSynthesis.speak(u);
-    },
-    [state.voiceEnabled],
-  );
-
-  const hush = () => {
-    if (typeof window !== 'undefined' && 'speechSynthesis' in window) window.speechSynthesis.cancel();
-  };
-
-  useEffect(() => hush, []);
 
   // The clock runs while the question is face up, and pauses while something covers Training.
   useEffect(() => {
@@ -234,7 +261,7 @@ export const Simulator: React.FC = () => {
         return next;
       });
     },
-    [flipped, index, perQuestion, timeLeft],
+    [flipped, hush, index, perQuestion, timeLeft],
   );
 
   // Out of time: the card turns itself over.
@@ -323,11 +350,14 @@ export const Simulator: React.FC = () => {
             <Mic className="h-7 w-7 text-[var(--a)]" /> Mock interview
           </h2>
           <p className="mt-2 max-w-xl text-[13px] leading-relaxed text-[var(--muted)] md:text-sm">
-            Nobody types answers in a real interview. Read the question, answer out loud against the clock, flip the
-            card, check the key points, rate yourself and move on.
+            Nobody types answers in a real interview, so you answer out loud: across the table from Ananya, or on your
+            own with flip cards and a clock.
           </p>
         </header>
 
+        <AnanyaCard onOpen={onAnanya} />
+
+        <SectionHeader title="Or practise on your own" hint="Flip cards, against the clock" />
         <ol className="grid gap-2 sm:grid-cols-3">
           {STEPS.map(([title, body], i) => (
             <li key={title} className="card flex gap-3 p-3.5">
@@ -535,10 +565,14 @@ export const Simulator: React.FC = () => {
 
                   <div className="border-l-2 border-white/10 pl-3">
                     <div className="eyebrow">The situation</div>
-                    <p className="mt-1 text-[12.5px] leading-relaxed text-[var(--muted)]">{current.scenario}</p>
+                    <p className="mt-1 text-[12.5px] leading-relaxed text-[var(--muted)]">
+                      <Prose>{current.scenario}</Prose>
+                    </p>
                   </div>
 
-                  <p className="text-[17px] leading-relaxed font-semibold text-white md:text-xl">{current.question}</p>
+                  <p className="text-[17px] leading-relaxed font-semibold text-white md:text-xl">
+                    <Prose>{current.question}</Prose>
+                  </p>
 
                   <div className="mt-auto flex items-start gap-2 border-t border-white/[0.07] pt-3 text-[11.5px] leading-relaxed text-[var(--dim)]">
                     <Mic className="mt-0.5 h-3.5 w-3.5 shrink-0 text-[var(--a)]" />
@@ -552,7 +586,7 @@ export const Simulator: React.FC = () => {
                       <div className="eyebrow">{timedOut ? 'Time’s up — here’s what they wanted' : 'Check yourself'}</div>
                       <h3 className="mt-1 text-xl leading-tight font-bold text-white md:text-2xl">{current.title}</h3>
                       <p className="mt-1 line-clamp-2 text-[12px] leading-relaxed text-[var(--dim)]">
-                        {current.question}
+                        <Prose>{current.question}</Prose>
                       </p>
                     </div>
                     <span data-accent={cat?.accent} className="shrink-0">

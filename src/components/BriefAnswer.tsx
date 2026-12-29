@@ -3,7 +3,7 @@ import { AnimatePresence, motion } from 'framer-motion';
 import { ChevronDown, Eye, MessageSquareQuote } from 'lucide-react';
 import type { Question } from '../data/questions';
 import { getBrief } from '../data/briefs';
-import { CodeBlock, Markdown } from './ui';
+import { CodeBlock, Markdown, Prose } from './ui';
 
 const pad = (n: number) => String(n).padStart(2, '0');
 
@@ -34,7 +34,7 @@ export const KeyPoints: React.FC<{ question: Question; compact?: boolean }> = ({
                 : 'text-[13.5px] leading-6 text-white/90 md:text-[14.5px]'
             }
           >
-            {p}
+            <Prose>{p}</Prose>
           </span>
         </li>
       ))}
@@ -54,10 +54,14 @@ export const FollowUps: React.FC<{ question: Question; reveal?: boolean }> = ({ 
         const open = !reveal || shown[i];
         return (
           <li key={i} className="border-l-2 border-[var(--a-line)] bg-white/[0.025] py-2 pr-3 pl-3">
-            <p className="text-[12.5px] leading-relaxed font-semibold text-white">{f}</p>
+            <p className="text-[12.5px] leading-relaxed font-semibold text-white">
+              <Prose>{f}</Prose>
+            </p>
             {answer &&
               (open ? (
-                <p className="mt-1 text-[12.5px] leading-relaxed text-[var(--muted)]">{answer}</p>
+                <p className="mt-1 text-[12.5px] leading-relaxed text-[var(--muted)]">
+                  <Prose>{answer}</Prose>
+                </p>
               ) : (
                 <button
                   type="button"
