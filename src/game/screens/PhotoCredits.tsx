@@ -2,6 +2,7 @@ import React from 'react';
 import type { CompanyId } from '../types';
 import { COMPANY_IDS, getCompany } from '../data/companies';
 import { CITY_PHOTOS, COMPANY_PLACES, type PhotoCredit } from '../data/places';
+import { LOADING_CREDITS } from '../../components/intro/scenes';
 
 const Line: React.FC<{ what: string; credit: PhotoCredit }> = ({ what, credit }) => (
   <li className="text-[11.5px] leading-relaxed text-[var(--muted)]">
@@ -38,11 +39,15 @@ export const PhotoCredits: React.FC = () => (
       The buildings and city views are real photographs. They were cropped, darkened and colour-graded, real signs were removed, and the game’s own company signs were added. The edited pictures are
       shared under the same licence as each original.
     </p>
+    <p className="mt-2 text-[11.5px] leading-relaxed text-[var(--muted)]">
+      The loading screens are painted by a computer. Those of real places were painted over the photographs listed here, with fictional people added and signs left out, and are shared under the
+      same licences.
+    </p>
     <ul className="mt-3 space-y-1.5">
       {COMPANY_IDS.map((id) => (
         <Line key={id} what={creditName(id)} credit={COMPANY_PLACES[id].credit} />
       ))}
-      {CITY_PHOTOS.map((p) => (
+      {[...CITY_PHOTOS, ...LOADING_CREDITS].map((p) => (
         <Line key={p.what} what={p.what} credit={p.credit} />
       ))}
     </ul>
