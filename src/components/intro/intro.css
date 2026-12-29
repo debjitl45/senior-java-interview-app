@@ -168,19 +168,19 @@
 .ld-back  { transform-origin: 50% 36%; animation: ldBackIn 6.5s cubic-bezier(0.2, 0.6, 0.4, 1) both; }
 .ld-front { animation: ldFrontIn 6.5s cubic-bezier(0.2, 0.6, 0.4, 1) both; }
 @keyframes ldBackIn  { from { transform: scale(1.03); } to { transform: scale(1.1); } }
-@keyframes ldFrontIn { from { transform: scale(1.03); } to { transform: scale(1.17); } }
+@keyframes ldFrontIn { from { transform: scale(1.03); } to { transform: scale(1.135); } }
 [data-move='out'] .ld-back  { animation-name: ldBackOut; }
 [data-move='out'] .ld-front { animation-name: ldFrontOut; }
 @keyframes ldBackOut  { from { transform: scale(1.12); } to { transform: scale(1.04); } }
-@keyframes ldFrontOut { from { transform: scale(1.18); } to { transform: scale(1.05); } }
+@keyframes ldFrontOut { from { transform: scale(1.155); } to { transform: scale(1.045); } }
 [data-move='left'] .ld-back  { animation-name: ldBackLeft; }
 [data-move='left'] .ld-front { animation-name: ldFrontLeft; }
 @keyframes ldBackLeft  { from { transform: scale(1.12) translateX(2%); } to { transform: scale(1.12) translateX(-2%); } }
-@keyframes ldFrontLeft { from { transform: scale(1.14) translateX(4%); } to { transform: scale(1.14) translateX(-4.5%); } }
+@keyframes ldFrontLeft { from { transform: scale(1.13) translateX(3.2%); } to { transform: scale(1.13) translateX(-3.4%); } }
 [data-move='right'] .ld-back  { animation-name: ldBackRight; }
 [data-move='right'] .ld-front { animation-name: ldFrontRight; }
 @keyframes ldBackRight  { from { transform: scale(1.12) translateX(-2%); } to { transform: scale(1.12) translateX(2%); } }
-@keyframes ldFrontRight { from { transform: scale(1.14) translateX(-4%); } to { transform: scale(1.14) translateX(4.5%); } }
+@keyframes ldFrontRight { from { transform: scale(1.13) translateX(-3.2%); } to { transform: scale(1.13) translateX(3.4%); } }
 
 /* The same faint halftone as the comic panels. */
 .ld-dots {
